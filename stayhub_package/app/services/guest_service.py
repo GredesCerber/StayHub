@@ -1,4 +1,4 @@
-"""Guest service with business logic."""
+"""Сервис работы с гостями (бизнес-логика)."""
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.guest_repository import GuestRepository
@@ -7,21 +7,21 @@ from app.core.exceptions import NotFoundException, DuplicateException, Validatio
 
 
 class GuestService:
-    """Service for guest operations."""
+    """Бизнес-операции с гостями."""
     
     def __init__(self, db: Session):
         self.db = db
         self.repository = GuestRepository(db)
     
     def get_guest(self, guest_id: int) -> Guest:
-        """Get guest by ID with validation."""
+        """Получить гостя по ID с проверкой существования."""
         guest = self.repository.get_by_id(guest_id)
         if not guest:
             raise NotFoundException("Guest", guest_id)
         return guest
     
     def get_all_guests(self, skip: int = 0, limit: int = 100) -> List[Guest]:
-        """Get all guests with pagination."""
+        """Получить всех гостей с пагинацией."""
         return self.repository.get_all(skip, limit)
 
     def list_guests(
@@ -30,7 +30,7 @@ class GuestService:
         sort_field: str = "name",
         sort_direction: str = "asc"
     ) -> List[Guest]:
-        """Return guests with optional search and sorting."""
+        """Вернуть гостей с поиском и сортировкой."""
         return self.repository.list_with_filters(search=search, sort_field=sort_field, sort_direction=sort_direction)
     
     def search_guests(
@@ -39,11 +39,11 @@ class GuestService:
         email: Optional[str] = None,
         phone: Optional[str] = None
     ) -> List[Guest]:
-        """Search guests with filters."""
+        """Найти гостей по фильтрам."""
         return self.repository.search(name=name, email=email, phone=phone)
     
     def create_guest(self, guest_data: dict) -> Guest:
-        """Create a new guest with validation."""
+        """Создать гостя с проверкой уникальности e-mail и обязательных полей."""
         # Validate email uniqueness
         email = guest_data.get("email", "")
         if email:
@@ -53,16 +53,16 @@ class GuestService:
         
         # Validate required fields
         if not guest_data.get("first_name"):
-            raise ValidationException("First name is required")
+            raise ValidationException("Имя обязательно")
         if not guest_data.get("last_name"):
-            raise ValidationException("Last name is required")
+            raise ValidationException("Фамилия обязательна")
         if not email:
-            raise ValidationException("Email is required")
+            raise ValidationException("Email обязателен")
         
         return self.repository.create(guest_data)
     
     def update_guest(self, guest_id: int, guest_data: dict) -> Guest:
-        """Update guest with validation."""
+        """Обновить гостя с проверкой уникальности e-mail."""
         guest = self.get_guest(guest_id)
         
         # Check email uniqueness if changing
@@ -75,10 +75,10 @@ class GuestService:
         return self.repository.update(guest, guest_data)
     
     def delete_guest(self, guest_id: int) -> None:
-        """Delete guest."""
+        """Удалить гостя."""
         guest = self.get_guest(guest_id)
         self.repository.delete(guest)
     
     def count_guests(self) -> int:
-        """Count total guests."""
+        """Подсчитать количество гостей."""
         return self.repository.count()

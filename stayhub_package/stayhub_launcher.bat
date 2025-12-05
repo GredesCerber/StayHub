@@ -3,13 +3,12 @@ setlocal ENABLEEXTENSIONS
 chcp 65001 > nul
 cd /d "%~dp0"
 
-set "VENV_PYTHON=%~dp0venv\Scripts\python.exe"
-set "PYTHON_CMD=python"
-if exist "%VENV_PYTHON%" (
-    set "PYTHON_CMD=%VENV_PYTHON%"
-)
-
+set "ROOT_DIR=%~dp0"
+set "VENV_DIR=%ROOT_DIR%venv"
+set "VENV_PYTHON=%VENV_DIR%\Scripts\python.exe"
 set "DB_FILE=stayhub.db"
+set "REQUIREMENTS=%ROOT_DIR%requirements.txt"
+set "PYTHON_CMD=%VENV_PYTHON%"
 
 if /I "%~1"=="db" (
     call :open_db
@@ -60,7 +59,7 @@ if "%CHOICE%"=="5" goto end
 goto menu
 
 :start_server
-call :ensure_python
+call :ensure_env
 if errorlevel 1 exit /b 1
 if not exist "%DB_FILE%" (
     echo Файл базы "%DB_FILE%" не найден. Он будет создан автоматически при запуске сервера.
@@ -75,7 +74,7 @@ pause
 exit /b 0
 
 :seed_db
-call :ensure_python
+call :ensure_env
 if errorlevel 1 exit /b 1
 echo Заполнение базы демонстрационными данными...
 "%PYTHON_CMD%" seed_data.py
@@ -88,7 +87,7 @@ pause
 exit /b 0
 
 :open_db
-call :ensure_python
+call :ensure_env
 if errorlevel 1 exit /b 1
 if not exist "%DB_FILE%" (
     echo Файл базы "%DB_FILE%" не найден. Сначала заполните её пунктом 2.
@@ -122,15 +121,25 @@ echo База успешно удалена. Теперь можно занов�
 pause
 exit /b 0
 
-:ensure_python
-if exist "%VENV_PYTHON%" (
-    exit /b 0
+:ensure_env
+:: Создаём venv при отсутствии и ставим зависимости из requirements.txt
+if not exist "%VENV_PYTHON%" (
+    echo Виртуальное окружение не найдено. Создаю venv...
+    py -3 -m venv "%VENV_DIR%" 2>nul || python -m venv "%VENV_DIR%"
 )
-where python > nul 2>&1
-if errorlevel 1 (
-    echo Не найден интерпретатор Python. Установите Python или создайте виртуальное окружение.
+
+if not exist "%VENV_PYTHON%" (
+    echo Не удалось создать виртуальное окружение. Проверьте установку Python.
     pause
     exit /b 1
+)
+
+set "PYTHON_CMD=%VENV_PYTHON%"
+
+if exist "%REQUIREMENTS%" (
+    echo Проверяю и устанавливаю зависимости...
+    "%PYTHON_CMD%" -m pip install --upgrade pip >nul
+    "%PYTHON_CMD%" -m pip install -r "%REQUIREMENTS%"
 )
 exit /b 0
 

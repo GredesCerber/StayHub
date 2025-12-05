@@ -1,4 +1,4 @@
-"""Room service with business logic."""
+"""Сервис работы с номерами (бизнес-логика)."""
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.room_repository import RoomRepository
@@ -8,7 +8,7 @@ from app.core.exceptions import NotFoundException, DuplicateException, Validatio
 
 
 class RoomService:
-    """Service for room operations."""
+    """Бизнес-операции с номерами."""
     
     def __init__(self, db: Session):
         self.db = db
@@ -16,11 +16,11 @@ class RoomService:
         self.room_type_repository = RoomTypeRepository(db)
 
     def get_room_type_options(self):
-        """Return available room types ordered by name."""
+        """Вернуть список типов номеров, отсортированный по названию."""
         return self.room_type_repository.list_sorted()
 
     def _normalize_payload(self, room_data: dict) -> dict:
-        """Cast primitive fields and trim whitespace from string inputs."""
+        """Привести примитивы и обрезать пробелы в строковых полях формы."""
         if "capacity" in room_data and isinstance(room_data.get("capacity"), str):
             capacity_raw = room_data["capacity"].strip()
             if capacity_raw:
@@ -45,7 +45,7 @@ class RoomService:
         return room_data
 
     def _apply_room_type_defaults(self, room_data: dict, current_type: Optional[str] = None) -> dict:
-        """Normalize room type field and apply defaults when possible."""
+        """Нормализовать тип номера и подставить значения по умолчанию, если есть."""
         provided_value = ""
         if "room_type" in room_data and room_data.get("room_type") is not None:
             provided_value = str(room_data.get("room_type")).strip()
@@ -87,18 +87,18 @@ class RoomService:
         return room_data
     
     def get_room(self, room_id: int) -> Room:
-        """Get room by ID with validation."""
+        """Получить номер по ID с проверкой существования."""
         room = self.repository.get_by_id(room_id)
         if not room:
             raise NotFoundException("Room", room_id)
         return room
     
     def get_all_rooms(self, skip: int = 0, limit: int = 100) -> List[Room]:
-        """Get all rooms with pagination."""
+        """Получить все номера с пагинацией."""
         return self.repository.get_all(skip, limit)
     
     def get_available_rooms(self) -> List[Room]:
-        """Get available rooms."""
+        """Получить только доступные номера."""
         return self.repository.get_available_rooms()
     
     def search_rooms(
@@ -109,7 +109,7 @@ class RoomService:
         min_price: Optional[float] = None,
         max_price: Optional[float] = None
     ) -> List[Room]:
-        """Search rooms with filters."""
+        """Найти номера по фильтрам."""
         return self.repository.search(
             room_type=room_type.strip() if room_type else None,
             min_capacity=min_capacity,
@@ -119,7 +119,7 @@ class RoomService:
         )
     
     def create_room(self, room_data: dict) -> Room:
-        """Create a new room with validation."""
+        """Создать номер с проверками уникальности и валидности."""
         room_data = self._normalize_payload(room_data)
 
         # Normalize type and auto-fill defaults
@@ -132,16 +132,16 @@ class RoomService:
         
         # Validate price
         if room_data.get("price_per_night", 0) <= 0:
-            raise ValidationException("Price per night must be positive")
+            raise ValidationException("Цена за ночь должна быть положительной")
         
         # Validate capacity
         if room_data.get("capacity", 0) <= 0:
-            raise ValidationException("Capacity must be at least 1")
+            raise ValidationException("Вместимость должна быть не меньше 1")
         
         return self.repository.create(room_data)
     
     def update_room(self, room_id: int, room_data: dict) -> Room:
-        """Update room with validation."""
+        """Обновить номер с проверками уникальности и валидности."""
         room = self.get_room(room_id)
         
         room_data = self._normalize_payload(room_data)
@@ -158,28 +158,28 @@ class RoomService:
         
         # Validate price if provided
         if room_data.get("price_per_night") is not None and room_data["price_per_night"] <= 0:
-            raise ValidationException("Price per night must be positive")
+            raise ValidationException("Цена за ночь должна быть положительной")
         
         # Validate capacity if provided
         if room_data.get("capacity") is not None and room_data["capacity"] <= 0:
-            raise ValidationException("Capacity must be at least 1")
+            raise ValidationException("Вместимость должна быть не меньше 1")
         
         return self.repository.update(room, room_data)
     
     def delete_room(self, room_id: int) -> None:
-        """Delete room."""
+        """Удалить номер."""
         room = self.get_room(room_id)
         self.repository.delete(room)
     
     def toggle_availability(self, room_id: int) -> Room:
-        """Toggle room availability."""
+        """Переключить доступность номера."""
         room = self.get_room(room_id)
         return self.repository.update(room, {"is_available": not room.is_available})
     
     def count_rooms(self) -> int:
-        """Count total rooms."""
+        """Подсчитать количество номеров."""
         return self.repository.count()
     
     def count_available(self) -> int:
-        """Count available rooms."""
+        """Подсчитать количество доступных номеров."""
         return len(self.repository.get_available_rooms())

@@ -43,11 +43,11 @@ app.include_router(room_types.router)
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    """Home page with navigation to all modules."""
+    """Домашняя страница с навигацией по модулям."""
     return templates.TemplateResponse("base/home.html", {"request": request})
 
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint."""
+    """Эндпоинт для проверки здоровья сервиса."""
     return {"status": "healthy", "app": "StayHub"}

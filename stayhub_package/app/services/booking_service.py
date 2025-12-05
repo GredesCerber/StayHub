@@ -1,4 +1,4 @@
-"""Booking service with business logic, availability checking and cost calculation."""
+"""Сервис бронирований: бизнес-логика, проверка доступности и расчёт стоимости."""
 from typing import List, Optional, Dict, Any
 from datetime import date
 from dataclasses import dataclass
@@ -20,7 +20,7 @@ from app.core.exceptions import (
 
 @dataclass
 class CostBreakdown:
-    """Cost breakdown for a booking."""
+    """Детализация стоимости бронирования."""
     room_cost: float
     nights: int
     price_per_night: float
@@ -30,10 +30,12 @@ class CostBreakdown:
 
 
 class BookingService:
-    """Service for booking operations with availability checking and cost calculation."""
+    """Бронирования: доступность, стоимость, статусы и платежи."""
     
     DEFAULT_AUTO_PAYMENT_METHOD = "card"
     ROOM_BUFFER_DAYS = 2
+    BOOKING_ACTIVE_STATUSES = {"pending", "confirmed"}
+    BOOKING_ROOM_RELEVANT_STATUSES = {"pending", "confirmed", "completed"}
     ROOM_STATUS_AVAILABLE = "available"
     ROOM_STATUS_RESERVED = "reserved"
     ROOM_STATUS_TURNOVER = "turnover"
@@ -55,7 +57,7 @@ class BookingService:
         check_out: date,
         exclude_booking_id: Optional[int] = None
     ) -> Optional[str]:
-        """Build a readable summary of overlapping bookings."""
+        """Сформировать понятное описание пересекающихся бронирований."""
         conflicts = self.repository.get_conflicting_bookings(
             room_id,
             check_in,
@@ -89,7 +91,7 @@ class BookingService:
         return "; ".join(conflict_chunks)
 
     def _refresh_room_state(self, room_id: Optional[int]) -> None:
-        """Recalculate room status/is_available based on bookings and buffer."""
+        """Пересчитать статус номера и доступность с учётом буфера."""
         if not room_id:
             return
 
@@ -98,10 +100,9 @@ class BookingService:
             return
 
         today = date.today()
-        relevant_statuses = {"pending", "confirmed", "completed"}
         bookings = [
             b for b in self.repository.get_by_room(room_id)
-            if b.status in relevant_statuses
+            if b.status in self.BOOKING_ROOM_RELEVANT_STATUSES
         ]
 
         new_status = self.ROOM_STATUS_AVAILABLE
@@ -162,11 +163,11 @@ class BookingService:
             self.db.refresh(room)
 
     def refresh_room_state(self, room_id: int) -> None:
-        """Public helper to sync room status on demand (e.g., seeding scripts)."""
+        """Публичный хелпер для синхронизации статуса номера (например, после сидирования)."""
         self._refresh_room_state(room_id)
 
     def _sync_payments_for_status(self, booking: Booking) -> None:
-        """Adjust linked payments when booking status changes."""
+        """Согласовать связанные платежи при смене статуса брони."""
         payments = self.payment_service.get_payments_for_booking(booking.id)
         if not payments:
             return
@@ -181,14 +182,14 @@ class BookingService:
                     self.payment_service.update_status(payment.id, "pending_refund")
     
     def get_booking(self, booking_id: int) -> Booking:
-        """Get booking by ID with validation."""
+        """Получить бронь по ID с проверкой существования."""
         booking = self.repository.get_by_id(booking_id)
         if not booking:
             raise NotFoundException("Booking", booking_id)
         return booking
     
     def get_all_bookings(self, skip: int = 0, limit: int = 100) -> List[Booking]:
-        """Get all bookings with pagination."""
+        """Получить все брони с пагинацией."""
         return self.repository.get_all(skip, limit)
     
     def search_bookings(
@@ -199,7 +200,7 @@ class BookingService:
         start_date: Optional[date] = None,
         end_date: Optional[date] = None
     ) -> List[Booking]:
-        """Search bookings with filters."""
+        """Найти брони по фильтрам."""
         return self.repository.search(
             guest_id=guest_id,
             room_id=room_id,
@@ -215,7 +216,7 @@ class BookingService:
         check_out: date,
         exclude_booking_id: Optional[int] = None
     ) -> bool:
-        """Check if a room is available for the given date range."""
+        """Проверить доступность номера в заданном диапазоне дат."""
         # Validate dates
         if check_in >= check_out:
             raise ValidationException("Check-out date must be after check-in date")
@@ -247,7 +248,7 @@ class BookingService:
         room_type: Optional[str] = None,
         min_capacity: Optional[int] = None
     ) -> List[Any]:
-        """Get all rooms available for given date range."""
+        """Получить номера, свободные на указанные даты."""
         all_rooms = self.room_repository.search(
             room_type=room_type,
             min_capacity=min_capacity,
@@ -262,7 +263,7 @@ class BookingService:
         return available_rooms
     
     def calculate_cost_breakdown(self, booking: Booking) -> CostBreakdown:
-        """Calculate detailed cost breakdown for a booking."""
+        """Посчитать детальную стоимость бронирования."""
         if not booking.check_in_date or not booking.check_out_date:
             return CostBreakdown(
                 room_cost=0.0,
@@ -312,18 +313,18 @@ class BookingService:
         )
     
     def calculate_booking_cost(self, booking: Booking) -> float:
-        """Calculate total cost for a booking."""
+        """Посчитать итоговую стоимость бронирования."""
         breakdown = self.calculate_cost_breakdown(booking)
         return breakdown.total_cost
     
     def _get_auto_payment_method(self) -> str:
-        """Determine payment method to use for automatically generated payments."""
+        """Определить способ оплаты для автоматически создаваемых платежей."""
         if self.DEFAULT_AUTO_PAYMENT_METHOD in PAYMENT_METHODS:
             return self.DEFAULT_AUTO_PAYMENT_METHOD
         return PAYMENT_METHODS[0]
 
     def _create_pending_payment(self, booking_id: int, amount: float) -> None:
-        """Create pending payment for booking if amount is positive."""
+        """Создать ожидающий платеж по брони, если сумма положительная."""
         if amount is None or amount <= 0:
             return
 
@@ -336,7 +337,7 @@ class BookingService:
         })
 
     def register_additional_charge(self, booking_id: int, amount: float) -> None:
-        """Handle extra charges: recalc booking and create a pending payment."""
+        """Учесть доплату: пересчитать бронь и создать ожидающий платеж."""
         if amount is None or amount <= 0:
             return
 
@@ -344,7 +345,7 @@ class BookingService:
         self._create_pending_payment(booking_id, amount)
 
     def create_booking(self, booking_data: dict) -> Booking:
-        """Create a new booking with availability check and cost calculation."""
+        """Создать бронь с проверкой доступности и расчётом стоимости."""
         room_id = booking_data.get("room_id")
         guest_id = booking_data.get("guest_id")
         check_in = booking_data.get("check_in_date")
@@ -375,7 +376,7 @@ class BookingService:
         return booking
     
     def update_booking(self, booking_id: int, booking_data: dict) -> Booking:
-        """Update booking with availability check."""
+        """Обновить бронь с проверкой доступности."""
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
         
@@ -404,7 +405,7 @@ class BookingService:
         return booking
     
     def delete_booking(self, booking_id: int) -> None:
-        """Delete booking and associated services."""
+        """Удалить бронь и связанные услуги."""
         booking = self.get_booking(booking_id)
         room_id = booking.room_id
         self.booking_service_repository.delete_by_booking(booking_id)
@@ -412,7 +413,7 @@ class BookingService:
         self._refresh_room_state(room_id)
     
     def update_status(self, booking_id: int, status: str) -> Booking:
-        """Update booking status."""
+        """Сменить статус бронирования."""
         valid_statuses = ["pending", "confirmed", "cancelled", "completed"]
         if status not in valid_statuses:
             raise ValidationException(f"Invalid status. Must be one of: {', '.join(valid_statuses)}")
@@ -424,7 +425,7 @@ class BookingService:
         return updated
     
     def recalculate_cost(self, booking_id: int) -> Booking:
-        """Recalculate and update booking cost."""
+        """Пересчитать и сохранить стоимость бронирования."""
         booking = self.get_booking(booking_id)
         booking.total_cost = self.calculate_booking_cost(booking)
         self.db.commit()
@@ -432,25 +433,25 @@ class BookingService:
         return booking
     
     def get_todays_checkins(self) -> List[Booking]:
-        """Get today's check-ins."""
+        """Получить сегодняшние заезды."""
         return self.repository.get_todays_checkins()
     
     def get_todays_checkouts(self) -> List[Booking]:
-        """Get today's check-outs."""
+        """Получить сегодняшние выезды."""
         return self.repository.get_todays_checkouts()
     
     def get_upcoming_bookings(self, limit: int = 10) -> List[Booking]:
-        """Get upcoming bookings."""
+        """Получить ближайшие брони."""
         return self.repository.get_upcoming_bookings(limit)
     
     def get_active_bookings(self) -> List[Booking]:
-        """Get active bookings."""
+        """Получить активные брони."""
         return self.repository.get_active_bookings()
     
     def count_bookings(self) -> int:
-        """Count total bookings."""
+        """Подсчитать количество броней."""
         return self.repository.count()
     
     def count_by_status(self, status: str) -> int:
-        """Count bookings by status."""
+        """Подсчитать количество броней по статусу."""
         return len(self.repository.get_by_status(status))

@@ -1,4 +1,4 @@
-"""Guest repository for database operations."""
+"""Репозиторий гостей для работы с БД."""
 from typing import List, Optional
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -7,21 +7,21 @@ from app.models.guest import Guest
 
 
 class GuestRepository(BaseRepository[Guest]):
-    """Repository for Guest model operations."""
+    """Операции с моделью Guest."""
     
     def __init__(self, db: Session):
         super().__init__(Guest, db)
     
     def get_by_email(self, email: str) -> Optional[Guest]:
-        """Get guest by email."""
+        """Получить гостя по email."""
         return self.db.query(Guest).filter(Guest.email == email).first()
     
     def get_by_id_document(self, id_document: str) -> Optional[Guest]:
-        """Get guest by ID document."""
+        """Получить гостя по документу."""
         return self.db.query(Guest).filter(Guest.id_document == id_document).first()
     
     def search_by_name(self, name: str) -> List[Guest]:
-        """Search guests by name (first or last)."""
+        """Искать гостей по имени или фамилии."""
         search_term = f"%{name}%"
         return self.db.query(Guest).filter(
             (Guest.first_name.ilike(search_term)) | 
@@ -34,7 +34,7 @@ class GuestRepository(BaseRepository[Guest]):
         email: Optional[str] = None,
         phone: Optional[str] = None
     ) -> List[Guest]:
-        """Search guests with filters."""
+        """Искать гостей по фильтрам."""
         query = self.db.query(Guest)
         
         if name:
@@ -56,7 +56,7 @@ class GuestRepository(BaseRepository[Guest]):
         sort_field: str = "name",
         sort_direction: str = "asc"
     ) -> List[Guest]:
-        """Return guests with optional search and sorting."""
+        """Вернуть гостей с поиском и сортировкой."""
         query = self.db.query(Guest)
 
         if search:

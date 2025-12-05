@@ -1,4 +1,4 @@
-"""Repository для управления типами номеров."""
+"""Репозиторий для управления типами номеров."""
 from typing import Optional, List
 from sqlalchemy import or_, func
 from sqlalchemy.orm import Session

@@ -10,12 +10,12 @@ class ServiceBase(BaseModel):
 
 
 class ServiceCreate(ServiceBase):
-    """Schema for creating a service."""
+    """Схема создания услуги."""
     pass
 
 
 class ServiceUpdate(BaseModel):
-    """Schema for updating a service."""
+    """Схема обновления услуги."""
     name: Optional[str] = Field(default=None, min_length=1, max_length=100)
     description: Optional[str] = Field(default=None, max_length=255)
     price: Optional[float] = Field(default=None, ge=0)
@@ -23,7 +23,7 @@ class ServiceUpdate(BaseModel):
 
 
 class ServiceFilter(BaseModel):
-    """Schema for filtering services."""
+    """Схема фильтрации услуг."""
     name: Optional[str] = None
     is_active: Optional[bool] = None
     min_price: Optional[float] = Field(default=None, ge=0)
@@ -31,7 +31,7 @@ class ServiceFilter(BaseModel):
 
 
 class Service(ServiceBase):
-    """Schema for service response."""
+    """Схема ответа с услугой."""
     id: int
 
     class Config:

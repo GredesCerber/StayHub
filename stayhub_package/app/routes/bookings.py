@@ -19,17 +19,17 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
-    """Dependency for BookingService."""
+    """Зависимость для BookingService."""
     return BookingService(db)
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
-    """Dependency for RoomService."""
+    """Зависимость для RoomService."""
     return RoomService(db)
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
-    """Dependency for GuestService."""
+    """Зависимость для GuestService."""
     return GuestService(db)
 
 
@@ -45,7 +45,7 @@ def get_bookings(
     end_date: Optional[date] = None,
     service: BookingService = Depends(get_booking_service)
 ):
-    """Get all bookings with optional filtering."""
+    """Получить брони с фильтрами."""
     if any([guest_id, room_id, status, start_date, end_date]):
         return service.search_bookings(
             guest_id=guest_id,
@@ -64,7 +64,7 @@ def check_availability(
     check_out: date,
     service: BookingService = Depends(get_booking_service)
 ):
-    """Check if a room is available for the specified dates."""
+    """Проверить доступность номера на даты."""
     is_available = service.check_room_availability(room_id, check_in, check_out)
     return AvailabilityResponse(
         room_id=room_id, 
@@ -82,7 +82,7 @@ def get_available_rooms_for_dates(
     min_capacity: Optional[int] = None,
     service: BookingService = Depends(get_booking_service)
 ):
-    """Get all rooms available for given date range."""
+    """Получить все доступные номера на диапазон дат."""
     rooms = service.get_available_rooms_for_dates(
         check_in, check_out, room_type, min_capacity
     )
@@ -91,13 +91,13 @@ def get_available_rooms_for_dates(
 
 @router.get("/api/{booking_id}", response_model=BookingSchema)
 def get_booking(booking_id: int, service: BookingService = Depends(get_booking_service)):
-    """Get booking by ID."""
+    """Получить бронь по ID."""
     return service.get_booking(booking_id)
 
 
 @router.get("/api/{booking_id}/cost")
 def get_booking_cost(booking_id: int, service: BookingService = Depends(get_booking_service)):
-    """Calculate and return detailed cost breakdown for a booking."""
+    """Рассчитать детализированную стоимость брони."""
     booking = service.get_booking(booking_id)
     breakdown = service.calculate_cost_breakdown(booking)
     return {
@@ -116,7 +116,7 @@ def create_booking(
     booking: BookingCreate, 
     service: BookingService = Depends(get_booking_service)
 ):
-    """Create a new booking."""
+    """Создать новую бронь."""
     return service.create_booking(booking.model_dump())
 
 
@@ -126,13 +126,13 @@ def update_booking(
     booking: BookingUpdate, 
     service: BookingService = Depends(get_booking_service)
 ):
-    """Update a booking."""
+    """Обновить бронь."""
     return service.update_booking(booking_id, booking.model_dump(exclude_unset=True))
 
 
 @router.delete("/api/{booking_id}")
 def delete_booking(booking_id: int, service: BookingService = Depends(get_booking_service)):
-    """Delete a booking."""
+    """Удалить бронь."""
     service.delete_booking(booking_id)
     return {"message": "Booking deleted successfully"}
 
@@ -143,13 +143,13 @@ def update_booking_status(
     status: str,
     service: BookingService = Depends(get_booking_service)
 ):
-    """Update booking status."""
+    """Обновить статус брони."""
     return service.update_status(booking_id, status)
 
 
 @router.post("/api/{booking_id}/recalculate")
 def recalculate_cost(booking_id: int, service: BookingService = Depends(get_booking_service)):
-    """Recalculate booking cost."""
+    """Пересчитать стоимость брони."""
     booking = service.recalculate_cost(booking_id)
     return {"booking_id": booking_id, "total_cost": booking.total_cost}
 
@@ -163,7 +163,7 @@ def bookings_list(
     room_id: Optional[int] = None,
     service: BookingService = Depends(get_booking_service)
 ):
-    """Bookings list page with filtering."""
+    """Страница списка броней с фильтрами."""
     if any([status, guest_id, room_id]):
         bookings = service.search_bookings(
             status=status, 
@@ -188,7 +188,7 @@ def new_booking_form(
     room_service: RoomService = Depends(get_room_service),
     guest_service: GuestService = Depends(get_guest_service)
 ):
-    """New booking form page."""
+    """Страница формы новой брони."""
     rooms = room_service.get_available_rooms()
     guests = guest_service.get_all_guests()
     today_value = date.today()
@@ -218,7 +218,7 @@ def create_booking_form(
     room_service: RoomService = Depends(get_room_service),
     guest_service: GuestService = Depends(get_guest_service)
 ):
-    """Create booking from form."""
+    """Создать бронь из формы."""
     try:
         booking_service.create_booking({
             "guest_id": guest_id,
@@ -258,7 +258,7 @@ def edit_booking_form(
     room_service: RoomService = Depends(get_room_service),
     guest_service: GuestService = Depends(get_guest_service)
 ):
-    """Edit booking form page."""
+    """Страница редактирования брони."""
     booking = booking_service.get_booking(booking_id)
     rooms = room_service.get_all_rooms()
     guests = guest_service.get_all_guests()
@@ -295,7 +295,7 @@ def update_booking_form(
     room_service: RoomService = Depends(get_room_service),
     guest_service: GuestService = Depends(get_guest_service)
 ):
-    """Update booking from form."""
+    """Обновить бронь из формы."""
     try:
         booking_service.update_booking(booking_id, {
             "guest_id": guest_id,
@@ -332,7 +332,7 @@ def delete_booking_web(
     booking_id: int, 
     service: BookingService = Depends(get_booking_service)
 ):
-    """Delete booking from web interface."""
+    """Удалить бронь через веб-интерфейс."""
     service.delete_booking(booking_id)
     return RedirectResponse(url="/bookings", status_code=303)
 
@@ -342,6 +342,6 @@ def recalculate_booking_cost(
     booking_id: int, 
     service: BookingService = Depends(get_booking_service)
 ):
-    """Recalculate and update the total cost for a booking."""
+    """Пересчитать и обновить итоговую стоимость брони."""
     service.recalculate_cost(booking_id)
     return RedirectResponse(url="/bookings", status_code=303)

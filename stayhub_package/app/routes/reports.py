@@ -13,7 +13,7 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 def get_report_service(db: Session = Depends(get_db)) -> ReportService:
-    """Dependency for ReportService."""
+    """Зависимость для ReportService."""
     return ReportService(db)
 
 
@@ -22,7 +22,7 @@ def reports_dashboard(
     request: Request, 
     service: ReportService = Depends(get_report_service)
 ):
-    """Main reports dashboard."""
+    """Дашборд отчётов."""
     stats = service.get_dashboard_stats()
     
     return templates.TemplateResponse("reports/dashboard.html", {
@@ -45,7 +45,7 @@ def occupancy_report(
     target_date: Optional[date] = None,
     service: ReportService = Depends(get_report_service)
 ):
-    """Room occupancy report."""
+    """Отчёт по заполняемости номеров."""
     report = service.get_occupancy_report(target_date)
     
     return templates.TemplateResponse("reports/occupancy.html", {
@@ -65,7 +65,7 @@ def revenue_report(
     end_date: Optional[date] = None,
     service: ReportService = Depends(get_report_service)
 ):
-    """Revenue report."""
+    """Отчёт по выручке."""
     report = service.get_revenue_report(start_date, end_date)
     
     return templates.TemplateResponse("reports/revenue.html", {
@@ -85,7 +85,7 @@ def bookings_report(
     request: Request,
     service: ReportService = Depends(get_report_service)
 ):
-    """Bookings report."""
+    """Отчёт по бронированиям."""
     stats = service.get_booking_statistics()
     
     return templates.TemplateResponse("reports/bookings.html", {
@@ -106,7 +106,7 @@ def services_report(
     request: Request,
     service: ReportService = Depends(get_report_service)
 ):
-    """Service usage report."""
+    """Отчёт по использованию услуг."""
     report = service.get_service_usage_report()
     
     return templates.TemplateResponse("reports/services.html", {
@@ -119,7 +119,7 @@ def services_report(
 # API endpoints for reports
 @router.get("/api/summary")
 def get_summary_report(service: ReportService = Depends(get_report_service)):
-    """Get summary report data as JSON."""
+    """Получить сводку отчётов в JSON."""
     stats = service.get_dashboard_stats()
     return {
         "total_rooms": stats.total_rooms,
@@ -139,7 +139,7 @@ def get_occupancy_report(
     target_date: Optional[date] = None,
     service: ReportService = Depends(get_report_service)
 ):
-    """Get occupancy report data as JSON."""
+    """Получить данные по заполняемости в JSON."""
     report = service.get_occupancy_report(target_date)
     return {
         "total_rooms": report.total_rooms,
@@ -155,7 +155,7 @@ def get_occupancy_range(
     end_date: date,
     service: ReportService = Depends(get_report_service)
 ):
-    """Get occupancy data for a date range."""
+    """Получить данные по заполняемости за диапазон дат."""
     return service.get_occupancy_by_date_range(start_date, end_date)
 
 
@@ -165,7 +165,7 @@ def get_revenue_report(
     end_date: Optional[date] = None,
     service: ReportService = Depends(get_report_service)
 ):
-    """Get revenue report data as JSON."""
+    """Получить данные по выручке в JSON."""
     report = service.get_revenue_report(start_date, end_date)
     return {
         "total_revenue": report.total_revenue,
@@ -177,7 +177,7 @@ def get_revenue_report(
 
 @router.get("/api/services")
 def get_service_usage(service: ReportService = Depends(get_report_service)):
-    """Get service usage data as JSON."""
+    """Получить данные об использовании услуг в JSON."""
     report = service.get_service_usage_report()
     return {
         "most_used_services": [
@@ -194,7 +194,7 @@ def get_service_usage(service: ReportService = Depends(get_report_service)):
 
 @router.get("/api/bookings")
 def get_booking_stats(service: ReportService = Depends(get_report_service)):
-    """Get booking statistics as JSON."""
+    """Получить статистику бронирований в JSON."""
     stats = service.get_booking_statistics()
     return {
         "total": stats["total"],

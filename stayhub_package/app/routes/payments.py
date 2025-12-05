@@ -15,12 +15,12 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
-    """Dependency for PaymentService."""
+    """Зависимость для PaymentService."""
     return PaymentService(db)
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
-    """Dependency for BookingService."""
+    """Зависимость для BookingService."""
     return BookingService(db)
 
 
@@ -36,7 +36,7 @@ def get_payments(
     end_date: Optional[date] = None,
     service: PaymentService = Depends(get_payment_service)
 ):
-    """Get all payments with optional filtering."""
+    """Получить платежи с фильтрами."""
     if any([booking_id, status, payment_method, start_date, end_date]):
         return service.search_payments(
             booking_id=booking_id,
@@ -50,7 +50,7 @@ def get_payments(
 
 @router.get("/api/revenue")
 def get_revenue(service: PaymentService = Depends(get_payment_service)):
-    """Get total revenue and breakdown by method."""
+    """Получить сумму выручки и разбивку по способам оплаты."""
     return {
         "total_revenue": service.get_total_revenue(),
         "by_method": service.get_revenue_by_method()
@@ -59,7 +59,7 @@ def get_revenue(service: PaymentService = Depends(get_payment_service)):
 
 @router.get("/api/{payment_id}", response_model=PaymentSchema)
 def get_payment(payment_id: int, service: PaymentService = Depends(get_payment_service)):
-    """Get payment by ID."""
+    """Получить платёж по ID."""
     return service.get_payment(payment_id)
 
 
@@ -68,7 +68,7 @@ def create_payment(
     payment: PaymentCreate, 
     service: PaymentService = Depends(get_payment_service)
 ):
-    """Create a new payment."""
+    """Создать новый платёж."""
     return service.create_payment(payment.model_dump())
 
 
@@ -78,13 +78,13 @@ def update_payment(
     payment: PaymentUpdate, 
     service: PaymentService = Depends(get_payment_service)
 ):
-    """Update a payment."""
+    """Обновить платёж."""
     return service.update_payment(payment_id, payment.model_dump(exclude_unset=True))
 
 
 @router.delete("/api/{payment_id}")
 def delete_payment(payment_id: int, service: PaymentService = Depends(get_payment_service)):
-    """Delete a payment."""
+    """Удалить платёж."""
     service.delete_payment(payment_id)
     return {"message": "Платёж успешно удалён"}
 
@@ -95,7 +95,7 @@ def update_payment_status(
     status: str,
     service: PaymentService = Depends(get_payment_service)
 ):
-    """Update payment status."""
+    """Обновить статус платежа."""
     return service.update_status(payment_id, status)
 
 
@@ -107,7 +107,7 @@ def payments_list(
     payment_method: Optional[str] = None,
     service: PaymentService = Depends(get_payment_service)
 ):
-    """Payments list page with filtering."""
+    """Список платежей с фильтрами."""
     if status or payment_method:
         payments = service.search_payments(status=status, payment_method=payment_method)
     else:
@@ -126,7 +126,7 @@ def new_payment_form(
     request: Request,
     booking_service: BookingService = Depends(get_booking_service)
 ):
-    """New payment form page."""
+    """Страница формы нового платежа."""
     bookings = booking_service.get_active_bookings()
     return templates.TemplateResponse("payments/form.html", {
         "request": request, 
@@ -145,7 +145,7 @@ def create_payment_form(
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service)
 ):
-    """Create payment from form."""
+    """Создать платёж из формы."""
     try:
         payment_service.create_payment({
             "booking_id": booking_id,
@@ -171,7 +171,7 @@ def edit_payment_form(
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service)
 ):
-    """Edit payment form page."""
+    """Страница редактирования платежа."""
     payment = payment_service.get_payment(payment_id)
     bookings = booking_service.get_all_bookings()
     return templates.TemplateResponse("payments/form.html", {
@@ -192,7 +192,7 @@ def update_payment_form(
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service)
 ):
-    """Update payment from form."""
+    """Обновить платёж из формы."""
     try:
         payment_service.update_payment(payment_id, {
             "booking_id": booking_id,
@@ -217,6 +217,6 @@ def delete_payment_web(
     payment_id: int, 
     service: PaymentService = Depends(get_payment_service)
 ):
-    """Delete payment from web interface."""
+    """Удалить платёж через веб-интерфейс."""
     service.delete_payment(payment_id)
     return RedirectResponse(url="/payments", status_code=303)

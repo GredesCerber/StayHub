@@ -11,6 +11,7 @@ from app.models.service import Service
 from app.models.booking import Booking
 from app.models.booking_service import BookingService
 from app.models.payment import Payment
+from app.services.booking_service import BookingService
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -195,6 +196,11 @@ def seed_database():
         db.commit()
         print("Данные по платежам успешно загружены.")
         
+        # Синхронизируем статусы номеров и доступность после вставки броней
+        booking_service = BookingService(db)
+        for room in db.query(Room).all():
+            booking_service.refresh_room_state(room.id)
+
         print("\n✓ Демонстрационные данные успешно загружены!")
         
     except Exception as e:

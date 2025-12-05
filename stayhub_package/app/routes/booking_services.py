@@ -16,17 +16,17 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 def get_booking_service_repo(db: Session = Depends(get_db)) -> BookingServiceRepository:
-    """Dependency for BookingServiceRepository."""
+    """Зависимость для BookingServiceRepository."""
     return BookingServiceRepository(db)
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingServiceClass:
-    """Dependency for BookingService."""
+    """Зависимость для BookingService."""
     return BookingServiceClass(db)
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
-    """Dependency for ServiceService."""
+    """Зависимость для ServiceService."""
     return ServiceService(db)
 
 
@@ -38,7 +38,7 @@ def get_booking_services(
     booking_id: int = None,
     repo: BookingServiceRepository = Depends(get_booking_service_repo)
 ):
-    """Get all booking services with optional filtering."""
+    """Получить услуги бронирования с фильтрами."""
     if booking_id:
         return repo.get_by_booking(booking_id)
     return repo.get_all(skip, limit)
@@ -49,7 +49,7 @@ def get_booking_service_by_id(
     booking_service_id: int, 
     repo: BookingServiceRepository = Depends(get_booking_service_repo)
 ):
-    """Get booking service by ID."""
+    """Получить услугу в бронировании по ID."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
@@ -63,7 +63,7 @@ def create_booking_service(
     service_svc: ServiceService = Depends(get_service_service),
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
-    """Create a new booking service."""
+    """Создать новую услугу в бронировании."""
     service = service_svc.get_service(booking_service.service_id)
     subtotal = service.price * booking_service.quantity
     
@@ -82,7 +82,7 @@ def update_booking_service(
     repo: BookingServiceRepository = Depends(get_booking_service_repo),
     service_svc: ServiceService = Depends(get_service_service)
 ):
-    """Update a booking service."""
+    """Обновить услугу в бронировании."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
@@ -103,7 +103,7 @@ def delete_booking_service(
     booking_service_id: int, 
     repo: BookingServiceRepository = Depends(get_booking_service_repo)
 ):
-    """Delete a booking service."""
+    """Удалить услугу в бронировании."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
@@ -121,7 +121,7 @@ def add_service_to_booking_form(
     service_svc: ServiceService = Depends(get_service_service),
     repo: BookingServiceRepository = Depends(get_booking_service_repo)
 ):
-    """Form to add services to a booking."""
+    """Форма добавления услуг к бронированию."""
     booking = booking_svc.get_booking(booking_id)
     services = service_svc.get_active_services()
     booking_services = repo.get_by_booking(booking_id)
@@ -143,7 +143,7 @@ def add_service_to_booking(
     service_svc: ServiceService = Depends(get_service_service),
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
-    """Add a service to a booking."""
+    """Добавить услугу к брони."""
     service = service_svc.get_service(service_id)
     subtotal = service.price * quantity
     
@@ -164,7 +164,7 @@ def delete_booking_service_web(
     booking_service_id: int, 
     repo: BookingServiceRepository = Depends(get_booking_service_repo)
 ):
-    """Delete a booking service from web interface."""
+    """Удалить услугу из брони через веб."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")

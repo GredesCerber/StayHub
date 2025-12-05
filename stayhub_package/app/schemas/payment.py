@@ -13,12 +13,12 @@ class PaymentBase(BaseModel):
 
 
 class PaymentCreate(PaymentBase):
-    """Schema for creating a payment."""
+    """Схема создания платежа."""
     pass
 
 
 class PaymentUpdate(BaseModel):
-    """Schema for updating a payment."""
+    """Схема обновления платежа."""
     booking_id: Optional[int] = Field(default=None, gt=0)
     amount: Optional[float] = Field(default=None, gt=0)
     payment_date: Optional[date] = None
@@ -27,7 +27,7 @@ class PaymentUpdate(BaseModel):
 
 
 class PaymentFilter(BaseModel):
-    """Schema for filtering payments."""
+    """Схема фильтрации платежей."""
     booking_id: Optional[int] = None
     status: Optional[Literal["pending", "completed", "refunded"]] = None
     payment_method: Optional[Literal["cash", "card", "transfer"]] = None
@@ -36,7 +36,7 @@ class PaymentFilter(BaseModel):
 
 
 class Payment(PaymentBase):
-    """Schema for payment response."""
+    """Схема ответа с данными платежа."""
     id: int
     payment_date: Optional[date] = None
 

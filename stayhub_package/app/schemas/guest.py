@@ -21,12 +21,12 @@ class GuestBase(BaseModel):
 
 
 class GuestCreate(GuestBase):
-    """Schema for creating a guest."""
+    """Схема создания гостя."""
     pass
 
 
 class GuestUpdate(BaseModel):
-    """Schema for updating a guest."""
+    """Схема обновления гостя."""
     first_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     last_name: Optional[str] = Field(default=None, min_length=1, max_length=50)
     email: Optional[str] = Field(default=None, max_length=100)
@@ -43,14 +43,14 @@ class GuestUpdate(BaseModel):
 
 
 class GuestFilter(BaseModel):
-    """Schema for filtering guests."""
+    """Схема фильтрации гостей."""
     name: Optional[str] = None
     email: Optional[str] = None
     phone: Optional[str] = None
 
 
 class Guest(GuestBase):
-    """Schema for guest response."""
+    """Схема ответа с данными гостя."""
     id: int
 
     class Config:

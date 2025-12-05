@@ -1,4 +1,4 @@
-"""Service repository for database operations."""
+"""Репозиторий услуг для работы с БД."""
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.base_repository import BaseRepository
@@ -6,21 +6,21 @@ from app.models.service import Service
 
 
 class ServiceRepository(BaseRepository[Service]):
-    """Repository for Service model operations."""
+    """Операции с моделью Service."""
     
     def __init__(self, db: Session):
         super().__init__(Service, db)
     
     def get_by_name(self, name: str) -> Optional[Service]:
-        """Get service by name."""
+        """Получить услугу по названию."""
         return self.db.query(Service).filter(Service.name == name).first()
     
     def get_active_services(self) -> List[Service]:
-        """Get all active services."""
+        """Получить все активные услуги."""
         return self.db.query(Service).filter(Service.is_active == True).all()
     
     def get_by_price_range(self, min_price: float, max_price: float) -> List[Service]:
-        """Get services within price range."""
+        """Получить услуги в диапазоне цен."""
         return self.db.query(Service).filter(
             Service.price >= min_price,
             Service.price <= max_price
@@ -33,7 +33,7 @@ class ServiceRepository(BaseRepository[Service]):
         min_price: Optional[float] = None,
         max_price: Optional[float] = None
     ) -> List[Service]:
-        """Search services with filters."""
+        """Найти услуги по фильтрам."""
         query = self.db.query(Service)
         
         if name:
