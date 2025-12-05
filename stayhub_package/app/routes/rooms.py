@@ -7,6 +7,7 @@ from typing import List, Optional
 from app.core.dependencies import get_db
 from app.services.room_service import RoomService
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
+from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
 templates = Jinja2Templates(directory="app/templates")
@@ -15,6 +16,11 @@ templates = Jinja2Templates(directory="app/templates")
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
     """Зависимость для RoomService."""
     return RoomService(db)
+
+
+def get_booking_repo(db: Session = Depends(get_db)) -> BookingRepository:
+    """Зависимость для BookingRepository."""
+    return BookingRepository(db)
 
 
 # API Routes
@@ -88,7 +94,8 @@ def rooms_list(
     request: Request,
     room_type: Optional[str] = None,
     is_available: Optional[str] = None,
-    service: RoomService = Depends(get_room_service)
+    service: RoomService = Depends(get_room_service),
+    booking_repo: BookingRepository = Depends(get_booking_repo)
 ):
     """Список номеров с фильтрами."""
     is_avail = None
@@ -112,13 +119,21 @@ def rooms_list(
         if getattr(room_type, "code", None):
             room_type_map[room_type.code.lower()] = room_type
 
+    # Подтянем ближайшую активную бронь для каждого номера, чтобы показывать детали резерва
+    upcoming_map = {}
+    for room in rooms:
+        upcoming = booking_repo.get_next_active_booking(room.id)
+        if upcoming:
+            upcoming_map[room.id] = upcoming
+
     return templates.TemplateResponse("rooms/list.html", {
         "request": request,
         "rooms": rooms,
         "filter_room_type": normalized_room_type,
         "filter_is_available": is_available,
         "room_types": room_type_options,
-        "room_type_map": room_type_map
+        "room_type_map": room_type_map,
+        "upcoming_map": upcoming_map
     })
 
 

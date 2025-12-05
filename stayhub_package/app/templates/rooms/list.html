@@ -103,6 +103,7 @@
                         <td class="text-success fw-bold">${{ "%.2f"|format(room.price_per_night) }}</td>
                         <td>
                             {% set status = room.status or ('available' if room.is_available else 'occupied') %}
+                            {% set upcoming = (upcoming_map[room.id] if upcoming_map is defined and room.id in upcoming_map else None) %}
                             {% if status == 'occupied' %}
                             <span class="badge bg-danger"><i class="bi bi-door-closed"></i> Занят</span>
                             {% elif status == 'turnover' %}
@@ -110,7 +111,17 @@
                             <div class="small text-muted">Пауза 2 суток между заездами</div>
                             {% elif status == 'reserved' %}
                             <span class="badge bg-info text-dark"><i class="bi bi-calendar-event"></i> Зарезервирован</span>
+                            {% if upcoming %}
+                            <div class="small text-muted">
+                                Ближайшая бронь:
+                                {{ upcoming.check_in_date.strftime('%d.%m.%Y') }}–{{ upcoming.check_out_date.strftime('%d.%m.%Y') }}
+                                {% if upcoming.guest %}
+                                    для {{ (upcoming.guest.first_name ~ ' ' ~ upcoming.guest.last_name)|trim }}
+                                {% endif %}
+                            </div>
+                            {% else %}
                             <div class="small text-muted">Свободен для других дат</div>
+                            {% endif %}
                             {% else %}
                             <span class="badge bg-success"><i class="bi bi-check-circle"></i> Свободен</span>
                             {% endif %}

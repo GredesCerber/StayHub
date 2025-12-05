@@ -237,12 +237,20 @@ def create_booking_form(
         if check_in_date:
             min_check_in = min(check_in_date, today_value).isoformat()
             min_check_out = max(check_in_date + timedelta(days=1), today_value + timedelta(days=1)).isoformat()
+
+        # Показываем человеку понятное сообщение: detail для HTTPException, иначе str(e)
+        error_message = getattr(e, "detail", None)
+        if isinstance(error_message, dict):
+            error_message = error_message.get("detail") or str(e)
+        if not error_message:
+            error_message = str(e)
+
         return templates.TemplateResponse("bookings/form.html", {
             "request": request, 
             "booking": None, 
             "rooms": rooms, 
             "guests": guests,
-            "error": str(e),
+            "error": error_message,
             "default_check_in": check_in_date.isoformat() if check_in_date else min_check_in,
             "default_check_out": check_out_date.isoformat() if check_out_date else min_check_out,
             "min_check_in": min_check_in,
@@ -314,12 +322,19 @@ def update_booking_form(
         if booking.check_in_date and booking.check_in_date < today_value:
             min_check_in = booking.check_in_date.isoformat()
         min_check_out = ((booking.check_in_date or today_value) + timedelta(days=1)).isoformat()
+
+        error_message = getattr(e, "detail", None)
+        if isinstance(error_message, dict):
+            error_message = error_message.get("detail") or str(e)
+        if not error_message:
+            error_message = str(e)
+
         return templates.TemplateResponse("bookings/form.html", {
             "request": request, 
             "booking": booking, 
             "rooms": rooms, 
             "guests": guests,
-            "error": str(e),
+            "error": error_message,
             "min_check_in": min_check_in,
             "min_check_out": min_check_out,
             "default_check_in": booking.check_in_date.isoformat() if booking.check_in_date else min_check_in,

@@ -90,6 +90,22 @@ class BookingRepository(BaseRepository[Booking]):
             Booking.check_in_date >= today,
             Booking.status.in_(["pending", "confirmed"])
         ).order_by(Booking.check_in_date).limit(limit).all()
+
+    def get_next_active_booking(
+        self, room_id: int, reference_date: Optional[date] = None
+    ) -> Optional[Booking]:
+        """Получить ближайшую активную бронь номера (pending/confirmed)."""
+        ref_date = reference_date or date.today()
+        return (
+            self.db.query(Booking)
+            .filter(
+                Booking.room_id == room_id,
+                Booking.status.in_(["pending", "confirmed"]),
+                Booking.check_in_date >= ref_date,
+            )
+            .order_by(Booking.check_in_date.asc())
+            .first()
+        )
     
     def search(
         self,
