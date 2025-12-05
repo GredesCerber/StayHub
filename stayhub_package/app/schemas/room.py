@@ -12,12 +12,12 @@ class RoomBase(BaseModel):
 
 
 class RoomCreate(RoomBase):
-    """Schema for creating a room."""
+    """Схема создания номера."""
     pass
 
 
 class RoomUpdate(BaseModel):
-    """Schema for updating a room."""
+    """Схема обновления номера."""
     room_number: Optional[str] = Field(default=None, min_length=1, max_length=10)
     room_type: Optional[str] = Field(default=None, min_length=1, max_length=100)
     capacity: Optional[int] = Field(default=None, ge=1, le=10)
@@ -27,7 +27,7 @@ class RoomUpdate(BaseModel):
 
 
 class RoomFilter(BaseModel):
-    """Schema for filtering rooms."""
+    """Схема фильтрации номеров."""
     room_type: Optional[str] = Field(default=None, min_length=1, max_length=100)
     min_capacity: Optional[int] = Field(default=None, ge=1)
     is_available: Optional[bool] = None
@@ -36,7 +36,7 @@ class RoomFilter(BaseModel):
 
 
 class Room(RoomBase):
-    """Schema for room response."""
+    """Схема ответа с номером."""
     id: int
     status: str = Field(default="available", description="Текущий статус номера")
 

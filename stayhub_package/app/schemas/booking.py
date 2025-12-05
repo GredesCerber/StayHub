@@ -20,12 +20,12 @@ class BookingBase(BaseModel):
 
 
 class BookingCreate(BookingBase):
-    """Schema for creating a booking."""
+    """Схема создания бронирования."""
     pass
 
 
 class BookingUpdate(BaseModel):
-    """Schema for updating a booking."""
+    """Схема обновления бронирования."""
     guest_id: Optional[int] = Field(default=None, gt=0)
     room_id: Optional[int] = Field(default=None, gt=0)
     check_in_date: Optional[date] = None
@@ -35,7 +35,7 @@ class BookingUpdate(BaseModel):
 
 
 class BookingFilter(BaseModel):
-    """Schema for filtering bookings."""
+    """Схема фильтрации бронирований."""
     guest_id: Optional[int] = None
     room_id: Optional[int] = None
     status: Optional[Literal["pending", "confirmed", "cancelled", "completed"]] = None
@@ -44,7 +44,7 @@ class BookingFilter(BaseModel):
 
 
 class AvailabilityCheck(BaseModel):
-    """Schema for checking room availability."""
+    """Схема запроса проверки доступности номера."""
     room_id: int = Field(..., gt=0)
     check_in: date
     check_out: date
@@ -57,7 +57,7 @@ class AvailabilityCheck(BaseModel):
 
 
 class AvailabilityResponse(BaseModel):
-    """Schema for availability check response."""
+    """Схема ответа о доступности."""
     room_id: int
     available: bool
     check_in: date
@@ -65,7 +65,7 @@ class AvailabilityResponse(BaseModel):
 
 
 class CostBreakdown(BaseModel):
-    """Schema for booking cost breakdown."""
+    """Схема детализации стоимости бронирования."""
     room_cost: float
     nights: int
     price_per_night: float
@@ -75,7 +75,7 @@ class CostBreakdown(BaseModel):
 
 
 class Booking(BookingBase):
-    """Schema for booking response."""
+    """Схема ответа с данными бронирования."""
     id: int
     total_cost: Optional[float] = None
 
@@ -84,7 +84,7 @@ class Booking(BookingBase):
 
 
 class BookingWithDetails(Booking):
-    """Schema for booking with guest and room details."""
+    """Схема бронирования с деталями гостя и номера."""
     guest_name: Optional[str] = None
     room_number: Optional[str] = None
     room_type: Optional[str] = None

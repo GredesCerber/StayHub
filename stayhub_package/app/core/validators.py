@@ -1,4 +1,4 @@
-"""Shared validation utilities for StayHub."""
+"""Общие утилиты валидации для StayHub."""
 import re
 
 # Email validation pattern
@@ -6,7 +6,7 @@ EMAIL_PATTERN = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
 
 def validate_email(email: str) -> bool:
-    """Validate email format."""
+    """Проверить формат email."""
     return bool(re.match(EMAIL_PATTERN, email))
 
 

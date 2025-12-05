@@ -1,4 +1,4 @@
-"""Service service with business logic."""
+"""Сервис работы с дополнительными услугами (бизнес-логика)."""
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.service_repository import ServiceRepository
@@ -7,25 +7,25 @@ from app.core.exceptions import NotFoundException, DuplicateException, Validatio
 
 
 class ServiceService:
-    """Service for hotel services operations."""
+    """Бизнес-операции с услугами отеля."""
     
     def __init__(self, db: Session):
         self.db = db
         self.repository = ServiceRepository(db)
     
     def get_service(self, service_id: int) -> Service:
-        """Get service by ID with validation."""
+        """Получить услугу по ID с проверкой существования."""
         service = self.repository.get_by_id(service_id)
         if not service:
             raise NotFoundException("Service", service_id)
         return service
     
     def get_all_services(self, skip: int = 0, limit: int = 100) -> List[Service]:
-        """Get all services with pagination."""
+        """Получить все услуги с пагинацией."""
         return self.repository.get_all(skip, limit)
     
     def get_active_services(self) -> List[Service]:
-        """Get active services."""
+        """Получить только активные услуги."""
         return self.repository.get_active_services()
     
     def search_services(
@@ -35,7 +35,7 @@ class ServiceService:
         min_price: Optional[float] = None,
         max_price: Optional[float] = None
     ) -> List[Service]:
-        """Search services with filters."""
+        """Найти услуги по фильтрам."""
         return self.repository.search(
             name=name,
             is_active=is_active,
@@ -44,7 +44,7 @@ class ServiceService:
         )
     
     def create_service(self, service_data: dict) -> Service:
-        """Create a new service with validation."""
+        """Создать услугу с проверками уникальности и цены."""
         name = service_data.get("name", "")
         
         # Validate name uniqueness
@@ -55,16 +55,16 @@ class ServiceService:
         
         # Validate required fields
         if not name:
-            raise ValidationException("Service name is required")
+            raise ValidationException("Название услуги обязательно")
         
         # Validate price
         if service_data.get("price", 0) < 0:
-            raise ValidationException("Price cannot be negative")
+            raise ValidationException("Цена не может быть отрицательной")
         
         return self.repository.create(service_data)
     
     def update_service(self, service_id: int, service_data: dict) -> Service:
-        """Update service with validation."""
+        """Обновить услугу с проверками уникальности и цены."""
         service = self.get_service(service_id)
         
         # Check name uniqueness if changing
@@ -76,24 +76,24 @@ class ServiceService:
         
         # Validate price if provided
         if service_data.get("price") is not None and service_data["price"] < 0:
-            raise ValidationException("Price cannot be negative")
+            raise ValidationException("Цена не может быть отрицательной")
         
         return self.repository.update(service, service_data)
     
     def delete_service(self, service_id: int) -> None:
-        """Delete service."""
+        """Удалить услугу."""
         service = self.get_service(service_id)
         self.repository.delete(service)
     
     def toggle_active(self, service_id: int) -> Service:
-        """Toggle service active status."""
+        """Переключить активность услуги."""
         service = self.get_service(service_id)
         return self.repository.update(service, {"is_active": not service.is_active})
     
     def count_services(self) -> int:
-        """Count total services."""
+        """Подсчитать количество услуг."""
         return self.repository.count()
     
     def count_active(self) -> int:
-        """Count active services."""
+        """Подсчитать количество активных услуг."""
         return len(self.repository.get_active_services())

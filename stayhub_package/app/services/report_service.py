@@ -1,4 +1,4 @@
-"""Report service for generating reports and statistics."""
+"""Сервис отчётов: агрегации и статистика."""
 from typing import Dict, List, Any, Optional
 from datetime import date, timedelta
 from dataclasses import dataclass
@@ -16,7 +16,7 @@ from app.models.payment import Payment
 
 @dataclass
 class DashboardStats:
-    """Dashboard statistics."""
+    """Метрики для дашборда."""
     total_rooms: int
     available_rooms: int
     total_guests: int
@@ -30,7 +30,7 @@ class DashboardStats:
 
 @dataclass
 class OccupancyReport:
-    """Room occupancy report."""
+    """Отчёт по загрузке номеров."""
     total_rooms: int
     occupied_rooms: int
     available_rooms: int
@@ -40,7 +40,7 @@ class OccupancyReport:
 
 @dataclass
 class RevenueReport:
-    """Revenue report."""
+    """Отчёт по выручке."""
     total_revenue: float
     revenue_by_method: Dict[str, float]
     recent_payments: List[Any]
@@ -50,13 +50,13 @@ class RevenueReport:
 
 @dataclass
 class ServiceUsageReport:
-    """Service usage report."""
+    """Отчёт по использованию услуг."""
     most_used_services: List[Dict[str, Any]]
     total_service_revenue: float
 
 
 class ReportService:
-    """Service for generating reports and statistics."""
+    """Отчёты и статистика по бронированиям, платежам и услугам."""
     
     def __init__(self, db: Session):
         self.db = db
@@ -68,7 +68,7 @@ class ReportService:
         self.service_repository = ServiceRepository(db)
     
     def get_dashboard_stats(self) -> DashboardStats:
-        """Get dashboard statistics."""
+        """Получить метрики для дашборда."""
         return DashboardStats(
             total_rooms=self.room_repository.count(),
             available_rooms=len(self.room_repository.get_available_rooms()),
@@ -82,7 +82,7 @@ class ReportService:
         )
     
     def get_occupancy_report(self, target_date: Optional[date] = None) -> OccupancyReport:
-        """Get room occupancy report for a specific date."""
+        """Получить загрузку номеров на выбранную дату."""
         if target_date is None:
             target_date = date.today()
         
@@ -127,7 +127,7 @@ class ReportService:
         start_date: date, 
         end_date: date
     ) -> List[Dict[str, Any]]:
-        """Get occupancy data for a date range."""
+        """Получить динамику загрузки за диапазон дат."""
         occupancy_data = []
         current_date = start_date
         
@@ -148,7 +148,7 @@ class ReportService:
         start_date: Optional[date] = None, 
         end_date: Optional[date] = None
     ) -> RevenueReport:
-        """Get revenue report."""
+        """Получить отчёт по выручке."""
         # Get all completed payments
         if start_date and end_date:
             payments = self.payment_repository.get_by_date_range(start_date, end_date)
@@ -186,7 +186,7 @@ class ReportService:
         )
     
     def get_service_usage_report(self) -> ServiceUsageReport:
-        """Get service usage report."""
+        """Получить статистику использования услуг."""
         most_used = self.booking_service_repository.get_most_used_services(10)
         
         service_details = []
@@ -208,7 +208,7 @@ class ReportService:
         )
     
     def get_booking_statistics(self) -> Dict[str, Any]:
-        """Get booking statistics."""
+        """Получить статистику по бронированиям."""
         return {
             "total": self.booking_repository.count(),
             "pending": len(self.booking_repository.get_by_status("pending")),

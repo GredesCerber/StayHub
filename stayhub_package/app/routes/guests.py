@@ -13,7 +13,7 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
-    """Dependency for GuestService."""
+    """Зависимость для GuestService."""
     return GuestService(db)
 
 
@@ -27,7 +27,7 @@ def get_guests(
     phone: Optional[str] = None,
     service: GuestService = Depends(get_guest_service)
 ):
-    """Get all guests with optional filtering."""
+    """Получить гостей с фильтрами."""
     if any([name, email, phone]):
         return service.search_guests(name=name, email=email, phone=phone)
     return service.get_all_guests(skip, limit)
@@ -35,13 +35,13 @@ def get_guests(
 
 @router.get("/api/{guest_id}", response_model=GuestSchema)
 def get_guest(guest_id: int, service: GuestService = Depends(get_guest_service)):
-    """Get guest by ID."""
+    """Получить гостя по ID."""
     return service.get_guest(guest_id)
 
 
 @router.post("/api", response_model=GuestSchema, status_code=201)
 def create_guest(guest: GuestCreate, service: GuestService = Depends(get_guest_service)):
-    """Create a new guest."""
+    """Создать нового гостя."""
     return service.create_guest(guest.model_dump())
 
 
@@ -51,13 +51,13 @@ def update_guest(
     guest: GuestUpdate, 
     service: GuestService = Depends(get_guest_service)
 ):
-    """Update a guest."""
+    """Обновить гостя."""
     return service.update_guest(guest_id, guest.model_dump(exclude_unset=True))
 
 
 @router.delete("/api/{guest_id}")
 def delete_guest(guest_id: int, service: GuestService = Depends(get_guest_service)):
-    """Delete a guest."""
+    """Удалить гостя."""
     service.delete_guest(guest_id)
     return {"message": "Гость успешно удалён"}
 
@@ -71,7 +71,7 @@ def guests_list(
     direction: str = Query("asc", description="Направление сортировки"),
     service: GuestService = Depends(get_guest_service)
 ):
-    """Guests list page with search and sorting."""
+    """Список гостей с поиском и сортировкой."""
     allowed_sort_fields = {"name", "email", "phone", "address", "document"}
     sort_field = sort.lower() if sort and sort.lower() in allowed_sort_fields else "name"
     sort_direction = direction.lower() if direction and direction.lower() in {"asc", "desc"} else "asc"
@@ -89,7 +89,7 @@ def guests_list(
 
 @router.get("/new", response_class=HTMLResponse)
 def new_guest_form(request: Request):
-    """New guest form page."""
+    """Страница формы нового гостя."""
     return templates.TemplateResponse("guests/form.html", {"request": request, "guest": None})
 
 
@@ -104,7 +104,7 @@ def create_guest_form(
     id_document: str = Form(None),
     service: GuestService = Depends(get_guest_service)
 ):
-    """Create guest from form."""
+    """Создать гостя из формы."""
     try:
         service.create_guest({
             "first_name": first_name,
@@ -129,7 +129,7 @@ def edit_guest_form(
     guest_id: int, 
     service: GuestService = Depends(get_guest_service)
 ):
-    """Edit guest form page."""
+    """Страница редактирования гостя."""
     guest = service.get_guest(guest_id)
     return templates.TemplateResponse("guests/form.html", {"request": request, "guest": guest})
 
@@ -146,7 +146,7 @@ def update_guest_form(
     id_document: str = Form(None),
     service: GuestService = Depends(get_guest_service)
 ):
-    """Update guest from form."""
+    """Обновить гостя из формы."""
     try:
         service.update_guest(guest_id, {
             "first_name": first_name,
@@ -168,6 +168,6 @@ def update_guest_form(
 
 @router.get("/{guest_id}/delete")
 def delete_guest_web(guest_id: int, service: GuestService = Depends(get_guest_service)):
-    """Delete guest from web interface."""
+    """Удалить гостя через веб-интерфейс."""
     service.delete_guest(guest_id)
     return RedirectResponse(url="/guests", status_code=303)

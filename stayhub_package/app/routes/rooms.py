@@ -13,7 +13,7 @@ templates = Jinja2Templates(directory="app/templates")
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
-    """Dependency for RoomService."""
+    """Зависимость для RoomService."""
     return RoomService(db)
 
 
@@ -29,7 +29,7 @@ def get_rooms(
     max_price: Optional[float] = None,
     service: RoomService = Depends(get_room_service)
 ):
-    """Get all rooms with optional filtering."""
+    """Получить номера с фильтрами."""
     if any([room_type, min_capacity, is_available is not None, min_price, max_price]):
         return service.search_rooms(
             room_type=room_type,
@@ -43,19 +43,19 @@ def get_rooms(
 
 @router.get("/api/available", response_model=List[RoomSchema])
 def get_available_rooms(service: RoomService = Depends(get_room_service)):
-    """Get all available rooms."""
+    """Получить все доступные номера."""
     return service.get_available_rooms()
 
 
 @router.get("/api/{room_id}", response_model=RoomSchema)
 def get_room(room_id: int, service: RoomService = Depends(get_room_service)):
-    """Get room by ID."""
+    """Получить номер по ID."""
     return service.get_room(room_id)
 
 
 @router.post("/api", response_model=RoomSchema, status_code=201)
 def create_room(room: RoomCreate, service: RoomService = Depends(get_room_service)):
-    """Create a new room."""
+    """Создать новый номер."""
     return service.create_room(room.model_dump())
 
 
@@ -65,20 +65,20 @@ def update_room(
     room: RoomUpdate, 
     service: RoomService = Depends(get_room_service)
 ):
-    """Update a room."""
+    """Обновить номер."""
     return service.update_room(room_id, room.model_dump(exclude_unset=True))
 
 
 @router.delete("/api/{room_id}")
 def delete_room(room_id: int, service: RoomService = Depends(get_room_service)):
-    """Delete a room."""
+    """Удалить номер."""
     service.delete_room(room_id)
     return {"message": "Номер успешно удалён"}
 
 
 @router.post("/api/{room_id}/toggle-availability", response_model=RoomSchema)
 def toggle_availability(room_id: int, service: RoomService = Depends(get_room_service)):
-    """Toggle room availability."""
+    """Переключить доступность номера."""
     return service.toggle_availability(room_id)
 
 
@@ -90,7 +90,7 @@ def rooms_list(
     is_available: Optional[str] = None,
     service: RoomService = Depends(get_room_service)
 ):
-    """Rooms list page with filtering."""
+    """Список номеров с фильтрами."""
     is_avail = None
     if is_available == "true":
         is_avail = True
@@ -124,7 +124,7 @@ def rooms_list(
 
 @router.get("/new", response_class=HTMLResponse)
 def new_room_form(request: Request, service: RoomService = Depends(get_room_service)):
-    """New room form page."""
+    """Страница формы нового номера."""
     room_type_options = service.get_room_type_options()
     return templates.TemplateResponse("rooms/form.html", {
         "request": request,
@@ -144,7 +144,7 @@ def create_room_form(
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
-    """Create room from form."""
+    """Создать номер из формы."""
     try:
         service.create_room({
             "room_number": room_number,
@@ -171,7 +171,7 @@ def edit_room_form(
     room_id: int, 
     service: RoomService = Depends(get_room_service)
 ):
-    """Edit room form page."""
+    """Страница редактирования номера."""
     room = service.get_room(room_id)
     room_type_options = service.get_room_type_options()
     return templates.TemplateResponse("rooms/form.html", {
@@ -193,7 +193,7 @@ def update_room_form(
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
-    """Update room from form."""
+    """Обновить номер из формы."""
     try:
         service.update_room(room_id, {
             "room_number": room_number,
@@ -217,6 +217,6 @@ def update_room_form(
 
 @router.get("/{room_id}/delete")
 def delete_room_web(room_id: int, service: RoomService = Depends(get_room_service)):
-    """Delete room from web interface."""
+    """Удалить номер через веб-интерфейс."""
     service.delete_room(room_id)
     return RedirectResponse(url="/rooms", status_code=303)

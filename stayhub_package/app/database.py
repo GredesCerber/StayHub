@@ -12,7 +12,7 @@ Base = declarative_base()
 
 
 def _ensure_rooms_status_column() -> None:
-    """Add the status column to rooms table when upgrading existing БД."""
+    """Добавляет колонку status в таблицу rooms при апгрейде существующей БД."""
     with engine.begin() as connection:
         table_exists = connection.execute(
             text("SELECT name FROM sqlite_master WHERE type='table' AND name='rooms'")

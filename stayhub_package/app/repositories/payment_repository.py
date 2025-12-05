@@ -1,4 +1,4 @@
-"""Payment repository for database operations."""
+"""Репозиторий платежей для операций с БД."""
 from typing import List, Optional
 from datetime import date
 from sqlalchemy.orm import Session
@@ -8,39 +8,39 @@ from app.models.payment import Payment
 
 
 class PaymentRepository(BaseRepository[Payment]):
-    """Repository for Payment model operations."""
+    """Операции с моделью Payment."""
     
     def __init__(self, db: Session):
         super().__init__(Payment, db)
     
     def get_by_booking(self, booking_id: int) -> List[Payment]:
-        """Get all payments for a booking."""
+        """Получить все платежи для брони."""
         return self.db.query(Payment).filter(Payment.booking_id == booking_id).all()
     
     def get_by_status(self, status: str) -> List[Payment]:
-        """Get payments by status."""
+        """Получить платежи по статусу."""
         return self.db.query(Payment).filter(Payment.status == status).all()
     
     def get_by_method(self, payment_method: str) -> List[Payment]:
-        """Get payments by method."""
+        """Получить платежи по способу оплаты."""
         return self.db.query(Payment).filter(Payment.payment_method == payment_method).all()
     
     def get_by_date_range(self, start_date: date, end_date: date) -> List[Payment]:
-        """Get payments within date range."""
+        """Получить платежи в диапазоне дат."""
         return self.db.query(Payment).filter(
             Payment.payment_date >= start_date,
             Payment.payment_date <= end_date
         ).all()
     
     def get_total_revenue(self, status: str = "completed") -> float:
-        """Get total revenue for completed payments."""
+        """Получить суммарную выручку по платежам заданного статуса."""
         result = self.db.query(func.sum(Payment.amount)).filter(
             Payment.status == status
         ).scalar()
         return result or 0.0
     
     def get_revenue_by_method(self) -> dict:
-        """Get revenue grouped by payment method."""
+        """Получить выручку в разрезе способов оплаты."""
         results = self.db.query(
             Payment.payment_method,
             func.sum(Payment.amount)
@@ -51,7 +51,7 @@ class PaymentRepository(BaseRepository[Payment]):
         return {method: amount for method, amount in results}
     
     def get_recent_payments(self, limit: int = 10) -> List[Payment]:
-        """Get recent payments."""
+        """Получить последние платежи."""
         return self.db.query(Payment).order_by(
             Payment.payment_date.desc()
         ).limit(limit).all()
@@ -64,7 +64,7 @@ class PaymentRepository(BaseRepository[Payment]):
         start_date: Optional[date] = None,
         end_date: Optional[date] = None
     ) -> List[Payment]:
-        """Search payments with filters."""
+        """Найти платежи по фильтрам."""
         query = self.db.query(Payment)
         
         if booking_id:

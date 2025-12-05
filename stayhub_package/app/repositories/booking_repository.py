@@ -1,4 +1,4 @@
-"""Booking repository for database operations."""
+"""Репозиторий бронирований для операций с БД."""
 from typing import List, Optional
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
@@ -8,25 +8,25 @@ from app.models.booking import Booking
 
 
 class BookingRepository(BaseRepository[Booking]):
-    """Repository for Booking model operations."""
+    """Операции с моделью Booking."""
     
     def __init__(self, db: Session):
         super().__init__(Booking, db)
     
     def get_by_guest(self, guest_id: int) -> List[Booking]:
-        """Get all bookings for a guest."""
+        """Получить все брони гостя."""
         return self.db.query(Booking).filter(Booking.guest_id == guest_id).all()
     
     def get_by_room(self, room_id: int) -> List[Booking]:
-        """Get all bookings for a room."""
+        """Получить все брони номера."""
         return self.db.query(Booking).filter(Booking.room_id == room_id).all()
     
     def get_by_status(self, status: str) -> List[Booking]:
-        """Get bookings by status."""
+        """Получить брони по статусу."""
         return self.db.query(Booking).filter(Booking.status == status).all()
     
     def get_by_date_range(self, start_date: date, end_date: date) -> List[Booking]:
-        """Get bookings within date range."""
+        """Получить брони в диапазоне дат."""
         return self.db.query(Booking).filter(
             and_(
                 Booking.check_in_date >= start_date,
@@ -35,37 +35,40 @@ class BookingRepository(BaseRepository[Booking]):
         ).all()
     
     def get_active_bookings(self) -> List[Booking]:
-        """Get active (pending/confirmed) bookings."""
+        """Получить активные брони (pending/confirmed)."""
         return self.db.query(Booking).filter(
             Booking.status.in_(["pending", "confirmed"])
         ).all()
     
     def get_conflicting_bookings(
-        self, 
-        room_id: int, 
-        check_in: date, 
+        self,
+        room_id: int,
+        check_in: date,
         check_out: date,
         exclude_booking_id: Optional[int] = None,
         buffer_days: int = 0
     ) -> List[Booking]:
-        """Get bookings that conflict with given date range (with optional buffer)."""
+        """Получить активные брони, пересекающие окно дат с учётом буфера."""
         buffer_delta = timedelta(days=buffer_days)
         window_start = check_in - buffer_delta
         window_end = check_out + buffer_delta
+
+        active_statuses = {"pending", "confirmed"}
+
         query = self.db.query(Booking).filter(
             Booking.room_id == room_id,
-            Booking.status.notin_(["cancelled"]),
+            Booking.status.in_(active_statuses),
             Booking.check_in_date < window_end,
-            Booking.check_out_date > window_start
+            Booking.check_out_date > window_start,
         )
-        
+
         if exclude_booking_id:
             query = query.filter(Booking.id != exclude_booking_id)
-        
+
         return query.all()
     
     def get_todays_checkins(self) -> List[Booking]:
-        """Get today's check-ins."""
+        """Получить сегодняшние заезды."""
         today = date.today()
         return self.db.query(Booking).filter(
             Booking.check_in_date == today,
@@ -73,7 +76,7 @@ class BookingRepository(BaseRepository[Booking]):
         ).all()
     
     def get_todays_checkouts(self) -> List[Booking]:
-        """Get today's check-outs."""
+        """Получить сегодняшние выезды."""
         today = date.today()
         return self.db.query(Booking).filter(
             Booking.check_out_date == today,
@@ -81,7 +84,7 @@ class BookingRepository(BaseRepository[Booking]):
         ).all()
     
     def get_upcoming_bookings(self, limit: int = 10) -> List[Booking]:
-        """Get upcoming bookings."""
+        """Получить ближайшие брони."""
         today = date.today()
         return self.db.query(Booking).filter(
             Booking.check_in_date >= today,
@@ -96,7 +99,7 @@ class BookingRepository(BaseRepository[Booking]):
         start_date: Optional[date] = None,
         end_date: Optional[date] = None
     ) -> List[Booking]:
-        """Search bookings with filters."""
+        """Найти брони по фильтрам."""
         query = self.db.query(Booking)
         
         if guest_id:
