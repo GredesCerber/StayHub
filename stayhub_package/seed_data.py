@@ -9,9 +9,9 @@ from app.models.room_type import RoomType
 from app.models.guest import Guest
 from app.models.service import Service
 from app.models.booking import Booking
-from app.models.booking_service import BookingService
+from app.models.booking_service import BookingService as BookingServiceModel
 from app.models.payment import Payment
-from app.services.booking_service import BookingService
+from app.services.booking_service import BookingService as BookingServiceLogic
 
 # Create tables
 Base.metadata.create_all(bind=engine)
@@ -45,40 +45,39 @@ def seed_database():
         type_president = type_lookup.get("PR_RESID", "Президентский люкс")
         type_panorama = type_lookup.get("PAN_SKY", "Панорамный пентхаус")
 
-        # Check if data already exists
-        if db.query(Room).first():
-            print("База уже заполнена. Пропускаем...")
-            return
-
         # Seed Rooms
-        rooms = [
-            Room(room_number="101", room_type=type_single, capacity=1, price_per_night=55.0, is_available=True, description="Уютный одноместный номер с видом на город"),
-            Room(room_number="102", room_type=type_single, capacity=1, price_per_night=55.0, is_available=True, description="Одноместный номер с видом на сад"),
-            Room(room_number="201", room_type=type_double, capacity=2, price_per_night=88.0, is_available=True, description="Просторный двухместный номер с балконом"),
-            Room(room_number="202", room_type=type_double, capacity=2, price_per_night=90.0, is_available=True, description="Двухместный номер с кроватью king-size"),
-            Room(room_number="301", room_type=type_premium, capacity=4, price_per_night=180.0, is_available=True, description="Люксовый номер с гостиной зоной"),
-            Room(room_number="302", room_type=type_premium, capacity=4, price_per_night=190.0, is_available=True, description="Президентский люкс с панорамным видом"),
-            Room(room_number="103", room_type=type_single, capacity=1, price_per_night=58.0, is_available=True, description="Одноместный номер с рабочим столом"),
-            Room(room_number="203", room_type=type_double, capacity=2, price_per_night=92.0, is_available=True, description="Двухместный номер с диваном"),
-            Room(room_number="104", room_type=type_single, capacity=1, price_per_night=62.0, is_available=True, description="Одноместный номер в стиле казахского модерна с видом на Байтерек"),
-            Room(room_number="204", room_type=type_double, capacity=2, price_per_night=99.0, is_available=True, description="Двухместный номер с панорамой на реку Есиль и Expo"),
-            Room(room_number="205", room_type=type_double, capacity=2, price_per_night=95.0, is_available=True, description="Степной интерьер с орнаментами из Кызылорды"),
-            Room(room_number="206", room_type=type_family, capacity=3, price_per_night=110.0, is_available=True, description="Семейный номер с уголком казахских ремёсел"),
-            Room(room_number="207", room_type=type_double, capacity=2, price_per_night=98.0, is_available=False, description="Номер, зарезервированный для делегации из Атырау"),
-            Room(room_number="303", room_type=type_premium, capacity=4, price_per_night=195.0, is_available=True, description="Люкс 'Национальный колорит' с домброй и чайным столом"),
-            Room(room_number="304", room_type=type_premium, capacity=4, price_per_night=200.0, is_available=True, description="Люкс 'Шымбулак' с мини-камином и зимним садом"),
-            Room(room_number="305", room_type=type_president, capacity=5, price_per_night=215.0, is_available=False, description="Люкс 'Визит Президента' с переговорной зоной"),
-            Room(room_number="401", room_type=type_president, capacity=4, price_per_night=220.0, is_available=True, description="Панорамный люкс с видом на Хан Шатыр"),
-            Room(room_number="402", room_type=type_president, capacity=4, price_per_night=230.0, is_available=True, description="Премиальный люкс с коллекцией чаёв из Жаркента"),
-            Room(room_number="403", room_type=type_panorama, capacity=6, price_per_night=255.0, is_available=False, description="Sky-люкс с приватной террасой над рекой Есиль"),
-            Room(room_number="501", room_type=type_panorama, capacity=6, price_per_night=270.0, is_available=True, description="Пентхаус 'Алтын адам' с частной сауной"),
-        ]
-        db.add_all(rooms)
-        db.commit()
-        print("Данные по номерам успешно загружены.")
+        if not db.query(Room).first():
+            rooms = [
+                Room(room_number="101", room_type=type_single, capacity=1, price_per_night=55.0, is_available=True, description="Уютный одноместный номер с видом на город"),
+                Room(room_number="102", room_type=type_single, capacity=1, price_per_night=55.0, is_available=True, description="Одноместный номер с видом на сад"),
+                Room(room_number="201", room_type=type_double, capacity=2, price_per_night=88.0, is_available=True, description="Просторный двухместный номер с балконом"),
+                Room(room_number="202", room_type=type_double, capacity=2, price_per_night=90.0, is_available=True, description="Двухместный номер с кроватью king-size"),
+                Room(room_number="301", room_type=type_premium, capacity=4, price_per_night=180.0, is_available=True, description="Люксовый номер с гостиной зоной"),
+                Room(room_number="302", room_type=type_premium, capacity=4, price_per_night=190.0, is_available=True, description="Президентский люкс с панорамным видом"),
+                Room(room_number="103", room_type=type_single, capacity=1, price_per_night=58.0, is_available=True, description="Одноместный номер с рабочим столом"),
+                Room(room_number="203", room_type=type_double, capacity=2, price_per_night=92.0, is_available=True, description="Двухместный номер с диваном"),
+                Room(room_number="104", room_type=type_single, capacity=1, price_per_night=62.0, is_available=True, description="Одноместный номер в стиле казахского модерна с видом на Байтерек"),
+                Room(room_number="204", room_type=type_double, capacity=2, price_per_night=99.0, is_available=True, description="Двухместный номер с панорамой на реку Есиль и Expo"),
+                Room(room_number="205", room_type=type_double, capacity=2, price_per_night=95.0, is_available=True, description="Степной интерьер с орнаментами из Кызылорды"),
+                Room(room_number="206", room_type=type_family, capacity=3, price_per_night=110.0, is_available=True, description="Семейный номер с уголком казахских ремёсел"),
+                Room(room_number="207", room_type=type_double, capacity=2, price_per_night=98.0, is_available=False, description="Номер, зарезервированный для делегации из Атырау"),
+                Room(room_number="303", room_type=type_premium, capacity=4, price_per_night=195.0, is_available=True, description="Люкс 'Национальный колорит' с домброй и чайным столом"),
+                Room(room_number="304", room_type=type_premium, capacity=4, price_per_night=200.0, is_available=True, description="Люкс 'Шымбулак' с мини-камином и зимним садом"),
+                Room(room_number="305", room_type=type_president, capacity=5, price_per_night=215.0, is_available=False, description="Люкс 'Визит Президента' с переговорной зоной"),
+                Room(room_number="401", room_type=type_president, capacity=4, price_per_night=220.0, is_available=True, description="Панорамный люкс с видом на Хан Шатыр"),
+                Room(room_number="402", room_type=type_president, capacity=4, price_per_night=230.0, is_available=True, description="Премиальный люкс с коллекцией чаёв из Жаркента"),
+                Room(room_number="403", room_type=type_panorama, capacity=6, price_per_night=255.0, is_available=False, description="Sky-люкс с приватной террасой над рекой Есиль"),
+                Room(room_number="501", room_type=type_panorama, capacity=6, price_per_night=270.0, is_available=True, description="Пентхаус 'Алтын адам' с частной сауной"),
+            ]
+            db.add_all(rooms)
+            db.commit()
+            print("Данные по номерам успешно загружены.")
+        else:
+            print("Данные по номерам уже существуют — пропускаем вставку.")
         
         # Seed Guests
-        guests = [
+        if not db.query(Guest).first():
+            guests = [
             Guest(first_name="Иван", last_name="Петров", email="ivan.petrov@example.com", phone="+74951234567", address="Москва, ул. Тверская, 12", id_document="45 01 123456"),
             Guest(first_name="Анна", last_name="Смирнова", email="anna.smirnova@example.com", phone="+78124567890", address="Санкт-Петербург, Невский проспект, 45", id_document="40 98 765432"),
             Guest(first_name="Михаил", last_name="Волков", email="m.volkov@example.com", phone="+73432894567", address="Екатеринбург, ул. Ленина, 8", id_document="82 34 567890"),
@@ -94,13 +93,16 @@ def seed_database():
             Guest(first_name="Рустем", last_name="Каримов", email="rustem.karimov@stayhub.kz", phone="+77041230987", address="Атырау, ул. Сатпаева, 17", id_document="910430300145"),
             Guest(first_name="Алия", last_name="Мухамеджан", email="aliya.mukhamedzhan@stayhub.kz", phone="+77045556789", address="Талдыкорган, ул. Жетысу, 3", id_document="990911200758"),
             Guest(first_name="Тимур", last_name="Сеитов", email="timur.seitov@stayhub.kz", phone="+77048881234", address="Караганда, проспект Бухар жырау, 71", id_document="940321500987"),
-        ]
-        db.add_all(guests)
-        db.commit()
-        print("Данные по гостям успешно загружены.")
+            ]
+            db.add_all(guests)
+            db.commit()
+            print("Данные по гостям успешно загружены.")
+        else:
+            print("Данные по гостям уже существуют — пропускаем вставку.")
         
         # Seed Services
-        services = [
+        if not db.query(Service).first():
+            services = [
             Service(name="Завтрак", description="Континентальный шведский стол", price=15.0, is_active=True),
             Service(name="Обслуживание в номере", description="Доставка блюд в номер 24/7", price=25.0, is_active=True),
             Service(name="Прачечная", description="Стирка и глажка в день обращения", price=20.0, is_active=True),
@@ -115,14 +117,17 @@ def seed_database():
             Service(name="Чайная церемония Жаркент", description="Подбор и дегустация чаёв из Жаркента", price=18.0, is_active=True),
             Service(name="Прокат самокатов", description="Прогулка по набережной на брендовых самокатах", price=12.0, is_active=True),
             Service(name="Урок игры на домбре", description="Индивидуальное занятие с музыкантом-фольклористом", price=55.0, is_active=True),
-        ]
-        db.add_all(services)
-        db.commit()
-        print("Данные по услугам успешно загружены.")
+            ]
+            db.add_all(services)
+            db.commit()
+            print("Данные по услугам успешно загружены.")
+        else:
+            print("Данные по услугам уже существуют — пропускаем вставку.")
         
         # Seed Bookings
         today = date.today()
-        bookings = [
+        if not db.query(Booking).first():
+            bookings = [
             Booking(guest_id=1, room_id=1, check_in_date=today, check_out_date=today + timedelta(days=3), status="confirmed", total_cost=150.0),
             Booking(guest_id=6, room_id=10, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=5), status="confirmed", total_cost=380.0),
             Booking(guest_id=7, room_id=17, check_in_date=today + timedelta(days=10), check_out_date=today + timedelta(days=15), status="pending", total_cost=1050.0),
@@ -138,49 +143,55 @@ def seed_database():
             Booking(guest_id=3, room_id=20, check_in_date=today + timedelta(days=20), check_out_date=today + timedelta(days=25), status="pending", total_cost=1300.0),
             Booking(guest_id=4, room_id=7, check_in_date=today - timedelta(days=3), check_out_date=today + timedelta(days=1), status="confirmed", total_cost=220.0),
             Booking(guest_id=5, room_id=8, check_in_date=today + timedelta(days=5), check_out_date=today + timedelta(days=7), status="pending", total_cost=170.0),
-        ]
-        db.add_all(bookings)
-        db.commit()
-        print("Данные по бронированиям успешно загружены.")
+            ]
+            db.add_all(bookings)
+            db.commit()
+            print("Данные по бронированиям успешно загружены.")
+        else:
+            print("Данные по бронированиям уже существуют — пропускаем вставку.")
         
         # Seed Booking Services
-        booking_services = [
-            BookingService(booking_id=1, service_id=1, quantity=3, subtotal=45.0),
-            BookingService(booking_id=1, service_id=6, quantity=3, subtotal=30.0),
-            BookingService(booking_id=2, service_id=4, quantity=1, subtotal=50.0),
-            BookingService(booking_id=2, service_id=10, quantity=1, subtotal=45.0),
-            BookingService(booking_id=3, service_id=9, quantity=2, subtotal=130.0),
-            BookingService(booking_id=3, service_id=12, quantity=3, subtotal=54.0),
-            BookingService(booking_id=4, service_id=5, quantity=1, subtotal=80.0),
-            BookingService(booking_id=4, service_id=3, quantity=1, subtotal=20.0),
-            BookingService(booking_id=5, service_id=11, quantity=1, subtotal=35.0),
-            BookingService(booking_id=5, service_id=7, quantity=2, subtotal=60.0),
-            BookingService(booking_id=6, service_id=2, quantity=1, subtotal=25.0),
-            BookingService(booking_id=6, service_id=8, quantity=2, subtotal=10.0),
-            BookingService(booking_id=7, service_id=1, quantity=4, subtotal=60.0),
-            BookingService(booking_id=7, service_id=14, quantity=1, subtotal=55.0),
-            BookingService(booking_id=8, service_id=3, quantity=2, subtotal=40.0),
-            BookingService(booking_id=8, service_id=12, quantity=2, subtotal=36.0),
-            BookingService(booking_id=9, service_id=5, quantity=2, subtotal=160.0),
-            BookingService(booking_id=9, service_id=10, quantity=1, subtotal=45.0),
-            BookingService(booking_id=10, service_id=11, quantity=2, subtotal=70.0),
-            BookingService(booking_id=10, service_id=9, quantity=1, subtotal=65.0),
-            BookingService(booking_id=11, service_id=13, quantity=3, subtotal=36.0),
-            BookingService(booking_id=11, service_id=7, quantity=1, subtotal=30.0),
-            BookingService(booking_id=12, service_id=4, quantity=1, subtotal=50.0),
-            BookingService(booking_id=13, service_id=5, quantity=1, subtotal=80.0),
-            BookingService(booking_id=13, service_id=2, quantity=2, subtotal=50.0),
-            BookingService(booking_id=14, service_id=1, quantity=4, subtotal=60.0),
-            BookingService(booking_id=14, service_id=6, quantity=4, subtotal=40.0),
-            BookingService(booking_id=15, service_id=9, quantity=1, subtotal=65.0),
-            BookingService(booking_id=15, service_id=3, quantity=1, subtotal=20.0),
-        ]
-        db.add_all(booking_services)
-        db.commit()
-        print("Позиции услуг в бронированиях успешно загружены.")
+        if not db.query(BookingServiceModel).first():
+            booking_services = [
+                BookingServiceModel(booking_id=1, service_id=1, quantity=3, subtotal=45.0),
+                BookingServiceModel(booking_id=1, service_id=6, quantity=3, subtotal=30.0),
+                BookingServiceModel(booking_id=2, service_id=4, quantity=1, subtotal=50.0),
+                BookingServiceModel(booking_id=2, service_id=10, quantity=1, subtotal=45.0),
+                BookingServiceModel(booking_id=3, service_id=9, quantity=2, subtotal=130.0),
+                BookingServiceModel(booking_id=3, service_id=12, quantity=3, subtotal=54.0),
+                BookingServiceModel(booking_id=4, service_id=5, quantity=1, subtotal=80.0),
+                BookingServiceModel(booking_id=4, service_id=3, quantity=1, subtotal=20.0),
+                BookingServiceModel(booking_id=5, service_id=11, quantity=1, subtotal=35.0),
+                BookingServiceModel(booking_id=5, service_id=7, quantity=2, subtotal=60.0),
+                BookingServiceModel(booking_id=6, service_id=2, quantity=1, subtotal=25.0),
+                BookingServiceModel(booking_id=6, service_id=8, quantity=2, subtotal=10.0),
+                BookingServiceModel(booking_id=7, service_id=1, quantity=4, subtotal=60.0),
+                BookingServiceModel(booking_id=7, service_id=14, quantity=1, subtotal=55.0),
+                BookingServiceModel(booking_id=8, service_id=3, quantity=2, subtotal=40.0),
+                BookingServiceModel(booking_id=8, service_id=12, quantity=2, subtotal=36.0),
+                BookingServiceModel(booking_id=9, service_id=5, quantity=2, subtotal=160.0),
+                BookingServiceModel(booking_id=9, service_id=10, quantity=1, subtotal=45.0),
+                BookingServiceModel(booking_id=10, service_id=11, quantity=2, subtotal=70.0),
+                BookingServiceModel(booking_id=10, service_id=9, quantity=1, subtotal=65.0),
+                BookingServiceModel(booking_id=11, service_id=13, quantity=3, subtotal=36.0),
+                BookingServiceModel(booking_id=11, service_id=7, quantity=1, subtotal=30.0),
+                BookingServiceModel(booking_id=12, service_id=4, quantity=1, subtotal=50.0),
+                BookingServiceModel(booking_id=13, service_id=5, quantity=1, subtotal=80.0),
+                BookingServiceModel(booking_id=13, service_id=2, quantity=2, subtotal=50.0),
+                BookingServiceModel(booking_id=14, service_id=1, quantity=4, subtotal=60.0),
+                BookingServiceModel(booking_id=14, service_id=6, quantity=4, subtotal=40.0),
+                BookingServiceModel(booking_id=15, service_id=9, quantity=1, subtotal=65.0),
+                BookingServiceModel(booking_id=15, service_id=3, quantity=1, subtotal=20.0),
+            ]
+            db.add_all(booking_services)
+            db.commit()
+            print("Позиции услуг в бронированиях успешно загружены.")
+        else:
+            print("Позиции услуг уже существуют — пропускаем вставку.")
         
         # Seed Payments
-        payments = [
+        if not db.query(Payment).first():
+            payments = [
             Payment(booking_id=1, amount=150.0, payment_date=today, payment_method="card", status="completed"),
             Payment(booking_id=4, amount=276.0, payment_date=today - timedelta(days=3), payment_method="card", status="completed"),
             Payment(booking_id=8, amount=440.0, payment_date=today - timedelta(days=6), payment_method="cash", status="completed"),
@@ -191,13 +202,15 @@ def seed_database():
             Payment(booking_id=10, amount=570.0, payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
             Payment(booking_id=11, amount=750.0, payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
             Payment(booking_id=15, amount=170.0, payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
-        ]
-        db.add_all(payments)
-        db.commit()
-        print("Данные по платежам успешно загружены.")
+            ]
+            db.add_all(payments)
+            db.commit()
+            print("Данные по платежам успешно загружены.")
+        else:
+            print("Данные по платежам уже существуют — пропускаем вставку.")
         
         # Синхронизируем статусы номеров и доступность после вставки броней
-        booking_service = BookingService(db)
+        booking_service = BookingServiceLogic(db)
         for room in db.query(Room).all():
             booking_service.refresh_room_state(room.id)
 
