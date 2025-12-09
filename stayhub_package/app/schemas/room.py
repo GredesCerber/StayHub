@@ -3,12 +3,12 @@ from typing import Optional
 
 
 class RoomBase(BaseModel):
-    room_number: str = Field(..., min_length=1, max_length=10, description="Unique room number")
-    room_type: str = Field(..., min_length=1, max_length=100, description="Room type")
-    capacity: int = Field(default=1, ge=1, le=10, description="Room capacity")
-    price_per_night: float = Field(..., gt=0, description="Price per night")
-    is_available: bool = Field(default=True, description="Room availability")
-    description: Optional[str] = Field(default=None, max_length=255, description="Room description")
+    room_number: str = Field(..., min_length=1, max_length=10, description="Уникальный номер комнаты")
+    room_type: str = Field(..., min_length=1, max_length=100, description="Тип номера")
+    capacity: int = Field(default=1, ge=1, le=10, description="Вместимость")
+    price_per_night: float = Field(..., gt=0, description="Цена за ночь")
+    is_available: bool = Field(default=True, description="Доступен для бронирования")
+    description: Optional[str] = Field(default=None, max_length=255, description="Описание номера")
 
 
 class RoomCreate(RoomBase):

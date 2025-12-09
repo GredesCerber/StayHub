@@ -11,7 +11,7 @@ class Payment(Base):
     booking_id = Column(Integer, ForeignKey("bookings.id"), nullable=False)
     amount = Column(Float, nullable=False)
     payment_date = Column(Date, default=date.today)
-    payment_method = Column(String(50), nullable=False)  # cash, card, transfer
-    status = Column(String(20), default="pending")  # pending, completed, refunded
+    payment_method = Column(String(50), nullable=False)  # cash, card, transfer (способы оплаты)
+    status = Column(String(20), default="pending")  # pending, completed, refunded (статусы платежа)
 
     booking = relationship("Booking", backref="payments")

@@ -4,11 +4,11 @@ from datetime import date
 
 
 class PaymentBase(BaseModel):
-    booking_id: int = Field(..., gt=0, description="Booking ID")
-    amount: float = Field(..., gt=0, description="Payment amount")
-    payment_method: Literal["cash", "card", "transfer"] = Field(..., description="Payment method")
+    booking_id: int = Field(..., gt=0, description="ID брони")
+    amount: float = Field(..., gt=0, description="Сумма платежа")
+    payment_method: Literal["cash", "card", "transfer"] = Field(..., description="Способ оплаты")
     status: Literal["pending", "completed", "refunded"] = Field(
-        default="pending", description="Payment status"
+        default="pending", description="Статус платежа"
     )
 
 

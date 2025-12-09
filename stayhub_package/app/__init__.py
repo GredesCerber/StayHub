@@ -1,1 +1,1 @@
-# StayHub - Hotel Management Application
+# StayHub — управление мини-отелем

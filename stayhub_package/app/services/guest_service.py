@@ -44,14 +44,14 @@ class GuestService:
     
     def create_guest(self, guest_data: dict) -> Guest:
         """Создать гостя с проверкой уникальности e-mail и обязательных полей."""
-        # Validate email uniqueness
+        # Проверяем уникальность email
         email = guest_data.get("email", "")
         if email:
             existing = self.repository.get_by_email(email)
             if existing:
                 raise DuplicateException("Guest", "email", email)
         
-        # Validate required fields
+        # Проверяем обязательные поля
         if not guest_data.get("first_name"):
             raise ValidationException("Имя обязательно")
         if not guest_data.get("last_name"):
@@ -65,7 +65,7 @@ class GuestService:
         """Обновить гостя с проверкой уникальности e-mail."""
         guest = self.get_guest(guest_id)
         
-        # Check email uniqueness if changing
+        # Проверяем уникальность email при изменении
         new_email = guest_data.get("email")
         if new_email and new_email != guest.email:
             existing = self.repository.get_by_email(new_email)

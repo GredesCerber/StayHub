@@ -1,4 +1,4 @@
-# Repositories module for StayHub
+# Модуль репозиториев StayHub
 from app.repositories.room_repository import RoomRepository
 from app.repositories.guest_repository import GuestRepository
 from app.repositories.booking_repository import BookingRepository

@@ -1,1 +1,1 @@
-# Routes module for StayHub
+# Модуль маршрутов StayHub

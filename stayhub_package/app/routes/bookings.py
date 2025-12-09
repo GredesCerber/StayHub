@@ -33,7 +33,7 @@ def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
     return GuestService(db)
 
 
-# API Routes
+# Маршруты API
 @router.get("/api", response_model=List[BookingSchema])
 def get_bookings(
     skip: int = Query(0, ge=0),
@@ -154,7 +154,7 @@ def recalculate_cost(booking_id: int, service: BookingService = Depends(get_book
     return {"booking_id": booking_id, "total_cost": booking.total_cost}
 
 
-# Web Routes
+# Веб-маршруты
 @router.get("/", response_class=HTMLResponse)
 def bookings_list(
     request: Request,

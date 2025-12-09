@@ -24,7 +24,7 @@ def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
     return BookingService(db)
 
 
-# API Routes
+# Маршруты API
 @router.get("/api", response_model=List[PaymentSchema])
 def get_payments(
     skip: int = Query(0, ge=0),
@@ -99,7 +99,7 @@ def update_payment_status(
     return service.update_status(payment_id, status)
 
 
-# Web Routes
+# Веб-маршруты
 @router.get("/", response_class=HTMLResponse)
 def payments_list(
     request: Request,

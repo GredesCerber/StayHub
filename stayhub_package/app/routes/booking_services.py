@@ -30,7 +30,7 @@ def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
     return ServiceService(db)
 
 
-# API Routes
+# Маршруты API
 @router.get("/api", response_model=List[BookingServiceSchema])
 def get_booking_services(
     skip: int = Query(0, ge=0),
@@ -89,7 +89,7 @@ def update_booking_service(
     
     update_data = booking_service.model_dump(exclude_unset=True)
     
-    # Recalculate subtotal if quantity or service changed
+    # Пересчитать сумму, если изменилось количество или услуга
     service_id = update_data.get("service_id", bs.service_id)
     quantity = update_data.get("quantity", bs.quantity)
     service = service_svc.get_service(service_id)
@@ -112,7 +112,7 @@ def delete_booking_service(
     return {"message": "Услуга из брони успешно удалена"}
 
 
-# Web Routes - Add service to booking
+# Веб-маршруты — добавление услуги к брони
 @router.get("/booking/{booking_id}/add", response_class=HTMLResponse)
 def add_service_to_booking_form(
     request: Request, 

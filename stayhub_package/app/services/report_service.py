@@ -91,7 +91,7 @@ class ReportService:
         occupied_count = 0
         
         for room in rooms:
-            # Check if room has active booking for target date
+            # Проверяем, есть ли у номера активная бронь на дату
             bookings = self.db.query(Booking).filter(
                 Booking.room_id == room.id,
                 Booking.check_in_date <= target_date,
@@ -149,7 +149,7 @@ class ReportService:
         end_date: Optional[date] = None
     ) -> RevenueReport:
         """Получить отчёт по выручке."""
-        # Get all completed payments
+        # Берём все завершённые платежи
         if start_date and end_date:
             payments = self.payment_repository.get_by_date_range(start_date, end_date)
             payments = [p for p in payments if p.status == "completed"]
@@ -158,7 +158,7 @@ class ReportService:
         
         total_revenue = sum(p.amount for p in payments)
         
-        # Revenue by method
+        # Доходы по способам оплаты
         revenue_by_method = {}
         for payment in payments:
             method = payment.payment_method
@@ -166,7 +166,7 @@ class ReportService:
                 revenue_by_method[method] = 0
             revenue_by_method[method] += payment.amount
         
-        # Monthly revenue
+        # Помесячные доходы
         monthly_revenue = {}
         for payment in payments:
             month_key = payment.payment_date.strftime("%Y-%m")
@@ -174,7 +174,7 @@ class ReportService:
                 monthly_revenue[month_key] = 0
             monthly_revenue[month_key] += payment.amount
         
-        # Sort monthly revenue by month
+        # Сортируем помесячную выручку по дате
         monthly_revenue = dict(sorted(monthly_revenue.items()))
         
         return RevenueReport(

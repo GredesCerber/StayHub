@@ -12,7 +12,7 @@ class Booking(Base):
     check_in_date = Column(Date, nullable=False)
     check_out_date = Column(Date, nullable=False)
     total_cost = Column(Float, nullable=True)
-    status = Column(String(20), default="pending")  # pending, confirmed, cancelled, completed
+    status = Column(String(20), default="pending")  # pending, confirmed, cancelled, completed (статусы брони)
 
     guest = relationship("Guest", backref="bookings")
     room = relationship("Room", backref="bookings")

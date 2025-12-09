@@ -4,12 +4,12 @@ from datetime import date
 
 
 class BookingBase(BaseModel):
-    guest_id: int = Field(..., gt=0, description="Guest ID")
-    room_id: int = Field(..., gt=0, description="Room ID")
-    check_in_date: date = Field(..., description="Check-in date")
-    check_out_date: date = Field(..., description="Check-out date")
+    guest_id: int = Field(..., gt=0, description="ID гостя")
+    room_id: int = Field(..., gt=0, description="ID номера")
+    check_in_date: date = Field(..., description="Дата заезда")
+    check_out_date: date = Field(..., description="Дата выезда")
     status: Literal["pending", "confirmed", "cancelled", "completed"] = Field(
-        default="pending", description="Booking status"
+        default="pending", description="Статус бронирования"
     )
     
     @model_validator(mode='after')

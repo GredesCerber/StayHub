@@ -116,7 +116,7 @@ def services_report(
     })
 
 
-# API endpoints for reports
+# API-эндпоинты для отчётов
 @router.get("/api/summary")
 def get_summary_report(service: ReportService = Depends(get_report_service)):
     """Получить сводку отчётов в JSON."""

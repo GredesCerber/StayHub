@@ -122,19 +122,19 @@ class RoomService:
         """Создать номер с проверками уникальности и валидности."""
         room_data = self._normalize_payload(room_data)
 
-        # Normalize type and auto-fill defaults
+        # Нормализуем тип и автоподставляем значения по умолчанию
         room_data = self._apply_room_type_defaults(room_data)
 
-        # Validate room number uniqueness
+        # Проверяем уникальность номера комнаты
         existing = self.repository.get_by_room_number(room_data.get("room_number", ""))
         if existing:
             raise DuplicateException("Room", "room_number", room_data["room_number"])
         
-        # Validate price
+        # Проверяем цену
         if room_data.get("price_per_night", 0) <= 0:
             raise ValidationException("Цена за ночь должна быть положительной")
         
-        # Validate capacity
+        # Проверяем вместимость
         if room_data.get("capacity", 0) <= 0:
             raise ValidationException("Вместимость должна быть не меньше 1")
         
@@ -146,21 +146,21 @@ class RoomService:
         
         room_data = self._normalize_payload(room_data)
 
-        # Normalize type and auto-fill defaults when updating
+        # Нормализуем тип и подставляем дефолты при обновлении
         room_data = self._apply_room_type_defaults(room_data, current_type=room.room_type if room else None)
 
-        # Check room number uniqueness if changing
+        # Проверяем уникальность номера при изменении
         new_room_number = room_data.get("room_number")
         if new_room_number and new_room_number != room.room_number:
             existing = self.repository.get_by_room_number(new_room_number)
             if existing:
                 raise DuplicateException("Room", "room_number", new_room_number)
         
-        # Validate price if provided
+        # Проверяем цену, если указана
         if room_data.get("price_per_night") is not None and room_data["price_per_night"] <= 0:
             raise ValidationException("Цена за ночь должна быть положительной")
         
-        # Validate capacity if provided
+        # Проверяем вместимость, если указана
         if room_data.get("capacity") is not None and room_data["capacity"] <= 0:
             raise ValidationException("Вместимость должна быть не меньше 1")
         

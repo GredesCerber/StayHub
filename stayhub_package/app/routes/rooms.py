@@ -23,7 +23,7 @@ def get_booking_repo(db: Session = Depends(get_db)) -> BookingRepository:
     return BookingRepository(db)
 
 
-# API Routes
+# Маршруты API
 @router.get("/api", response_model=List[RoomSchema])
 def get_rooms(
     skip: int = Query(0, ge=0),
@@ -88,7 +88,7 @@ def toggle_availability(room_id: int, service: RoomService = Depends(get_room_se
     return service.toggle_availability(room_id)
 
 
-# Web Routes
+# Веб-маршруты
 @router.get("/", response_class=HTMLResponse)
 def rooms_list(
     request: Request,

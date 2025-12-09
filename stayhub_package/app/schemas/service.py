@@ -3,10 +3,10 @@ from typing import Optional
 
 
 class ServiceBase(BaseModel):
-    name: str = Field(..., min_length=1, max_length=100, description="Service name")
-    description: Optional[str] = Field(default=None, max_length=255, description="Service description")
-    price: float = Field(..., ge=0, description="Service price")
-    is_active: bool = Field(default=True, description="Service active status")
+    name: str = Field(..., min_length=1, max_length=100, description="Название услуги")
+    description: Optional[str] = Field(default=None, max_length=255, description="Описание услуги")
+    price: float = Field(..., ge=0, description="Цена услуги")
+    is_active: bool = Field(default=True, description="Услуга активна")
 
 
 class ServiceCreate(ServiceBase):
