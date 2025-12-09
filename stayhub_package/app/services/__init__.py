@@ -1,4 +1,4 @@
-# Services module for StayHub
+# Сервисный слой StayHub
 from app.services.room_service import RoomService
 from app.services.guest_service import GuestService
 from app.services.booking_service import BookingService

@@ -17,7 +17,7 @@ def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
     return ServiceService(db)
 
 
-# API Routes
+# Маршруты API
 @router.get("/api", response_model=List[ServiceSchema])
 def get_services(
     skip: int = Query(0, ge=0),
@@ -83,7 +83,7 @@ def toggle_active(service_id: int, service: ServiceService = Depends(get_service
     return service.toggle_active(service_id)
 
 
-# Web Routes
+# Веб-маршруты
 @router.get("/", response_class=HTMLResponse)
 def services_list(
     request: Request,

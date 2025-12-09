@@ -1,1 +1,1 @@
-# Models module for StayHub
+# Модели StayHub

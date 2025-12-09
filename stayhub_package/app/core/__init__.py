@@ -1,1 +1,1 @@
-# Core module for StayHub - configurations and utilities
+# Базовый модуль StayHub: конфигурация и утилиты

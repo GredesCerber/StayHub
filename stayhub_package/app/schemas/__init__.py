@@ -1,1 +1,1 @@
-# Schemas module for StayHub
+# Схемы данных StayHub

@@ -53,23 +53,23 @@ class PaymentService:
         """Создать платеж с проверкой данных."""
         booking_id = payment_data.get("booking_id")
         
-        # Validate booking exists
+        # Проверяем, что бронь существует
         booking = self.booking_repository.get_by_id(booking_id)
         if not booking:
             raise NotFoundException("Бронирование", booking_id)
         
-        # Validate amount
+        # Проверяем сумму
         if payment_data.get("amount", 0) <= 0:
             raise ValidationException("Сумма платежа должна быть положительной")
         
-        # Validate payment method
+        # Проверяем способ оплаты
         method = payment_data.get("payment_method", "")
         if method not in PAYMENT_METHODS:
             raise ValidationException(
                 "Недопустимый способ оплаты. Используйте один из: " + ", ".join(PAYMENT_METHODS)
             )
         
-        # Set payment date if not provided
+        # Подставляем дату оплаты, если не указана
         if not payment_data.get("payment_date"):
             payment_data["payment_date"] = date.today()
         
@@ -79,11 +79,11 @@ class PaymentService:
         """Обновить платеж с проверками."""
         payment = self.get_payment(payment_id)
         
-        # Validate amount if provided
+        # Проверяем сумму, если передана
         if payment_data.get("amount") is not None and payment_data["amount"] <= 0:
             raise ValidationException("Сумма платежа должна быть положительной")
         
-        # Validate payment method if provided
+        # Проверяем способ оплаты, если передан
         method = payment_data.get("payment_method")
         if method and method not in PAYMENT_METHODS:
             raise ValidationException(

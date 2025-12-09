@@ -13,7 +13,7 @@ from app.models.booking_service import BookingService as BookingServiceModel
 from app.models.payment import Payment
 from app.services.booking_service import BookingService as BookingServiceLogic
 
-# Create tables
+# Создать таблицы
 Base.metadata.create_all(bind=engine)
 
 
@@ -21,7 +21,7 @@ def seed_database():
     db = SessionLocal()
     
     try:
-        # Seed Room Types
+        # Заполняем типы номеров
         if not db.query(RoomType).first():
             room_types = [
                 RoomType(code="STD_SNGL", name="Одноместный стандарт", description="Классический номер для индивидуальных путешественников", default_capacity=1, default_price=55.0),
@@ -45,7 +45,7 @@ def seed_database():
         type_president = type_lookup.get("PR_RESID", "Президентский люкс")
         type_panorama = type_lookup.get("PAN_SKY", "Панорамный пентхаус")
 
-        # Seed Rooms
+        # Заполняем номера
         if not db.query(Room).first():
             rooms = [
                 Room(room_number="101", room_type=type_single, capacity=1, price_per_night=55.0, is_available=True, description="Уютный одноместный номер с видом на город"),
@@ -75,7 +75,7 @@ def seed_database():
         else:
             print("Данные по номерам уже существуют — пропускаем вставку.")
         
-        # Seed Guests
+        # Заполняем гостей
         if not db.query(Guest).first():
             guests = [
             Guest(first_name="Иван", last_name="Петров", email="ivan.petrov@example.com", phone="+74951234567", address="Москва, ул. Тверская, 12", id_document="45 01 123456"),
@@ -100,7 +100,7 @@ def seed_database():
         else:
             print("Данные по гостям уже существуют — пропускаем вставку.")
         
-        # Seed Services
+        # Заполняем услуги
         if not db.query(Service).first():
             services = [
             Service(name="Завтрак", description="Континентальный шведский стол", price=15.0, is_active=True),
@@ -124,7 +124,7 @@ def seed_database():
         else:
             print("Данные по услугам уже существуют — пропускаем вставку.")
         
-        # Seed Bookings
+        # Заполняем бронирования
         today = date.today()
         if not db.query(Booking).first():
             bookings = [
@@ -150,7 +150,7 @@ def seed_database():
         else:
             print("Данные по бронированиям уже существуют — пропускаем вставку.")
         
-        # Seed Booking Services
+        # Заполняем услуги внутри бронирований
         if not db.query(BookingServiceModel).first():
             booking_services = [
                 BookingServiceModel(booking_id=1, service_id=1, quantity=3, subtotal=45.0),
@@ -189,7 +189,7 @@ def seed_database():
         else:
             print("Позиции услуг уже существуют — пропускаем вставку.")
         
-        # Seed Payments
+        # Заполняем платежи
         if not db.query(Payment).first():
             payments = [
             Payment(booking_id=1, amount=150.0, payment_date=today, payment_method="card", status="completed"),

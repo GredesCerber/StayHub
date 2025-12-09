@@ -47,17 +47,17 @@ class ServiceService:
         """Создать услугу с проверками уникальности и цены."""
         name = service_data.get("name", "")
         
-        # Validate name uniqueness
+        # Проверяем уникальность названия
         if name:
             existing = self.repository.get_by_name(name)
             if existing:
                 raise DuplicateException("Service", "name", name)
         
-        # Validate required fields
+        # Проверяем обязательные поля
         if not name:
             raise ValidationException("Название услуги обязательно")
         
-        # Validate price
+        # Проверяем цену
         if service_data.get("price", 0) < 0:
             raise ValidationException("Цена не может быть отрицательной")
         
@@ -67,14 +67,14 @@ class ServiceService:
         """Обновить услугу с проверками уникальности и цены."""
         service = self.get_service(service_id)
         
-        # Check name uniqueness if changing
+        # Проверяем уникальность при смене названия
         new_name = service_data.get("name")
         if new_name and new_name != service.name:
             existing = self.repository.get_by_name(new_name)
             if existing:
                 raise DuplicateException("Service", "name", new_name)
         
-        # Validate price if provided
+        # Проверяем цену, если она передана
         if service_data.get("price") is not None and service_data["price"] < 0:
             raise ValidationException("Цена не может быть отрицательной")
         

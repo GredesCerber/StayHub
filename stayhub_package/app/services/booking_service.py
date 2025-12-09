@@ -217,20 +217,20 @@ class BookingService:
         exclude_booking_id: Optional[int] = None
     ) -> bool:
         """Проверить доступность номера в заданном диапазоне дат."""
-        # Validate dates
+        # Проверяем даты
         if check_in >= check_out:
             raise ValidationException("Check-out date must be after check-in date")
         
-        # Only validate check-in date for new bookings (exclude_booking_id is None)
+        # Дата заезда не может быть в прошлом (для новой брони, без exclude_booking_id)
         if exclude_booking_id is None and check_in < date.today():
             raise ValidationException("Check-in date cannot be in the past")
         
-        # Check room exists
+        # Проверяем, что номер существует
         room = self.room_repository.get_by_id(room_id)
         if not room:
             raise NotFoundException("Room", room_id)
         
-        # Check for conflicting bookings
+        # Ищем пересекающиеся брони
         conflicts = self.repository.get_conflicting_bookings(
             room_id,
             check_in,
@@ -274,18 +274,18 @@ class BookingService:
                 total_cost=0.0
             )
         
-        # Calculate nights - dates should already be validated at booking creation
+        # Считаем ночи — даты уже проверены при создании брони
         nights = (booking.check_out_date - booking.check_in_date).days
         if nights <= 0:
-            # This shouldn't happen with proper validation, but handle gracefully
+            # Не должно случиться при корректной валидации, но подстрахуемся
             nights = 1
         
-        # Get room price
+        # Берём цену номера
         room = self.room_repository.get_by_id(booking.room_id)
         price_per_night = room.price_per_night if room else 0.0
         room_cost = price_per_night * nights
         
-        # Get services
+        # Подтягиваем услуги брони
         booking_services = self.booking_service_repository.get_by_booking(booking.id)
         services = []
         services_total = 0.0
@@ -351,20 +351,20 @@ class BookingService:
         check_in = booking_data.get("check_in_date")
         check_out = booking_data.get("check_out_date")
         
-        # Validate guest exists
+        # Проверяем, что гость существует
         guest = self.guest_repository.get_by_id(guest_id)
         if not guest:
             raise NotFoundException("Guest", guest_id)
         
-        # Check room availability
+        # Проверяем доступность номера
         if not self.check_room_availability(room_id, check_in, check_out):
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out)
             raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
         
-        # Create booking
+        # Создаём бронь
         booking = self.repository.create(booking_data)
         
-        # Calculate and set cost
+        # Считаем и сохраняем стоимость
         booking.total_cost = self.calculate_booking_cost(booking)
         self.db.commit()
         self.db.refresh(booking)
@@ -380,20 +380,20 @@ class BookingService:
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
         
-        # Get new values or use existing
+        # Берём новые значения или оставляем текущие
         room_id = booking_data.get("room_id", booking.room_id)
         check_in = booking_data.get("check_in_date", booking.check_in_date)
         check_out = booking_data.get("check_out_date", booking.check_out_date)
         
-        # Check room availability for new dates/room
+        # Проверяем доступность для новых дат/номера
         if not self.check_room_availability(room_id, check_in, check_out, booking_id):
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
             raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
         
-        # Update booking
+        # Обновляем бронь
         booking = self.repository.update(booking, booking_data)
         
-        # Recalculate cost
+        # Пересчитываем стоимость
         booking.total_cost = self.calculate_booking_cost(booking)
         self.db.commit()
         self.db.refresh(booking)

@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse
 from app.database import engine, Base
 from app.routes import rooms, guests, services, bookings, payments, booking_services, reports, room_types
 
-# Import all models to ensure they are registered
+# Импорт моделей, чтобы они зарегистрировались в ORM
 from app.models.room import Room
 from app.models.guest import Guest
 from app.models.service import Service
@@ -15,22 +15,23 @@ from app.models.booking_service import BookingService
 from app.models.payment import Payment
 from app.models.room_type import RoomType
 
-# Create database tables
+
+# Создать таблицы в базе
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="StayHub",
-    description="Hotel/Hostel management system for automating booking, guests, rooms, services and payments.",
+    description="Система для мини-отеля/хостела: автоматизация бронирований, гостей, номеров, услуг и платежей.",
     version="1.0.0"
 )
 
-# Mount static files
+# Подключаем статические файлы
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
-# Templates
+# Шаблоны
 templates = Jinja2Templates(directory="app/templates")
 
-# Include routers
+# Подключаем маршруты
 app.include_router(rooms.router)
 app.include_router(guests.router)
 app.include_router(services.router)

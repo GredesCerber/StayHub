@@ -17,7 +17,7 @@ def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
     return GuestService(db)
 
 
-# API Routes
+# Маршруты API
 @router.get("/api", response_model=List[GuestSchema])
 def get_guests(
     skip: int = Query(0, ge=0),
@@ -62,7 +62,7 @@ def delete_guest(guest_id: int, service: GuestService = Depends(get_guest_servic
     return {"message": "Гость успешно удалён"}
 
 
-# Web Routes
+# Веб-маршруты
 @router.get("/", response_class=HTMLResponse)
 def guests_list(
     request: Request,

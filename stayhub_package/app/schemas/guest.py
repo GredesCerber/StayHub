@@ -5,12 +5,12 @@ from app.core.validators import EMAIL_PATTERN, validate_email
 
 
 class GuestBase(BaseModel):
-    first_name: str = Field(..., min_length=1, max_length=50, description="Guest first name")
-    last_name: str = Field(..., min_length=1, max_length=50, description="Guest last name")
-    email: str = Field(..., max_length=100, description="Email address")
-    phone: Optional[str] = Field(default=None, max_length=20, description="Phone number")
-    address: Optional[str] = Field(default=None, max_length=255, description="Address")
-    id_document: Optional[str] = Field(default=None, max_length=50, description="ID document number")
+    first_name: str = Field(..., min_length=1, max_length=50, description="Имя гостя")
+    last_name: str = Field(..., min_length=1, max_length=50, description="Фамилия гостя")
+    email: str = Field(..., max_length=100, description="Адрес электронной почты")
+    phone: Optional[str] = Field(default=None, max_length=20, description="Телефон")
+    address: Optional[str] = Field(default=None, max_length=255, description="Адрес")
+    id_document: Optional[str] = Field(default=None, max_length=50, description="Номер документа")
     
     @field_validator('email')
     @classmethod
