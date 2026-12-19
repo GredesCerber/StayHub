@@ -38,6 +38,7 @@ echo [3] Открыть базу в консоли SQLite
 echo [4] Очистить базу (удалить stayhub.db)
 echo [5] Выход
 echo.
+set "CHOICE="
 set /p "CHOICE=Выберите пункт и нажмите Enter: "
 if "%CHOICE%"=="1" (
     call :start_server

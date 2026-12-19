@@ -1,5 +1,7 @@
 """Регрессионные тесты для ошибок, найденных при аудите."""
+import html
 import itertools
+import re
 from datetime import date, timedelta
 
 # Далёкие даты, чтобы не пересекаться с демо-данными и другими тестами.
@@ -235,3 +237,20 @@ def test_post_delete_works_and_templates_use_forms(client):
         assert 'href="' not in "".join(
             line for line in html.splitlines() if "/delete" in line and "href=" in line
         ), page
+
+
+def test_delete_confirm_escapes_names_in_javascript(client):
+    """Имя в confirm() не должно ломать JS-строку в onsubmit (XSS)."""
+    payload = "X');alert(1);//"
+    response = client.post(
+        "/room-types/new",
+        data={"code": "XSS_TEST", "name": payload, "default_capacity": "1", "default_price": "10"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    page = client.get("/room-types/").text
+    handlers = re.findall(r'onsubmit="([^"]*)"', page)
+    handler = next(h for h in handlers if "alert(1)" in h)
+    # Браузер раскодирует HTML-сущности атрибута до запуска JS: кавычка из имени
+    # не должна оказаться там как настоящая одинарная кавычка.
+    assert "&#39;" not in handler and "'" not in html.unescape(handler).split("(", 1)[1]
