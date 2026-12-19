@@ -1,11 +1,11 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from typing import Optional
 
 
 class BookingServiceBase(BaseModel):
     booking_id: int
     service_id: int
-    quantity: int = 1
+    quantity: int = Field(default=1, ge=1, description="Количество (не меньше 1)")
 
 
 class BookingServiceCreate(BookingServiceBase):
@@ -15,7 +15,7 @@ class BookingServiceCreate(BookingServiceBase):
 class BookingServiceUpdate(BaseModel):
     booking_id: Optional[int] = None
     service_id: Optional[int] = None
-    quantity: Optional[int] = None
+    quantity: Optional[int] = Field(default=None, ge=1)
     subtotal: Optional[float] = None
 
 

@@ -1,13 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.exceptions import ValidationException
 from app.repositories.booking_service_repository import BookingServiceRepository
 from app.services.booking_service import BookingService as BookingServiceClass
 from app.services.service_service import ServiceService
 from app.models.booking_service import BookingService
+from app.templating import redirect_with_error
 from app.schemas.booking_service import BookingServiceCreate, BookingServiceUpdate, BookingService as BookingServiceSchema
 
 router = APIRouter(prefix="/booking-services", tags=["booking-services"])
@@ -63,6 +65,8 @@ def create_booking_service(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Создать новую услугу в бронировании."""
+    # Сначала проверяем, что бронь и услуга существуют, и только потом создаём запись
+    booking_svc.get_booking(booking_service.booking_id)
     service = service_svc.get_service(booking_service.service_id)
     subtotal = service.price * booking_service.quantity
     
@@ -116,6 +120,7 @@ def delete_booking_service(
 def add_service_to_booking_form(
     request: Request, 
     booking_id: int,
+    error: Optional[str] = None,
     booking_svc: BookingServiceClass = Depends(get_booking_service),
     service_svc: ServiceService = Depends(get_service_service),
     repo: BookingServiceRepository = Depends(get_booking_service_repo)
@@ -129,7 +134,8 @@ def add_service_to_booking_form(
         "request": request, 
         "booking": booking,
         "services": services,
-        "booking_services": booking_services
+        "booking_services": booking_services,
+        "error": error
     })
 
 
@@ -143,7 +149,14 @@ def add_service_to_booking(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Добавить услугу к брони."""
+    # Сначала проверяем, что бронь и услуга существуют, и только потом создаём запись
+    booking_svc.get_booking(booking_id)
     service = service_svc.get_service(service_id)
+    if quantity < 1:
+        return redirect_with_error(
+            f"/booking-services/booking/{booking_id}/add",
+            ValidationException("Количество должно быть не меньше 1")
+        )
     subtotal = service.price * quantity
     
     repo.create({
