@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, Request, Query
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from datetime import date, timedelta
 from typing import Optional
@@ -9,7 +8,7 @@ from app.core.dependencies import get_db
 from app.services.report_service import ReportService
 
 router = APIRouter(prefix="/reports", tags=["reports"])
-templates = Jinja2Templates(directory="app/templates")
+from app.templating import templates
 
 
 def get_report_service(db: Session = Depends(get_db)) -> ReportService:

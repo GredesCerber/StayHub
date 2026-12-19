@@ -3,7 +3,7 @@
 Запустите скрипт, чтобы создать тестовые записи.
 """
 from datetime import date, timedelta
-from app.database import SessionLocal, engine, Base
+from app.database import SessionLocal, init_db
 from app.models.room import Room
 from app.models.room_type import RoomType
 from app.models.guest import Guest
@@ -13,11 +13,9 @@ from app.models.booking_service import BookingService as BookingServiceModel
 from app.models.payment import Payment
 from app.services.booking_service import BookingService as BookingServiceLogic
 
-# Создать таблицы
-Base.metadata.create_all(bind=engine)
-
 
 def seed_database():
+    init_db()
     db = SessionLocal()
     
     try:

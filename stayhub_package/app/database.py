@@ -1,7 +1,14 @@
+"""Подключение к базе данных StayHub.
+
+Адрес базы берётся из переменной окружения STAYHUB_DB_URL
+(по умолчанию — файл stayhub.db в текущем каталоге).
+"""
+import os
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-SQLALCHEMY_DATABASE_URL = "sqlite:///./stayhub.db"
+SQLALCHEMY_DATABASE_URL = os.getenv("STAYHUB_DB_URL", "sqlite:///./stayhub.db")
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
@@ -31,12 +38,18 @@ def _ensure_rooms_status_column() -> None:
             )
 
 
-_ensure_rooms_status_column()
+def init_db() -> None:
+    """Создать таблицы и привести схему существующей БД к актуальной."""
+    # Импорт моделей, чтобы они зарегистрировались в метаданных ORM
+    from app.models import (  # noqa: F401
+        booking,
+        booking_service,
+        guest,
+        payment,
+        room,
+        room_type,
+        service,
+    )
 
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+    _ensure_rooms_status_column()
+    Base.metadata.create_all(bind=engine)
