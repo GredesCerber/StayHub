@@ -1,0 +1,66 @@
+# Status
+
+Updated: 2026-12-19, Claude
+
+## Goal
+Bring StayHub (an old student pet project, last push December 2025) to portfolio level for hh.ru and freelance profiles.
+
+Definition of done (user's decision, 2026-12-19):
+- the project starts on a clean Windows machine by following the README;
+- README in English (`README.md`) and Russian (`README.ru.md`) with a language switch at the top, screenshots, feature list, stack and quick start;
+- repository description and topics on GitHub;
+- basic tests and CI on GitHub Actions;
+- obvious bugs found in the audit are fixed.
+A public demo deploy happens only after a separate "да" from the user.
+
+## Audit (2026-12-19)
+Clean clone, fresh venv on Python 3.15.2: `pip install -r requirements.txt` works, `seed_data.py` loads demo data, all HTML pages return 200, the UI (Bootstrap 5) looks fine. Seed dates are relative to today, so the demo never looks stale.
+
+Found (confirmed in code or reproduced):
+- **500 on `GET /payments/api` after a booking is cancelled**: the service writes payment status `pending_refund`, the Pydantic schema `Literal` does not allow it.
+- **500 when deleting a booking that has payments** (every new booking gets an automatic pending payment): payments are not deleted, `NOT NULL` on `payments.booking_id` fails. Same `IntegrityError` 500 when deleting a guest, room or service that is still referenced.
+- Re-confirming a cancelled booking skips the overlap check, so a room can be double-booked.
+- Booking services: a row is created before the booking is checked to exist (orphans on 404); `quantity` may be negative.
+- Room choice for a future date ignores rooms that are busy *today* (filters on the current `is_available` flag instead of date conflicts).
+- Deletes are plain `GET` links (a crawler or link prefetch on a public demo can delete data).
+- Launcher: `if errorlevel 0` is always true, so a failed seed prints "success".
+- Pinned stack is old (FastAPI 0.104.1 / Starlette 0.27). It installs today, but every `TemplateResponse("x.html", {"request": ...})` call uses the old signature, which returns 500 on current FastAPI/Starlette; no `pydantic` pin.
+- Hard to test: DB URL `sqlite:///./stayhub.db` hardcoded and tables created at import time; `get_db` defined twice; relative paths to `app/static` and `app/templates`.
+- No tests, no CI, README only in Russian and only inside `stayhub_package/`, no screenshots, no repo description or topics.
+- Known design quirks (documented, not changed): payment accounting is simplified (confirming a booking marks pending payments as completed); room status is recalculated on booking actions, not daily; the turnover rule is "two free days between check-out and the next check-in"; status changes through the edit form / `PUT` skip payment sync, and deleting or editing a booking service does not recalculate the total; some error messages are in English while the UI is Russian.
+
+## Plan (approved by the user: 2026-12-19)
+Goal: a portfolio-ready repo that a recruiter can open, read and run in a few minutes, with green CI.
+
+In scope: the bug fixes listed above (except the "design quirks"), testability, tests, CI, dependency update, bilingual README with screenshots, repo description and topics, a clean-machine run check.
+Out of scope: new features, authentication, payment accounting redesign, a migration framework (Alembic), restructuring the `stayhub_package/` folder layout, a public demo deploy (separate "да").
+
+Steps (each is one branch and PR, merged after its checks pass):
+1. `docs/project-handoff` - `AGENTS.md`, `CLAUDE.md`, this `STATUS.md`.
+2. `chore/testability-ci` - on the current pins: DB URL from `STAYHUB_DB_URL` (default unchanged), table creation and the `rooms.status` column fix in one `init_db()` called by the app lifespan and by `seed_data.py`, one `get_db`, absolute paths for templates/static; `requirements-dev.txt` (pytest, httpx); pytest smoke tests on a temp-file SQLite with `with TestClient(app)` (every page 200 on seeded data, main API endpoints, booking overlap and turnover rule, seeding an empty DB); GitHub Actions on Ubuntu + Windows, Python 3.12 and the newest available (the launcher's `py -3` picks the newest installed).
+3. `chore/deps-update` - current FastAPI/Starlette/Jinja2/python-multipart, explicit `pydantic` pin, `TemplateResponse(request, name, context)` everywhere, `ConfigDict` in schemas; the step 2 tests must stay green.
+4. `fix/audit-bugs` - each bug from the audit list, a regression test first: payment status `pending_refund`, deleting bookings with payments, friendly message instead of 500 for referenced guest/room/service, re-confirm overlap check, booking-service existence check and `quantity >= 1`, room choice by date conflicts; deletes become `POST` forms (dropped first if time runs short); launcher: real success check after seeding and wait for `/health` before opening the browser.
+5. `docs/readme` - `README.md` (English) and `README.ru.md` (Russian) in the repo root with the language switch, screenshots in `docs/screenshots/`, features, stack, architecture sketch, quick start (launcher and manual), tests, known limitations; MIT `LICENSE`; old `stayhub_package/README.md` replaced by a link.
+6. GitHub metadata - description and topics (`fastapi`, `sqlalchemy`, `sqlite`, `bootstrap`, `jinja2`, `hotel-management`, `python`, `pytest`, `crud`).
+7. Final check - fresh clone into a local work folder, run the launcher (seed + server) as a new user would, all pages open, CI green on `main`.
+
+Risks:
+- The dependency update can break templates or validation in places the smoke tests miss - mitigated by landing the tests and CI on the old pins first (green baseline), then updating in a separate PR.
+- Moving schema setup out of import time can break `seed_data.py` run before the first server start - covered by a test that seeds an empty DB.
+- The launcher is a Windows `.bat` and cannot run in CI interactively - checked by hand in step 7; CI covers the Windows Python path.
+- Screenshots must contain only demo data (they do: fictional seed names).
+
+## In progress
+- Step 1, branch `docs/project-handoff` (Claude).
+
+## Decisions
+- 2026-12-19 - Plan approved; add an MIT license; keep `AGENTS.md`, `CLAUDE.md` and `docs/STATUS.md` in the public repo (user's decision).
+- 2026-12-19 - Update the dependencies (advisor review) - 2023 pins break on current FastAPI and look stale in a showcase repo; done in its own PR after a green test baseline.
+- 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
+
+## Open questions
+- none
+
+## Gotchas
+- Importing `app.main` creates `stayhub.db` in the current directory (until step 2 lands).
+- Run everything from `stayhub_package/` (relative paths).
