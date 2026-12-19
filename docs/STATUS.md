@@ -47,7 +47,7 @@ Steps (each is one branch and PR, merged after its checks pass):
 Risks:
 - The dependency update can break templates or validation in places the smoke tests miss - mitigated by landing the tests and CI on the old pins first (green baseline), then updating in a separate PR.
 - Moving schema setup out of import time can break `seed_data.py` run before the first server start - covered by a test that seeds an empty DB.
-- The launcher is a Windows `.bat` and cannot run in CI interactively - checked by hand in step 6; CI covers the Windows Python path.
+- The launcher is a Windows `.bat` and cannot run in CI interactively - checked by hand in step 7; CI covers the Windows Python path.
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
