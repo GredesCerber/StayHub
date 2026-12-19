@@ -2,6 +2,7 @@
 Заполнение базы данных StayHub демонстрационными данными.
 Запустите скрипт, чтобы создать тестовые записи.
 """
+import sys
 from datetime import date, timedelta
 from app.database import SessionLocal, init_db
 from app.models.room import Room
@@ -212,14 +213,18 @@ def seed_database():
         for room in db.query(Room).all():
             booking_service.refresh_room_state(room.id)
 
-        print("\n✓ Демонстрационные данные успешно загружены!")
+        print("\nДемонстрационные данные успешно загружены!")
         
     except Exception as e:
-        print(f"Ошибка заполнения базы: {e}")
         db.rollback()
+        print(f"Ошибка заполнения базы: {e}")
+        raise
     finally:
         db.close()
 
 
 if __name__ == "__main__":
-    seed_database()
+    try:
+        seed_database()
+    except Exception:
+        sys.exit(1)
