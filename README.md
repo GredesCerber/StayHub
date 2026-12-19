@@ -46,7 +46,7 @@ cd StayHub
 .\StayHubLauncher.bat
 ```
 
-The launcher creates a virtual environment and installs the dependencies on first run, then shows a menu:
+The launcher shows a menu. The first action you pick creates a virtual environment in `stayhub_package\venv` and installs the dependencies (later runs only check them):
 
 1. start the server (opens http://localhost:8000 in the browser);
 2. load demo data;
