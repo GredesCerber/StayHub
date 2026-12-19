@@ -5,10 +5,11 @@ from typing import List, Optional
 
 from app.core.dependencies import get_db
 from app.services.guest_service import GuestService
+from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
 
 router = APIRouter(prefix="/guests", tags=["guests"])
-from app.templating import templates
+from app.templating import templates, redirect_with_error
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
@@ -68,6 +69,7 @@ def guests_list(
     q: Optional[str] = Query(None, description="Поиск по гостям"),
     sort: str = Query("name", description="Поле сортировки"),
     direction: str = Query("asc", description="Направление сортировки"),
+    error: Optional[str] = None,
     service: GuestService = Depends(get_guest_service)
 ):
     """Список гостей с поиском и сортировкой."""
@@ -82,7 +84,8 @@ def guests_list(
         "guests": guests,
         "search_query": q,
         "sort_field": sort_field,
-        "sort_direction": sort_direction
+        "sort_direction": sort_direction,
+        "error": error
     })
 
 
@@ -165,8 +168,11 @@ def update_guest_form(
         })
 
 
-@router.get("/{guest_id}/delete")
+@router.post("/{guest_id}/delete")
 def delete_guest_web(guest_id: int, service: GuestService = Depends(get_guest_service)):
     """Удалить гостя через веб-интерфейс."""
-    service.delete_guest(guest_id)
+    try:
+        service.delete_guest(guest_id)
+    except ConflictException as exc:
+        return redirect_with_error("/guests", exc)
     return RedirectResponse(url="/guests", status_code=303)

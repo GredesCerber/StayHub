@@ -211,7 +211,7 @@ def update_payment_form(
         })
 
 
-@router.get("/{payment_id}/delete")
+@router.post("/{payment_id}/delete")
 def delete_payment_web(
     payment_id: int, 
     service: PaymentService = Depends(get_payment_service)

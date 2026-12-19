@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from app.repositories.room_repository import RoomRepository
 from app.models.room import Room
 from app.repositories.room_type_repository import RoomTypeRepository
-from app.core.exceptions import NotFoundException, DuplicateException, ValidationException
+from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
+from app.repositories.booking_repository import BookingRepository
 
 
 class RoomService:
@@ -14,6 +15,7 @@ class RoomService:
         self.db = db
         self.repository = RoomRepository(db)
         self.room_type_repository = RoomTypeRepository(db)
+        self.booking_repository = BookingRepository(db)
 
     def get_room_type_options(self):
         """Вернуть список типов номеров, отсортированный по названию."""
@@ -169,6 +171,10 @@ class RoomService:
     def delete_room(self, room_id: int) -> None:
         """Удалить номер."""
         room = self.get_room(room_id)
+        if self.booking_repository.get_by_room(room_id):
+            raise ConflictException(
+                f"Нельзя удалить номер {room.room_number}: для него есть бронирования."
+            )
         self.repository.delete(room)
     
     def toggle_availability(self, room_id: int) -> Room:
