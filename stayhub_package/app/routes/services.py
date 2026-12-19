@@ -102,7 +102,7 @@ def services_list(
     else:
         services = service.get_all_services()
     
-    return templates.TemplateResponse("services/list.html", {
+    return templates.TemplateResponse(request, "services/list.html", {
         "request": request, 
         "services": services,
         "filter_name": name,
@@ -113,7 +113,7 @@ def services_list(
 @router.get("/new", response_class=HTMLResponse)
 def new_service_form(request: Request):
     """Страница формы новой услуги."""
-    return templates.TemplateResponse("services/form.html", {"request": request, "service": None})
+    return templates.TemplateResponse(request, "services/form.html", {"request": request, "service": None})
 
 
 @router.post("/new")
@@ -135,7 +135,7 @@ def create_service_form(
         })
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
-        return templates.TemplateResponse("services/form.html", {
+        return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": None,
             "error": str(e)
@@ -150,7 +150,7 @@ def edit_service_form(
 ):
     """Страница редактирования услуги."""
     svc = service.get_service(service_id)
-    return templates.TemplateResponse("services/form.html", {"request": request, "service": svc})
+    return templates.TemplateResponse(request, "services/form.html", {"request": request, "service": svc})
 
 
 @router.post("/{service_id}/edit")
@@ -174,7 +174,7 @@ def update_service_form(
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
         svc = service.get_service(service_id)
-        return templates.TemplateResponse("services/form.html", {
+        return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": svc,
             "error": str(e)

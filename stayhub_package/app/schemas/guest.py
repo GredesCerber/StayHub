@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
 
 from app.core.validators import EMAIL_PATTERN, validate_email
@@ -53,5 +53,4 @@ class Guest(GuestBase):
     """Схема ответа с данными гостя."""
     id: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

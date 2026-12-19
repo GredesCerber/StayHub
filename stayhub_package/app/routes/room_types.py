@@ -50,7 +50,7 @@ def room_type_list_page(
     error: Optional[str] = None
 ):
     types = service.list_types()
-    return templates.TemplateResponse("room_types/list.html", {
+    return templates.TemplateResponse(request, "room_types/list.html", {
         "request": request,
         "types": types,
         "error": error
@@ -59,7 +59,7 @@ def room_type_list_page(
 
 @router.get("/new", response_class=HTMLResponse)
 def room_type_form_page(request: Request):
-    return templates.TemplateResponse("room_types/form.html", {
+    return templates.TemplateResponse(request, "room_types/form.html", {
         "request": request,
         "room_type": None
     })
@@ -88,7 +88,7 @@ def create_room_type_form(
         service.create_type(data)
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:
-        return templates.TemplateResponse("room_types/form.html", {
+        return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": None,
             "error": str(e)
@@ -102,7 +102,7 @@ def edit_room_type_form(
     service: RoomTypeService = Depends(get_room_type_service)
 ):
     room_type = service.get_type(type_id)
-    return templates.TemplateResponse("room_types/form.html", {
+    return templates.TemplateResponse(request, "room_types/form.html", {
         "request": request,
         "room_type": room_type
     })
@@ -131,7 +131,7 @@ def update_room_type_form(
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:
         room_type = service.get_type(type_id)
-        return templates.TemplateResponse("room_types/form.html", {
+        return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": room_type,
             "error": str(e)
@@ -149,7 +149,7 @@ def delete_room_type_form(
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as exc:
         types = service.list_types()
-        return templates.TemplateResponse("room_types/list.html", {
+        return templates.TemplateResponse(request, "room_types/list.html", {
             "request": request,
             "types": types,
             "error": str(exc)

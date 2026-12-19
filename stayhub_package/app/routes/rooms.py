@@ -125,7 +125,7 @@ def rooms_list(
         if upcoming:
             upcoming_map[room.id] = upcoming
 
-    return templates.TemplateResponse("rooms/list.html", {
+    return templates.TemplateResponse(request, "rooms/list.html", {
         "request": request,
         "rooms": rooms,
         "filter_room_type": normalized_room_type,
@@ -140,7 +140,7 @@ def rooms_list(
 def new_room_form(request: Request, service: RoomService = Depends(get_room_service)):
     """Страница формы нового номера."""
     room_type_options = service.get_room_type_options()
-    return templates.TemplateResponse("rooms/form.html", {
+    return templates.TemplateResponse(request, "rooms/form.html", {
         "request": request,
         "room": None,
         "room_types": room_type_options
@@ -171,7 +171,7 @@ def create_room_form(
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:
         room_type_options = service.get_room_type_options()
-        return templates.TemplateResponse("rooms/form.html", {
+        return templates.TemplateResponse(request, "rooms/form.html", {
             "request": request,
             "room": None,
             "room_types": room_type_options,
@@ -188,7 +188,7 @@ def edit_room_form(
     """Страница редактирования номера."""
     room = service.get_room(room_id)
     room_type_options = service.get_room_type_options()
-    return templates.TemplateResponse("rooms/form.html", {
+    return templates.TemplateResponse(request, "rooms/form.html", {
         "request": request,
         "room": room,
         "room_types": room_type_options
@@ -221,7 +221,7 @@ def update_room_form(
     except Exception as e:
         room = service.get_room(room_id)
         room_type_options = service.get_room_type_options()
-        return templates.TemplateResponse("rooms/form.html", {
+        return templates.TemplateResponse(request, "rooms/form.html", {
             "request": request,
             "room": room,
             "room_types": room_type_options,
