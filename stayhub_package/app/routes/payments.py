@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date
@@ -11,7 +10,7 @@ from app.services.booking_service import BookingService
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
-templates = Jinja2Templates(directory="app/templates")
+from app.templating import templates
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
