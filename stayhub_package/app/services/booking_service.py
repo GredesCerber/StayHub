@@ -8,6 +8,7 @@ from app.repositories.room_repository import RoomRepository
 from app.repositories.guest_repository import GuestRepository
 from app.repositories.booking_service_repository import BookingServiceRepository
 from app.repositories.service_repository import ServiceRepository
+from app.repositories.payment_repository import PaymentRepository
 from app.services.payment_service import PaymentService
 from app.core.validators import PAYMENT_METHODS
 from app.models.booking import Booking
@@ -48,6 +49,7 @@ class BookingService:
         self.guest_repository = GuestRepository(db)
         self.booking_service_repository = BookingServiceRepository(db)
         self.service_repository = ServiceRepository(db)
+        self.payment_repository = PaymentRepository(db)
         self.payment_service = PaymentService(db)
 
     def _describe_booking_conflicts(
@@ -405,10 +407,11 @@ class BookingService:
         return booking
     
     def delete_booking(self, booking_id: int) -> None:
-        """Удалить бронь и связанные услуги."""
+        """Удалить бронь вместе со связанными услугами и платежами."""
         booking = self.get_booking(booking_id)
         room_id = booking.room_id
         self.booking_service_repository.delete_by_booking(booking_id)
+        self.payment_repository.delete_by_booking(booking_id)
         self.repository.delete(booking)
         self._refresh_room_state(room_id)
     
