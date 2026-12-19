@@ -125,7 +125,7 @@ def add_service_to_booking_form(
     services = service_svc.get_active_services()
     booking_services = repo.get_by_booking(booking_id)
     
-    return templates.TemplateResponse("bookings/services.html", {
+    return templates.TemplateResponse(request, "bookings/services.html", {
         "request": request, 
         "booking": booking,
         "services": services,

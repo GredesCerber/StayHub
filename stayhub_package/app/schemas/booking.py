@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, ConfigDict
 from typing import Optional, Literal, List, Dict, Any
 from datetime import date
 
@@ -79,8 +79,7 @@ class Booking(BookingBase):
     id: int
     total_cost: Optional[float] = None
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class BookingWithDetails(Booking):

@@ -77,7 +77,7 @@ def guests_list(
 
     guests = service.list_guests(search=q, sort_field=sort_field, sort_direction=sort_direction)
     
-    return templates.TemplateResponse("guests/list.html", {
+    return templates.TemplateResponse(request, "guests/list.html", {
         "request": request,
         "guests": guests,
         "search_query": q,
@@ -89,7 +89,7 @@ def guests_list(
 @router.get("/new", response_class=HTMLResponse)
 def new_guest_form(request: Request):
     """Страница формы нового гостя."""
-    return templates.TemplateResponse("guests/form.html", {"request": request, "guest": None})
+    return templates.TemplateResponse(request, "guests/form.html", {"request": request, "guest": None})
 
 
 @router.post("/new")
@@ -115,7 +115,7 @@ def create_guest_form(
         })
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:
-        return templates.TemplateResponse("guests/form.html", {
+        return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": None,
             "error": str(e)
@@ -130,7 +130,7 @@ def edit_guest_form(
 ):
     """Страница редактирования гостя."""
     guest = service.get_guest(guest_id)
-    return templates.TemplateResponse("guests/form.html", {"request": request, "guest": guest})
+    return templates.TemplateResponse(request, "guests/form.html", {"request": request, "guest": guest})
 
 
 @router.post("/{guest_id}/edit")
@@ -158,7 +158,7 @@ def update_guest_form(
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:
         guest = service.get_guest(guest_id)
-        return templates.TemplateResponse("guests/form.html", {
+        return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": guest,
             "error": str(e)
