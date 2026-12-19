@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -9,7 +8,7 @@ from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
 router = APIRouter(prefix="/room-types", tags=["room-types"])
-templates = Jinja2Templates(directory="app/templates")
+from app.templating import templates
 
 
 def get_room_type_service(db: Session = Depends(get_db)) -> RoomTypeService:

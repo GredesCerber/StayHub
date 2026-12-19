@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -9,7 +8,7 @@ from app.services.service_service import ServiceService
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-templates = Jinja2Templates(directory="app/templates")
+from app.templating import templates
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:

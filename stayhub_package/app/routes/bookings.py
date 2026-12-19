@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
-from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date, timedelta
@@ -15,7 +14,7 @@ from app.schemas.booking import (
 )
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
-templates = Jinja2Templates(directory="app/templates")
+from app.templating import templates
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
