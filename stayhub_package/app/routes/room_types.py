@@ -152,5 +152,5 @@ def delete_room_type_form(
         return templates.TemplateResponse(request, "room_types/list.html", {
             "request": request,
             "types": types,
-            "error": str(exc)
+            "error": getattr(exc, "detail", None) or str(exc)
         })

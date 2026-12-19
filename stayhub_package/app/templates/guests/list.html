@@ -12,6 +12,9 @@
 
 <div class="card">
     <div class="card-body">
+        {% if error %}
+        <div class="alert alert-warning" role="alert">{{ error }}</div>
+        {% endif %}
         <form method="get" class="row g-2 align-items-center mb-3">
             <div class="col-md-6">
                 <div class="input-group">

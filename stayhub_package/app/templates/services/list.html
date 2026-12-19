@@ -12,6 +12,9 @@
 
 <div class="card">
     <div class="card-body">
+        {% if error %}
+        <div class="alert alert-warning" role="alert">{{ error }}</div>
+        {% endif %}
         <div class="table-responsive">
             <table class="table table-striped table-hover">
                 <thead>

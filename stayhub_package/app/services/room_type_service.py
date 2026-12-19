@@ -3,7 +3,7 @@ from typing import List
 from sqlalchemy.orm import Session
 from app.repositories.room_repository import RoomRepository
 from app.repositories.room_type_repository import RoomTypeRepository
-from app.core.exceptions import DuplicateException, NotFoundException, ValidationException
+from app.core.exceptions import DuplicateException, NotFoundException, ValidationException, ConflictException
 from app.models.room_type import RoomType
 
 
@@ -79,5 +79,5 @@ class RoomTypeService:
     def delete_type(self, type_id: int) -> None:
         room_type = self.get_type(type_id)
         if self.room_repository.get_by_type(room_type.name):
-            raise ValidationException("Нельзя удалить тип, пока есть номера этого типа")
+            raise ConflictException("Нельзя удалить тип, пока есть номера этого типа")
         self.repository.delete(room_type)

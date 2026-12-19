@@ -26,6 +26,10 @@
     </div>
 </div>
 
+{% if error %}
+<div class="alert alert-warning" role="alert">{{ error }}</div>
+{% endif %}
+
 <!-- Фильтры -->
 <div class="card mb-4">
     <div class="card-header">

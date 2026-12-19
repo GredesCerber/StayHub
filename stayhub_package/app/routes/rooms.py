@@ -5,11 +5,12 @@ from typing import List, Optional
 
 from app.core.dependencies import get_db
 from app.services.room_service import RoomService
+from app.core.exceptions import ConflictException
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
-from app.templating import templates
+from app.templating import templates, redirect_with_error
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -93,6 +94,7 @@ def rooms_list(
     request: Request,
     room_type: Optional[str] = None,
     is_available: Optional[str] = None,
+    error: Optional[str] = None,
     service: RoomService = Depends(get_room_service),
     booking_repo: BookingRepository = Depends(get_booking_repo)
 ):
@@ -132,7 +134,8 @@ def rooms_list(
         "filter_is_available": is_available,
         "room_types": room_type_options,
         "room_type_map": room_type_map,
-        "upcoming_map": upcoming_map
+        "upcoming_map": upcoming_map,
+        "error": error
     })
 
 
@@ -232,5 +235,8 @@ def update_room_form(
 @router.get("/{room_id}/delete")
 def delete_room_web(room_id: int, service: RoomService = Depends(get_room_service)):
     """Удалить номер через веб-интерфейс."""
-    service.delete_room(room_id)
+    try:
+        service.delete_room(room_id)
+    except ConflictException as exc:
+        return redirect_with_error("/rooms", exc)
     return RedirectResponse(url="/rooms", status_code=303)

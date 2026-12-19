@@ -5,10 +5,11 @@ from typing import List, Optional
 
 from app.core.dependencies import get_db
 from app.services.service_service import ServiceService
+from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-from app.templating import templates
+from app.templating import templates, redirect_with_error
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
@@ -88,6 +89,7 @@ def services_list(
     request: Request,
     name: Optional[str] = None,
     is_active: Optional[str] = None,
+    error: Optional[str] = None,
     service: ServiceService = Depends(get_service_service)
 ):
     """Список услуг с фильтрами."""
@@ -106,7 +108,8 @@ def services_list(
         "request": request, 
         "services": services,
         "filter_name": name,
-        "filter_is_active": is_active
+        "filter_is_active": is_active,
+        "error": error
     })
 
 
@@ -184,5 +187,8 @@ def update_service_form(
 @router.get("/{service_id}/delete")
 def delete_service_web(service_id: int, service: ServiceService = Depends(get_service_service)):
     """Удалить услугу через веб-интерфейс."""
-    service.delete_service(service_id)
+    try:
+        service.delete_service(service_id)
+    except ConflictException as exc:
+        return redirect_with_error("/services", exc)
     return RedirectResponse(url="/services", status_code=303)
