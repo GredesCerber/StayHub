@@ -172,7 +172,7 @@ def bookings_list(
     else:
         bookings = service.get_all_bookings()
     
-    return templates.TemplateResponse("bookings/list.html", {
+    return templates.TemplateResponse(request, "bookings/list.html", {
         "request": request, 
         "bookings": bookings,
         "filter_status": status,
@@ -193,7 +193,7 @@ def new_booking_form(
     today_value = date.today()
     default_check_in = today_value.isoformat()
     default_check_out = (today_value + timedelta(days=1)).isoformat()
-    return templates.TemplateResponse("bookings/form.html", {
+    return templates.TemplateResponse(request, "bookings/form.html", {
         "request": request, 
         "booking": None, 
         "rooms": rooms, 
@@ -244,7 +244,7 @@ def create_booking_form(
         if not error_message:
             error_message = str(e)
 
-        return templates.TemplateResponse("bookings/form.html", {
+        return templates.TemplateResponse(request, "bookings/form.html", {
             "request": request, 
             "booking": None, 
             "rooms": rooms, 
@@ -277,7 +277,7 @@ def edit_booking_form(
     min_check_out = min_check_out_date.isoformat()
     default_check_in = booking.check_in_date.isoformat() if booking.check_in_date else today_value.isoformat()
     default_check_out = booking.check_out_date.isoformat() if booking.check_out_date else min_check_out
-    return templates.TemplateResponse("bookings/form.html", {
+    return templates.TemplateResponse(request, "bookings/form.html", {
         "request": request, 
         "booking": booking, 
         "rooms": rooms, 
@@ -328,7 +328,7 @@ def update_booking_form(
         if not error_message:
             error_message = str(e)
 
-        return templates.TemplateResponse("bookings/form.html", {
+        return templates.TemplateResponse(request, "bookings/form.html", {
             "request": request, 
             "booking": booking, 
             "rooms": rooms, 

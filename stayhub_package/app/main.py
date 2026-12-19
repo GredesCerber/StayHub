@@ -40,7 +40,7 @@ app.include_router(room_types.router)
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     """Домашняя страница с навигацией по модулям."""
-    return templates.TemplateResponse("base/home.html", {"request": request})
+    return templates.TemplateResponse(request, "base/home.html", {"request": request})
 
 
 @app.get("/health")

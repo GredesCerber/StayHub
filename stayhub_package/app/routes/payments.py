@@ -112,7 +112,7 @@ def payments_list(
     else:
         payments = service.get_all_payments()
     
-    return templates.TemplateResponse("payments/list.html", {
+    return templates.TemplateResponse(request, "payments/list.html", {
         "request": request, 
         "payments": payments,
         "filter_status": status,
@@ -127,7 +127,7 @@ def new_payment_form(
 ):
     """Страница формы нового платежа."""
     bookings = booking_service.get_active_bookings()
-    return templates.TemplateResponse("payments/form.html", {
+    return templates.TemplateResponse(request, "payments/form.html", {
         "request": request, 
         "payment": None, 
         "bookings": bookings
@@ -155,7 +155,7 @@ def create_payment_form(
         return RedirectResponse(url="/payments", status_code=303)
     except Exception as e:
         bookings = booking_service.get_active_bookings()
-        return templates.TemplateResponse("payments/form.html", {
+        return templates.TemplateResponse(request, "payments/form.html", {
             "request": request, 
             "payment": None, 
             "bookings": bookings,
@@ -173,7 +173,7 @@ def edit_payment_form(
     """Страница редактирования платежа."""
     payment = payment_service.get_payment(payment_id)
     bookings = booking_service.get_all_bookings()
-    return templates.TemplateResponse("payments/form.html", {
+    return templates.TemplateResponse(request, "payments/form.html", {
         "request": request, 
         "payment": payment, 
         "bookings": bookings
@@ -203,7 +203,7 @@ def update_payment_form(
     except Exception as e:
         payment = payment_service.get_payment(payment_id)
         bookings = booking_service.get_all_bookings()
-        return templates.TemplateResponse("payments/form.html", {
+        return templates.TemplateResponse(request, "payments/form.html", {
             "request": request, 
             "payment": payment, 
             "bookings": bookings,

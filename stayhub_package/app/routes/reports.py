@@ -24,7 +24,7 @@ def reports_dashboard(
     """Дашборд отчётов."""
     stats = service.get_dashboard_stats()
     
-    return templates.TemplateResponse("reports/dashboard.html", {
+    return templates.TemplateResponse(request, "reports/dashboard.html", {
         "request": request,
         "total_rooms": stats.total_rooms,
         "available_rooms": stats.available_rooms,
@@ -47,7 +47,7 @@ def occupancy_report(
     """Отчёт по заполняемости номеров."""
     report = service.get_occupancy_report(target_date)
     
-    return templates.TemplateResponse("reports/occupancy.html", {
+    return templates.TemplateResponse(request, "reports/occupancy.html", {
         "request": request,
         "room_status": report.room_details,
         "occupancy_rate": report.occupancy_rate,
@@ -67,7 +67,7 @@ def revenue_report(
     """Отчёт по выручке."""
     report = service.get_revenue_report(start_date, end_date)
     
-    return templates.TemplateResponse("reports/revenue.html", {
+    return templates.TemplateResponse(request, "reports/revenue.html", {
         "request": request,
         "total_revenue": report.total_revenue,
         "revenue_by_method": report.revenue_by_method,
@@ -87,7 +87,7 @@ def bookings_report(
     """Отчёт по бронированиям."""
     stats = service.get_booking_statistics()
     
-    return templates.TemplateResponse("reports/bookings.html", {
+    return templates.TemplateResponse(request, "reports/bookings.html", {
         "request": request,
         "pending": stats["pending"],
         "confirmed": stats["confirmed"],
@@ -108,7 +108,7 @@ def services_report(
     """Отчёт по использованию услуг."""
     report = service.get_service_usage_report()
     
-    return templates.TemplateResponse("reports/services.html", {
+    return templates.TemplateResponse(request, "reports/services.html", {
         "request": request,
         "most_used_services": report.most_used_services,
         "total_service_revenue": report.total_service_revenue
