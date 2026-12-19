@@ -188,7 +188,7 @@ def new_booking_form(
     guest_service: GuestService = Depends(get_guest_service)
 ):
     """Страница формы новой брони."""
-    rooms = room_service.get_available_rooms()
+    rooms = room_service.get_all_rooms()
     guests = guest_service.get_all_guests()
     today_value = date.today()
     default_check_in = today_value.isoformat()
@@ -228,7 +228,7 @@ def create_booking_form(
         })
         return RedirectResponse(url="/bookings", status_code=303)
     except Exception as e:
-        rooms = room_service.get_available_rooms()
+        rooms = room_service.get_all_rooms()
         guests = guest_service.get_all_guests()
         today_value = date.today()
         min_check_in = today_value.isoformat()

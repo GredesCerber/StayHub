@@ -250,11 +250,10 @@ class BookingService:
         room_type: Optional[str] = None,
         min_capacity: Optional[int] = None
     ) -> List[Any]:
-        """Получить номера, свободные на указанные даты."""
+        """Получить номера, свободные на указанные даты (по пересечениям броней, а не по текущему статусу)."""
         all_rooms = self.room_repository.search(
             room_type=room_type,
-            min_capacity=min_capacity,
-            is_available=True
+            min_capacity=min_capacity
         )
         
         available_rooms = []
