@@ -415,6 +415,22 @@ class BookingService:
         self.repository.delete(booking)
         self._refresh_room_state(room_id)
     
+    def _ensure_can_activate(self, booking: Booking, new_status: str) -> None:
+        """Перепроверить пересечения, если бронь снова становится активной.
+
+        При правке брони через update_booking пересечения проверяются всегда.
+        """
+        if new_status not in self.BOOKING_ACTIVE_STATUSES:
+            return
+        if booking.status in self.BOOKING_ACTIVE_STATUSES:
+            return
+        room_id = booking.room_id
+        check_in = booking.check_in_date
+        check_out = booking.check_out_date
+        conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking.id)
+        if conflicts:
+            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+
     def update_status(self, booking_id: int, status: str) -> Booking:
         """Сменить статус бронирования."""
         valid_statuses = ["pending", "confirmed", "cancelled", "completed"]
@@ -422,6 +438,7 @@ class BookingService:
             raise ValidationException(f"Invalid status. Must be one of: {', '.join(valid_statuses)}")
         
         booking = self.get_booking(booking_id)
+        self._ensure_can_activate(booking, status)
         updated = self.repository.update(booking, {"status": status})
         self._sync_payments_for_status(updated)
         self._refresh_room_state(updated.room_id)
