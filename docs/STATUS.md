@@ -29,7 +29,7 @@ Found (confirmed in code or reproduced):
 - No tests, no CI, README only in Russian and only inside `stayhub_package/`, no screenshots, no repo description or topics.
 - Known design quirks (documented, not changed): payment accounting is simplified (confirming a booking marks pending payments as completed); room status is recalculated on booking actions, not daily; the turnover rule is "two free days between check-out and the next check-in"; status changes through the edit form / `PUT` skip payment sync, and deleting or editing a booking service does not recalculate the total; some error messages are in English while the UI is Russian.
 
-## Plan (approved: pending)
+## Plan (approved by the user: 2026-12-19)
 Goal: a portfolio-ready repo that a recruiter can open, read and run in a few minutes, with green CI.
 
 In scope: the bug fixes listed above (except the "design quirks"), testability, tests, CI, dependency update, bilingual README with screenshots, repo description and topics, a clean-machine run check.
@@ -40,7 +40,7 @@ Steps (each is one branch and PR, merged after its checks pass):
 2. `chore/testability-ci` - on the current pins: DB URL from `STAYHUB_DB_URL` (default unchanged), table creation and the `rooms.status` column fix in one `init_db()` called by the app lifespan and by `seed_data.py`, one `get_db`, absolute paths for templates/static; `requirements-dev.txt` (pytest, httpx); pytest smoke tests on a temp-file SQLite with `with TestClient(app)` (every page 200 on seeded data, main API endpoints, booking overlap and turnover rule, seeding an empty DB); GitHub Actions on Ubuntu + Windows, Python 3.12 and the newest available (the launcher's `py -3` picks the newest installed).
 3. `chore/deps-update` - current FastAPI/Starlette/Jinja2/python-multipart, explicit `pydantic` pin, `TemplateResponse(request, name, context)` everywhere, `ConfigDict` in schemas; the step 2 tests must stay green.
 4. `fix/audit-bugs` - each bug from the audit list, a regression test first: payment status `pending_refund`, deleting bookings with payments, friendly message instead of 500 for referenced guest/room/service, re-confirm overlap check, booking-service existence check and `quantity >= 1`, room choice by date conflicts; deletes become `POST` forms (dropped first if time runs short); launcher: real success check after seeding and wait for `/health` before opening the browser.
-5. `docs/readme` - `README.md` (English) and `README.ru.md` (Russian) in the repo root with the language switch, screenshots in `docs/screenshots/`, features, stack, architecture sketch, quick start (launcher and manual), tests, known limitations; MIT `LICENSE` if the user agrees; old `stayhub_package/README.md` replaced by a link.
+5. `docs/readme` - `README.md` (English) and `README.ru.md` (Russian) in the repo root with the language switch, screenshots in `docs/screenshots/`, features, stack, architecture sketch, quick start (launcher and manual), tests, known limitations; MIT `LICENSE`; old `stayhub_package/README.md` replaced by a link.
 6. GitHub metadata - description and topics (`fastapi`, `sqlalchemy`, `sqlite`, `bootstrap`, `jinja2`, `hotel-management`, `python`, `pytest`, `crud`).
 7. Final check - fresh clone into a local work folder, run the launcher (seed + server) as a new user would, all pages open, CI green on `main`.
 
@@ -54,12 +54,12 @@ Risks:
 - Step 1, branch `docs/project-handoff` (Claude).
 
 ## Decisions
+- 2026-12-19 - Plan approved; add an MIT license; keep `AGENTS.md`, `CLAUDE.md` and `docs/STATUS.md` in the public repo (user's decision).
 - 2026-12-19 - Update the dependencies (advisor review) - 2023 pins break on current FastAPI and look stale in a showcase repo; done in its own PR after a green test baseline.
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
 
 ## Open questions
-- Add an MIT license? (Portfolio repos usually have one; it is the user's call.)
-- `AGENTS.md`, `CLAUDE.md` and this file are visible in the public repo; keep them there?
+- none
 
 ## Gotchas
 - Importing `app.main` creates `stayhub.db` in the current directory (until step 2 lands).
