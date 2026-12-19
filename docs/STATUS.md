@@ -51,16 +51,29 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- Step 1, branch `docs/project-handoff` (Claude).
+- Step 7 (final clean-machine check) - Claude.
+
+## Done recently
+- 2026-12-19 Step 1: handoff files (PR #2).
+- 2026-12-19 Step 2: testability refactor, pytest suite, CI on Ubuntu + Windows (PR #3).
+- 2026-12-19 Step 3: dependencies updated to FastAPI 0.168 / Starlette 1.11 / SQLAlchemy 2.1 (PR #4).
+- 2026-12-19 Step 4: audit bugs fixed with regression tests, 64 tests (PR #5).
+- 2026-12-19 Step 5: bilingual README with screenshots, MIT license; `seed_data.py` no longer crashes on a cp1251 console and exits 1 on errors.
+- 2026-12-19 Step 6: repository description and topics set on GitHub.
 
 ## Decisions
 - 2026-12-19 - Plan approved; add an MIT license; keep `AGENTS.md`, `CLAUDE.md` and `docs/STATUS.md` in the public repo (user's decision).
 - 2026-12-19 - Update the dependencies (advisor review) - 2023 pins break on current FastAPI and look stale in a showcase repo; done in its own PR after a green test baseline.
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
 
+## Next steps
+1. Optional, only with the user's "да": a public demo deploy (no auth, so the demo DB should be reset on a schedule).
+2. Optional: polish the known limitations listed in the README (payment accounting, daily room status refresh).
+
 ## Open questions
 - none
 
 ## Gotchas
-- Importing `app.main` creates `stayhub.db` in the current directory (until step 2 lands).
-- Run everything from `stayhub_package/` (relative paths).
+- Run the app and tests from `stayhub_package/`.
+- Without `STAYHUB_DB_URL` the app and `seed_data.py` use `./stayhub.db` in the current directory.
+- Screenshots in `docs/screenshots/` are 1280x800 at 2x, demo data only; retake them if the UI changes.
