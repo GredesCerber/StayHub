@@ -62,7 +62,10 @@ cd StayHub
 git clone https://github.com/GredesCerber/StayHub.git
 cd StayHub/stayhub_package
 python -m venv venv
-# Windows: venv\Scripts\activate    Linux/macOS: source venv/bin/activate
+# активируйте виртуальное окружение:
+#   Windows PowerShell:  .\venv\Scripts\Activate.ps1
+#   Windows cmd.exe:     venv\Scripts\activate.bat
+#   Linux/macOS:         source venv/bin/activate
 pip install -r requirements.txt
 python seed_data.py                  # демо-данные (по желанию)
 python -m uvicorn app.main:app --reload

@@ -62,7 +62,10 @@ Pick **2** first to get demo data, then **1**. The commands also work without th
 git clone https://github.com/GredesCerber/StayHub.git
 cd StayHub/stayhub_package
 python -m venv venv
-# Windows: venv\Scripts\activate    Linux/macOS: source venv/bin/activate
+# activate the virtual environment:
+#   Windows PowerShell:  .\venv\Scripts\Activate.ps1
+#   Windows cmd.exe:     venv\Scripts\activate.bat
+#   Linux/macOS:         source venv/bin/activate
 pip install -r requirements.txt
 python seed_data.py                  # demo data (optional)
 python -m uvicorn app.main:app --reload

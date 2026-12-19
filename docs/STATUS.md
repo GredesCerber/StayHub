@@ -51,7 +51,7 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- Step 7 (final clean-machine check) - Claude.
+- none
 
 ## Done recently
 - 2026-12-19 Step 1: handoff files (PR #2).
@@ -60,6 +60,7 @@ Risks:
 - 2026-12-19 Step 4: audit bugs fixed with regression tests, 64 tests (PR #5).
 - 2026-12-19 Step 5: bilingual README with screenshots, MIT license; `seed_data.py` no longer crashes on a cp1251 console and exits 1 on errors.
 - 2026-12-19 Step 6: repository description and topics set on GitHub.
+- 2026-12-19 Step 7: fresh clone, `StayHubLauncher.bat seed` created the venv, installed dependencies and loaded demo data; every page served 200.
 
 ## Decisions
 - 2026-12-19 - Plan approved; add an MIT license; keep `AGENTS.md`, `CLAUDE.md` and `docs/STATUS.md` in the public repo (user's decision).
