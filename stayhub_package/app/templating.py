@@ -1,6 +1,9 @@
 """Общий объект шаблонов Jinja2 и пути к ресурсам приложения."""
 from pathlib import Path
 
+from urllib.parse import quote
+
+from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
 APP_DIR = Path(__file__).resolve().parent
@@ -8,3 +11,9 @@ TEMPLATES_DIR = APP_DIR / "templates"
 STATIC_DIR = APP_DIR / "static"
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+def redirect_with_error(path: str, exc: Exception) -> RedirectResponse:
+    """Вернуться на страницу списка и показать сообщение об ошибке (PRG-схема)."""
+    message = getattr(exc, "detail", None) or str(exc)
+    return RedirectResponse(url=f"{path}?error={quote(str(message))}", status_code=303)

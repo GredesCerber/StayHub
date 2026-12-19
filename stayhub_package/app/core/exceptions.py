@@ -30,6 +30,15 @@ class RoomNotAvailableException(StayHubException):
         )
 
 
+class ConflictException(StayHubException):
+    """Исключение конфликта состояния (например, удаление используемой записи)."""
+    def __init__(self, detail: str):
+        super().__init__(
+            detail=detail,
+            status_code=status.HTTP_409_CONFLICT
+        )
+
+
 class ValidationException(StayHubException):
     """Исключение ошибки валидации."""
     def __init__(self, detail: str):

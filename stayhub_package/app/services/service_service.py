@@ -2,8 +2,9 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.service_repository import ServiceRepository
+from app.repositories.booking_service_repository import BookingServiceRepository
 from app.models.service import Service
-from app.core.exceptions import NotFoundException, DuplicateException, ValidationException
+from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
 
 
 class ServiceService:
@@ -12,6 +13,7 @@ class ServiceService:
     def __init__(self, db: Session):
         self.db = db
         self.repository = ServiceRepository(db)
+        self.booking_service_repository = BookingServiceRepository(db)
     
     def get_service(self, service_id: int) -> Service:
         """Получить услугу по ID с проверкой существования."""
@@ -83,6 +85,11 @@ class ServiceService:
     def delete_service(self, service_id: int) -> None:
         """Удалить услугу."""
         service = self.get_service(service_id)
+        if self.booking_service_repository.get_by_service(service_id):
+            raise ConflictException(
+                f"Нельзя удалить услугу «{service.name}»: она добавлена в бронирования. "
+                "Отключите её вместо удаления."
+            )
         self.repository.delete(service)
     
     def toggle_active(self, service_id: int) -> Service:

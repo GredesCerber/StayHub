@@ -67,7 +67,16 @@ if not exist "%DB_FILE%" (
 )
 echo Запуск сервера StayHub...
 start "StayHub Server" "%PYTHON_CMD%" -m uvicorn app.main:app --reload
-timeout /t 2 > nul
+echo Ожидание запуска сервера...
+set "WAIT_TRIES=0"
+:wait_server
+"%PYTHON_CMD%" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=1)" > nul 2>&1
+if not errorlevel 1 goto server_ready
+set /a WAIT_TRIES+=1
+if %WAIT_TRIES% GEQ 20 goto server_ready
+timeout /t 1 > nul
+goto wait_server
+:server_ready
 start "" http://localhost:8000
 echo Сервер запущен в отдельном окне. Закрыть его можно крестиком или CTRL+C.
 pause
@@ -78,10 +87,10 @@ call :ensure_env
 if errorlevel 1 exit /b 1
 echo Заполнение базы демонстрационными данными...
 "%PYTHON_CMD%" seed_data.py
-if errorlevel 0 (
-    echo Данные загружены успешно.
-) else (
+if errorlevel 1 (
     echo Произошла ошибка при заполнении базы.
+) else (
+    echo Данные загружены успешно.
 )
 pause
 exit /b 0

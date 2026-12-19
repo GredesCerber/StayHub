@@ -2,8 +2,9 @@
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.guest_repository import GuestRepository
+from app.repositories.booking_repository import BookingRepository
 from app.models.guest import Guest
-from app.core.exceptions import NotFoundException, DuplicateException, ValidationException
+from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
 
 
 class GuestService:
@@ -12,6 +13,7 @@ class GuestService:
     def __init__(self, db: Session):
         self.db = db
         self.repository = GuestRepository(db)
+        self.booking_repository = BookingRepository(db)
     
     def get_guest(self, guest_id: int) -> Guest:
         """Получить гостя по ID с проверкой существования."""
@@ -77,6 +79,10 @@ class GuestService:
     def delete_guest(self, guest_id: int) -> None:
         """Удалить гостя."""
         guest = self.get_guest(guest_id)
+        if self.booking_repository.get_by_guest(guest_id):
+            raise ConflictException(
+                "Нельзя удалить гостя: у него есть бронирования. Сначала удалите или перенесите брони."
+            )
         self.repository.delete(guest)
     
     def count_guests(self) -> int:

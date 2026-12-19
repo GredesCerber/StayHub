@@ -57,9 +57,9 @@
                             <a href="/payments/{{ payment.id }}/edit" class="btn btn-sm btn-outline-primary btn-action">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <a href="/payments/{{ payment.id }}/delete" class="btn btn-sm btn-outline-danger btn-action" onclick="return confirm('Удалить платеж?')">
+                            <form method="post" action="/payments/{{ payment.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить платеж?')"><button type="submit" class="btn btn-sm btn-outline-danger btn-action">
                                 <i class="bi bi-trash"></i>
-                            </a>
+                            </button></form>
                         </td>
                     </tr>
                     {% else %}

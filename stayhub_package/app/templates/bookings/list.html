@@ -105,9 +105,9 @@
                                 <a href="/bookings/{{ booking.id }}/edit" class="btn btn-sm btn-outline-primary" title="Редактировать">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <a href="/bookings/{{ booking.id }}/delete" class="btn btn-sm btn-outline-danger" title="Удалить" onclick="return confirm('Удалить бронирование #{{ booking.id }}?')">
+                                <form method="post" action="/bookings/{{ booking.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить бронирование #{{ booking.id }}?')"><button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">
                                     <i class="bi bi-trash"></i>
-                                </a>
+                                </button></form>
                             </div>
                         </td>
                     </tr>
