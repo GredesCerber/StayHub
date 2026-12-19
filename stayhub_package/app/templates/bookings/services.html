@@ -92,9 +92,9 @@
                             <td>{{ bs.quantity }}</td>
                             <td>${{ "%.2f"|format(bs.subtotal or 0) }}</td>
                             <td>
-                                <a href="/booking-services/{{ bs.id }}/delete" class="btn btn-sm btn-outline-danger" onclick="return confirm('Удалить услугу?')">
+                                <form method="post" action="/booking-services/{{ bs.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить услугу?')"><button type="submit" class="btn btn-sm btn-outline-danger">
                                     <i class="bi bi-trash"></i>
-                                </a>
+                                </button></form>
                             </td>
                         </tr>
                         {% endfor %}

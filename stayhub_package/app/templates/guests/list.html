@@ -120,9 +120,9 @@
                             <a href="/guests/{{ guest.id }}/edit" class="btn btn-sm btn-outline-primary btn-action">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <a href="/guests/{{ guest.id }}/delete" class="btn btn-sm btn-outline-danger btn-action" onclick="return confirm('Удалить этого гостя?')">
+                            <form method="post" action="/guests/{{ guest.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить этого гостя?')"><button type="submit" class="btn btn-sm btn-outline-danger btn-action">
                                 <i class="bi bi-trash"></i>
-                            </a>
+                            </button></form>
                         </td>
                     </tr>
                     {% else %}

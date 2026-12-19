@@ -171,7 +171,7 @@ def add_service_to_booking(
     return RedirectResponse(url=f"/booking-services/booking/{booking_id}/add", status_code=303)
 
 
-@router.get("/{booking_service_id}/delete")
+@router.post("/{booking_service_id}/delete")
 def delete_booking_service_web(
     booking_service_id: int, 
     repo: BookingServiceRepository = Depends(get_booking_service_repo)

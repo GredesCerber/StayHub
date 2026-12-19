@@ -341,7 +341,7 @@ def update_booking_form(
         })
 
 
-@router.get("/{booking_id}/delete")
+@router.post("/{booking_id}/delete")
 def delete_booking_web(
     booking_id: int, 
     service: BookingService = Depends(get_booking_service)

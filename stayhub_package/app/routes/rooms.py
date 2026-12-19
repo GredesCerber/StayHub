@@ -232,7 +232,7 @@ def update_room_form(
         })
 
 
-@router.get("/{room_id}/delete")
+@router.post("/{room_id}/delete")
 def delete_room_web(room_id: int, service: RoomService = Depends(get_room_service)):
     """Удалить номер через веб-интерфейс."""
     try:

@@ -138,7 +138,7 @@ def update_room_type_form(
         })
 
 
-@router.get("/{type_id}/delete")
+@router.post("/{type_id}/delete")
 def delete_room_type_form(
     request: Request,
     type_id: int,

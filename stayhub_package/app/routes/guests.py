@@ -168,7 +168,7 @@ def update_guest_form(
         })
 
 
-@router.get("/{guest_id}/delete")
+@router.post("/{guest_id}/delete")
 def delete_guest_web(guest_id: int, service: GuestService = Depends(get_guest_service)):
     """Удалить гостя через веб-интерфейс."""
     try:

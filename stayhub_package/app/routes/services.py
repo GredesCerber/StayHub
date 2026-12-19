@@ -184,7 +184,7 @@ def update_service_form(
         })
 
 
-@router.get("/{service_id}/delete")
+@router.post("/{service_id}/delete")
 def delete_service_web(service_id: int, service: ServiceService = Depends(get_service_service)):
     """Удалить услугу через веб-интерфейс."""
     try:
