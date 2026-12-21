@@ -46,9 +46,7 @@ if "%CHOICE%"=="1" (
     goto menu
 )
 if "%CHOICE%"=="2" (
-    set "SEED_LANG="
-    set /p "SEED_LANG=Язык демо-данных / demo data language [ru/en] (Enter = ru): "
-    call :seed_db
+    call :menu_seed
     goto menu
 )
 if "%CHOICE%"=="3" (
@@ -84,6 +82,13 @@ goto wait_server
 start "" http://localhost:8000
 echo Сервер запущен в отдельном окне. Закрыть его можно крестиком или CTRL+C.
 pause
+exit /b 0
+
+:menu_seed
+rem Пункт 2 меню: спросить язык демо-записей и заполнить базу
+set "SEED_LANG="
+set /p "SEED_LANG=Язык демо-данных / demo data language [ru/en] (Enter = ru): "
+call :seed_db
 exit /b 0
 
 :seed_db
