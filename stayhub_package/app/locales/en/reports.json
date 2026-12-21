@@ -49,7 +49,7 @@
   "reports.col_usage": "Times used",
   "reports.col_revenue": "Revenue",
   "reports.place": "Place {n}",
-  "reports.usage_times": "{count} times",
+  "reports.usage_times": "{count} time|{count} times",
   "reports.no_service_data": "No service data.",
   "reports.service_distribution": "Service distribution",
   "reports.revenue_amount": "Revenue: {amount}"

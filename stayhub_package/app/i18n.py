@@ -65,6 +65,30 @@ def t(key: str, lang: str | None = None, **params: Any) -> str:
     return text.format(**params) if params else text
 
 
+PLURAL_FORMS = {"en": 2, "ru": 3}
+
+
+def plural_index(count: int, lang: str) -> int:
+    """Номер формы: en - one/other; ru - one/few/many (1 ночь, 3 ночи, 5 ночей)."""
+    n = abs(int(count))
+    if lang == "ru":
+        if n % 10 == 1 and n % 100 != 11:
+            return 0
+        if 2 <= n % 10 <= 4 and not 12 <= n % 100 <= 14:
+            return 1
+        return 2
+    return 0 if n == 1 else 1
+
+
+def tn(key: str, count: int, lang: str | None = None, **params: Any) -> str:
+    """Перевод с числом: значение ключа - формы через '|', например
+    en "{count} night|{count} nights", ru "{count} ночь|{count} ночи|{count} ночей"."""
+    lang = lang or current_language.get()
+    forms = t(key, lang).split("|")
+    form = forms[min(plural_index(count, lang), len(forms) - 1)]
+    return form.format(count=count, **params)
+
+
 def normalize_language(value: str | None) -> str | None:
     """'ru-RU' -> 'ru'; неподдерживаемый язык -> None."""
     if not value:
@@ -209,6 +233,7 @@ def format_money(value: Any, lang: str | None = None) -> str:
 def install_jinja(env) -> None:
     """Подключить t() и фильтры к окружению Jinja2."""
     env.globals["t"] = t
+    env.globals["tn"] = tn
     env.globals["get_language"] = get_language
     env.globals["SUPPORTED_LANGUAGES"] = SUPPORTED_LANGUAGES
     env.globals["LANGUAGE_NAMES"] = LANGUAGE_NAMES

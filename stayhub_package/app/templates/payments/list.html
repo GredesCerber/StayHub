@@ -34,7 +34,7 @@
                             ({{ payment.booking.guest.first_name }} {{ payment.booking.guest.last_name }})
                         </td>
                         <td><strong>{{ payment.amount|fmt_money }}</strong></td>
-                        <td>{{ payment.payment_date|fmt_date }}</td>
+                        <td class="text-nowrap">{{ payment.payment_date|fmt_date }}</td>
                         <td>
                             <span class="badge bg-{{ 'primary' if payment.payment_method == 'card' else 'success' if payment.payment_method == 'cash' else 'info' }}">
                                 {% if payment.payment_method in ('card', 'cash', 'transfer') %}{{ t('payment_method.' ~ payment.payment_method) }}{% else %}{{ payment.payment_method|capitalize }}{% endif %}

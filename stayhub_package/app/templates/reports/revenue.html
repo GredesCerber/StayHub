@@ -85,7 +85,7 @@
                     <tbody>
                         {% for payment in recent_payments %}
                         <tr>
-                            <td>{{ payment.payment_date|fmt_date }}</td>
+                            <td class="text-nowrap">{{ payment.payment_date|fmt_date }}</td>
                             <td>{{ payment.amount|fmt_money }}</td>
                             <td>{% if payment.payment_method in ('card', 'cash', 'transfer') %}{{ t('payment_method.' ~ payment.payment_method) }}{% else %}{{ payment.payment_method|capitalize }}{% endif %}</td>
                         </tr>

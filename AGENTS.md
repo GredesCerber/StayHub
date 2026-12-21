@@ -15,7 +15,7 @@ Educational hotel / hostel management system (rooms, room types, guests, booking
 - `docs/STATUS.md` - current state, plan, next steps.
 
 ## Conventions
-- UI text and code comments are in Russian; README exists in English (`README.md`) and Russian (`README.ru.md`) with a language switch at the top.
+- UI text lives in `app/locales/{en,ru}/*.json` (bilingual interface, `t()`/`tn()` from `app/i18n.py`); code comments are in Russian; README exists in English (`README.md`) and Russian (`README.ru.md`) with a language switch at the top.
 - Commits: short imperative English messages, Conventional Commits style (`feat:`, `fix:`, `docs:`, `test:`, `ci:`).
 - Branches + pull requests; never push straight to `main`.
 

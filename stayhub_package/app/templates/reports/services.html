@@ -67,7 +67,7 @@
                         <td>{{ item.service.description or '-' }}</td>
                         <td>{{ item.service.price|fmt_money }}</td>
                         <td>
-                            <span class="badge bg-primary">{{ t('reports.usage_times', count=item.usage_count) }}</span>
+                            <span class="badge bg-primary">{{ tn('reports.usage_times', item.usage_count) }}</span>
                         </td>
                         <td class="text-success fw-bold">{{ item.total_revenue|fmt_money }}</td>
                     </tr>

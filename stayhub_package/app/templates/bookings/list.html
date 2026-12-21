@@ -42,7 +42,7 @@
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span><i class="bi bi-list"></i> {{ t('bookings.list_title') }}</span>
-        <span class="badge bg-info">{{ t('bookings.count', count=bookings|length) }}</span>
+        <span class="badge bg-info">{{ tn('bookings.count', bookings|length) }}</span>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -72,12 +72,12 @@
                             <span class="badge bg-secondary">{{ booking.room.room_number }}</span>
                             <small class="text-muted">({{ booking.room.room_type }})</small>
                         </td>
-                        <td><i class="bi bi-box-arrow-in-right text-success"></i> {{ booking.check_in_date|fmt_date }}</td>
-                        <td><i class="bi bi-box-arrow-right text-danger"></i> {{ booking.check_out_date|fmt_date }}</td>
+                        <td class="text-nowrap"><i class="bi bi-box-arrow-in-right text-success"></i> {{ booking.check_in_date|fmt_date }}</td>
+                        <td class="text-nowrap"><i class="bi bi-box-arrow-right text-danger"></i> {{ booking.check_out_date|fmt_date }}</td>
                         <td>
                             {% if booking.check_in_date and booking.check_out_date %}
                             {% set nights = (booking.check_out_date - booking.check_in_date).days %}
-                            <span class="badge bg-light text-dark">{{ t('bookings.nights', count=nights) }}</span>
+                            <span class="badge bg-light text-dark">{{ tn('bookings.nights', nights) }}</span>
                             {% else %}
                             <span class="badge bg-light text-dark">-</span>
                             {% endif %}

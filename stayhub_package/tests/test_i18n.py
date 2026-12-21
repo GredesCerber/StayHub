@@ -13,9 +13,9 @@ from tests.test_pages import PAGES
 APP_DIR = Path(i18n.__file__).resolve().parent
 CYRILLIC = re.compile(r"[А-Яа-яЁё]")
 # t("key") / t('key') с литеральным ключом в шаблонах и в Python-коде
-KEY_LITERAL = re.compile(r"""\bt\(\s*["']([a-z0-9_]+(?:\.[a-z0-9_]+)+)["']""")
+KEY_LITERAL = re.compile(r"""\btn?\(\s*["']([a-z0-9_]+(?:\.[a-z0-9_]+)+)["']""")
 # ключи, которые собираются динамически: t("status.booking." ~ x), t(f"resource.{x}")
-KEY_PREFIX = re.compile(r"""\bt\(\s*f?["']([a-z0-9_]+(?:\.[a-z0-9_]+)*\.)(?:\{|["'])""")
+KEY_PREFIX = re.compile(r"""\btn?\(\s*f?["']([a-z0-9_]+(?:\.[a-z0-9_]+)*\.)(?:\{|["'])""")
 
 
 def test_dictionaries_have_the_same_keys():
@@ -38,7 +38,24 @@ def test_placeholders_match():
     fields = re.compile(r"\{(\w*)\}")
     en, ru = i18n.TRANSLATIONS["en"], i18n.TRANSLATIONS["ru"]
     for key, text in en.items():
-        assert sorted(fields.findall(text)) == sorted(fields.findall(ru[key])), key
+        assert set(fields.findall(text)) == set(fields.findall(ru[key])), key
+
+
+def test_plural_keys_have_all_forms():
+    en, ru = i18n.TRANSLATIONS["en"], i18n.TRANSLATIONS["ru"]
+    for key in en:
+        if "|" in en[key] or "|" in ru[key]:
+            assert len(en[key].split("|")) == i18n.PLURAL_FORMS["en"], key
+            assert len(ru[key].split("|")) == i18n.PLURAL_FORMS["ru"], key
+
+
+@pytest.mark.parametrize("count, en, ru", [
+    (1, "1 night", "1 ночь"), (3, "3 nights", "3 ночи"), (5, "5 nights", "5 ночей"),
+    (11, "11 nights", "11 ночей"), (21, "21 nights", "21 ночь"), (0, "0 nights", "0 ночей"),
+])
+def test_plurals(count, en, ru):
+    assert i18n.tn("bookings.nights", count, "en") == en
+    assert i18n.tn("bookings.nights", count, "ru") == ru
 
 
 def test_no_empty_or_untranslated_values():

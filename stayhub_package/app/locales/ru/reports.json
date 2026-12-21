@@ -49,7 +49,7 @@
   "reports.col_usage": "Использований",
   "reports.col_revenue": "Доход",
   "reports.place": "{n} место",
-  "reports.usage_times": "{count} раз",
+  "reports.usage_times": "{count} раз|{count} раза|{count} раз",
   "reports.no_service_data": "Данные по услугам отсутствуют.",
   "reports.service_distribution": "Распределение по услугам",
   "reports.revenue_amount": "Доход: {amount}"

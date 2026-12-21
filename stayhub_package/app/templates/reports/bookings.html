@@ -83,8 +83,8 @@
                         <td><strong>#{{ booking.id }}</strong></td>
                         <td>{{ booking.guest.first_name }} {{ booking.guest.last_name }}</td>
                         <td>{{ t('reports.room_number', number=booking.room.room_number) }}</td>
-                        <td>{{ booking.check_in_date|fmt_date }}</td>
-                        <td>{{ booking.check_out_date|fmt_date }}</td>
+                        <td class="text-nowrap">{{ booking.check_in_date|fmt_date }}</td>
+                        <td class="text-nowrap">{{ booking.check_out_date|fmt_date }}</td>
                         <td>
                             <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'warning text-dark' }}">
                                 {% if booking.status in ('confirmed', 'pending') %}{{ t('status.booking.' ~ booking.status) }}{% else %}{{ booking.status|capitalize }}{% endif %}
