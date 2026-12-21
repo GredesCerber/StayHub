@@ -105,6 +105,7 @@ def seed_database(lang: str = "ru"):
     if lang not in ("ru", "en"):
         raise ValueError(f"Unsupported demo data language: {lang!r}")
     english = lang == "en"
+    skipped = False  # были ли таблицы с данными (их тексты остались на прежнем языке)
     init_db()
     db = SessionLocal()
     
@@ -126,6 +127,7 @@ def seed_database(lang: str = "ru"):
             print("Справочник типов номеров успешно загружен.")
         else:
             print("Справочник типов номеров уже заполнен. Пропускаем создание справочника.")
+            skipped = True
 
         type_lookup = {rt.code: rt.name for rt in db.query(RoomType).all()}
         type_single = type_lookup.get("STD_SNGL", "Одноместный стандарт")
@@ -166,6 +168,7 @@ def seed_database(lang: str = "ru"):
             print("Данные по номерам успешно загружены.")
         else:
             print("Данные по номерам уже существуют — пропускаем вставку.")
+            skipped = True
         
         # Заполняем гостей
         if not db.query(Guest).first():
@@ -193,6 +196,7 @@ def seed_database(lang: str = "ru"):
             print("Данные по гостям успешно загружены.")
         else:
             print("Данные по гостям уже существуют — пропускаем вставку.")
+            skipped = True
         
         # Заполняем услуги
         if not db.query(Service).first():
@@ -219,6 +223,7 @@ def seed_database(lang: str = "ru"):
             print("Данные по услугам успешно загружены.")
         else:
             print("Данные по услугам уже существуют — пропускаем вставку.")
+            skipped = True
         
         # Заполняем бронирования
         today = date.today()
@@ -245,6 +250,7 @@ def seed_database(lang: str = "ru"):
             print("Данные по бронированиям успешно загружены.")
         else:
             print("Данные по бронированиям уже существуют — пропускаем вставку.")
+            skipped = True
         
         # Заполняем услуги внутри бронирований
         if not db.query(BookingServiceModel).first():
@@ -284,6 +290,7 @@ def seed_database(lang: str = "ru"):
             print("Позиции услуг в бронированиях успешно загружены.")
         else:
             print("Позиции услуг уже существуют — пропускаем вставку.")
+            skipped = True
         
         # Заполняем платежи
         if not db.query(Payment).first():
@@ -304,6 +311,7 @@ def seed_database(lang: str = "ru"):
             print("Данные по платежам успешно загружены.")
         else:
             print("Данные по платежам уже существуют — пропускаем вставку.")
+            skipped = True
         
         # Синхронизируем статусы номеров и доступность после вставки броней
         booking_service = BookingServiceLogic(db)
@@ -311,6 +319,13 @@ def seed_database(lang: str = "ru"):
             booking_service.refresh_room_state(room.id)
 
         print("\nДемонстрационные данные успешно загружены!")
+        if skipped:
+            print(
+                f"Внимание: часть таблиц уже была заполнена, их записи не изменены (язык --lang {lang} к ним не применён). "
+                "Чтобы загрузить демо-данные заново, удалите базу (пункт 4 лаунчера) и запустите заполнение ещё раз.\n"
+                f"Note: some tables already had data and were left as they are (--lang {lang} was not applied to them). "
+                "Delete the database (launcher option 4) and seed again to reload the demo data."
+            )
         
     except Exception as e:
         db.rollback()
@@ -322,7 +337,7 @@ def seed_database(lang: str = "ru"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Load StayHub demo data.")
-    parser.add_argument("--lang", choices=("ru", "en"), default="ru",
+    parser.add_argument("--lang", type=str.lower, choices=("ru", "en"), default="ru",
                         help="language of the demo records (default: ru)")
     args = parser.parse_args()
     try:

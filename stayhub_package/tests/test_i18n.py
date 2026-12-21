@@ -141,6 +141,11 @@ def test_switcher_sets_cookie_and_redirects_back():
         assert '<html lang="en">' in browser.get("/rooms/").text
 
 
+def test_language_cookie_survives_broken_neighbour_cookie(client):
+    page = client.get("/rooms/", headers={"Cookie": 'junk="a\\"b; x y=1; stayhub_lang=ru'})
+    assert '<html lang="ru">' in page.text
+
+
 def test_switcher_ignores_unknown_language():
     with TestClient(app) as browser:
         response = browser.get("/lang/xx?next=/rooms/", follow_redirects=False)

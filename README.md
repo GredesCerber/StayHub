@@ -68,7 +68,7 @@ python -m venv venv
 #   Windows cmd.exe:     venv\Scripts\activate.bat
 #   Linux/macOS:         source venv/bin/activate
 pip install -r requirements.txt
-python seed_data.py --lang en        # demo data in English (optional; default --lang ru)
+python seed_data.py --lang en        # demo data in English (optional; --lang ru for Russian, the default)
 python -m uvicorn app.main:app --reload
 ```
 

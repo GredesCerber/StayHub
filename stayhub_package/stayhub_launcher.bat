@@ -89,7 +89,7 @@ exit /b 0
 :seed_db
 call :ensure_env
 if errorlevel 1 exit /b 1
-if not defined SEED_LANG set "SEED_LANG=ru"
+if /I "%SEED_LANG%"=="en" (set "SEED_LANG=en") else (set "SEED_LANG=ru")
 echo Заполнение базы демонстрационными данными (%SEED_LANG%)...
 "%PYTHON_CMD%" seed_data.py --lang %SEED_LANG%
 if errorlevel 1 (

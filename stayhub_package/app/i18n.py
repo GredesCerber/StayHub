@@ -14,7 +14,6 @@ import json
 from contextvars import ContextVar
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from http.cookies import SimpleCookie
 from pathlib import Path
 from typing import Any
 
@@ -146,14 +145,11 @@ class LanguageMiddleware:
             return
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         cookie_value = None
-        if "cookie" in headers:
-            jar = SimpleCookie()
-            try:
-                jar.load(headers["cookie"])
-            except Exception:  # битая cookie не должна ронять запрос
-                jar = SimpleCookie()
-            if LANGUAGE_COOKIE in jar:
-                cookie_value = jar[LANGUAGE_COOKIE].value
+        # Разбираем вручную: SimpleCookie молча останавливается на первой битой чужой cookie.
+        for part in headers.get("cookie", "").split(";"):
+            name, sep, value = part.strip().partition("=")
+            if sep and name == LANGUAGE_COOKIE:
+                cookie_value = value.strip().strip('"')
         lang = resolve_language(cookie_value, headers.get("accept-language"))
         scope.setdefault("state", {})["lang"] = lang
         token = current_language.set(lang)
