@@ -51,7 +51,7 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- 2026-12-21 `feat/i18n-en-ru` - bilingual UI (EN/RU), English demo data option, screenshots in `docs/screenshots/en/` and `ru/`; PR open, waits for the user's "да" to merge.
+- none
 
 ## Done recently
 - 2026-12-19 Step 1: handoff files (PR #2).
@@ -61,7 +61,7 @@ Risks:
 - 2026-12-19 Step 5: bilingual README with screenshots, MIT license; `seed_data.py` no longer crashes on a cp1251 console and exits 1 on errors.
 - 2026-12-19 Step 6: repository description and topics set on GitHub.
 - 2026-12-19 Step 7: fresh clone, `StayHubLauncher.bat seed` created the venv, installed dependencies and loaded demo data; every page served 200.
-- 2026-12-21 Bilingual interface (branch `feat/i18n-en-ru`): every template, flash/validation/API error message, status label and report caption goes through `t()`; EN | RU switch in the navbar; `seed_data.py --lang en`; screenshots retaken in both languages.
+- 2026-12-21 Bilingual interface (PR #7, merged after green CI and the user's "да"): every template, flash/validation/API error message, status label and report caption goes through `t()`; EN | RU switch in the navbar; `seed_data.py --lang en`; screenshots retaken in both languages.
 
 ## Decisions
 - 2026-12-21 - i18n without Babel/gettext: flat JSON dictionaries `app/locales/<lang>/<area>.json`, `t(key, **params)` and `tn(key, count)` (plural forms separated by `|`: 2 in en, 3 in ru) in `app/i18n.py`. Why: about 300 strings, no compile step or extra dependency, a completeness test is a set comparison, and per-area files let several people edit without conflicts (advisor review agreed). Language per request: cookie `stayhub_lang` -> `Accept-Language` -> English, set by a pure ASGI middleware into a ContextVar, so services and Pydantic validators translate their messages too (API `detail` follows the request language). Dates/numbers/money formatted by small hand-written filters (`fmt_date`, `fmt_money`, `fmt_number`); currency stays `$` in both languages.
