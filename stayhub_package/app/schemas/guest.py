@@ -1,3 +1,4 @@
+from app.i18n import t
 from pydantic import BaseModel, Field, field_validator, ConfigDict
 from typing import Optional
 
@@ -16,7 +17,7 @@ class GuestBase(BaseModel):
     @classmethod
     def validate_email_format(cls, v):
         if not validate_email(v):
-            raise ValueError('Неверный формат email')
+            raise ValueError(t("errors.invalid_email"))
         return v
 
 
@@ -38,7 +39,7 @@ class GuestUpdate(BaseModel):
     @classmethod
     def validate_email_format(cls, v):
         if v is not None and not validate_email(v):
-            raise ValueError('Неверный формат email')
+            raise ValueError(t("errors.invalid_email"))
         return v
 
 

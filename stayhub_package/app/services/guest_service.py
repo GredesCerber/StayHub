@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.repositories.guest_repository import GuestRepository
 from app.repositories.booking_repository import BookingRepository
 from app.models.guest import Guest
+from app.i18n import t
 from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
 
 
@@ -19,7 +20,7 @@ class GuestService:
         """Получить гостя по ID с проверкой существования."""
         guest = self.repository.get_by_id(guest_id)
         if not guest:
-            raise NotFoundException("Guest", guest_id)
+            raise NotFoundException("guest", guest_id)
         return guest
     
     def get_all_guests(self, skip: int = 0, limit: int = 100) -> List[Guest]:
@@ -51,15 +52,15 @@ class GuestService:
         if email:
             existing = self.repository.get_by_email(email)
             if existing:
-                raise DuplicateException("Guest", "email", email)
+                raise DuplicateException("guest", "email", email)
         
         # Проверяем обязательные поля
         if not guest_data.get("first_name"):
-            raise ValidationException("Имя обязательно")
+            raise ValidationException(t("errors.first_name_required"))
         if not guest_data.get("last_name"):
-            raise ValidationException("Фамилия обязательна")
+            raise ValidationException(t("errors.last_name_required"))
         if not email:
-            raise ValidationException("Email обязателен")
+            raise ValidationException(t("errors.email_required"))
         
         return self.repository.create(guest_data)
     
@@ -72,7 +73,7 @@ class GuestService:
         if new_email and new_email != guest.email:
             existing = self.repository.get_by_email(new_email)
             if existing:
-                raise DuplicateException("Guest", "email", new_email)
+                raise DuplicateException("guest", "email", new_email)
         
         return self.repository.update(guest, guest_data)
     
@@ -81,7 +82,7 @@ class GuestService:
         guest = self.get_guest(guest_id)
         if self.booking_repository.get_by_guest(guest_id):
             raise ConflictException(
-                "Нельзя удалить гостя: у него есть бронирования. Сначала удалите или перенесите брони."
+                t("errors.guest_has_bookings")
             )
         self.repository.delete(guest)
     

@@ -1,5 +1,6 @@
 """Заполнение пустой базы до первого запуска сервера."""
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -28,3 +29,32 @@ def test_seed_creates_schema_in_empty_db(tmp_path):
         bookings = conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0]
     assert rooms == 20
     assert bookings > 0
+
+
+def test_english_demo_data_matches_russian(tmp_path):
+    """--lang en даёт те же записи (номера, цены, брони), только тексты на английском."""
+    snapshots = {}
+    for lang in ("ru", "en"):
+        db_file = tmp_path / f"{lang}.db"
+        env = {**os.environ, "STAYHUB_DB_URL": f"sqlite:///{db_file.as_posix()}",
+               "PYTHONIOENCODING": "utf-8"}
+        result = subprocess.run(
+            [sys.executable, "seed_data.py", "--lang", lang], cwd=PROJECT_DIR, env=env,
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        assert result.returncode == 0, result.stderr
+        with sqlite3.connect(db_file) as conn:
+            snapshots[lang] = {
+                "rooms": conn.execute("SELECT room_number, capacity, price_per_night FROM rooms ORDER BY id").fetchall(),
+                "bookings": conn.execute("SELECT guest_id, room_id, status, total_cost FROM bookings ORDER BY id").fetchall(),
+                "payments": conn.execute("SELECT booking_id, amount, status FROM payments ORDER BY id").fetchall(),
+                "texts": [row for table, cols in (
+                    ("room_types", "name, description"), ("rooms", "room_type, description"),
+                    ("guests", "first_name, last_name, address"), ("services", "name, description"),
+                ) for row in conn.execute(f"SELECT {cols} FROM {table}").fetchall()],
+            }
+    for key in ("rooms", "bookings", "payments"):
+        assert snapshots["en"][key] == snapshots["ru"][key], key
+    english_text = " ".join(str(v) for row in snapshots["en"]["texts"] for v in row)
+    assert not re.search(r"[А-Яа-яЁё]", english_text)
+    assert re.search(r"[А-Яа-яЁё]", " ".join(str(v) for row in snapshots["ru"]["texts"] for v in row))

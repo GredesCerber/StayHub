@@ -1,0 +1,14 @@
+{
+  "services.title": "Services",
+  "services.add_service": "Add service",
+  "services.not_found": "No services found.",
+  "services.confirm_delete": "Delete this service?",
+  "services.edit_title": "Edit service",
+  "services.new_title": "New service",
+  "services.heading_add": "Add a service",
+  "services.field_name": "Service name *",
+  "services.field_price": "Price ($) *",
+  "services.is_active": "Service is active",
+  "services.submit_update": "Update service",
+  "services.submit_create": "Create service"
+}

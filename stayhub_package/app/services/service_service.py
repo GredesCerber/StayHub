@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.repositories.service_repository import ServiceRepository
 from app.repositories.booking_service_repository import BookingServiceRepository
 from app.models.service import Service
+from app.i18n import t
 from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
 
 
@@ -19,7 +20,7 @@ class ServiceService:
         """Получить услугу по ID с проверкой существования."""
         service = self.repository.get_by_id(service_id)
         if not service:
-            raise NotFoundException("Service", service_id)
+            raise NotFoundException("service", service_id)
         return service
     
     def get_all_services(self, skip: int = 0, limit: int = 100) -> List[Service]:
@@ -53,15 +54,15 @@ class ServiceService:
         if name:
             existing = self.repository.get_by_name(name)
             if existing:
-                raise DuplicateException("Service", "name", name)
+                raise DuplicateException("service", "name", name)
         
         # Проверяем обязательные поля
         if not name:
-            raise ValidationException("Название услуги обязательно")
+            raise ValidationException(t("errors.service_name_required"))
         
         # Проверяем цену
         if service_data.get("price", 0) < 0:
-            raise ValidationException("Цена не может быть отрицательной")
+            raise ValidationException(t("errors.price_not_negative"))
         
         return self.repository.create(service_data)
     
@@ -74,11 +75,11 @@ class ServiceService:
         if new_name and new_name != service.name:
             existing = self.repository.get_by_name(new_name)
             if existing:
-                raise DuplicateException("Service", "name", new_name)
+                raise DuplicateException("service", "name", new_name)
         
         # Проверяем цену, если она передана
         if service_data.get("price") is not None and service_data["price"] < 0:
-            raise ValidationException("Цена не может быть отрицательной")
+            raise ValidationException(t("errors.price_not_negative"))
         
         return self.repository.update(service, service_data)
     
@@ -87,8 +88,7 @@ class ServiceService:
         service = self.get_service(service_id)
         if self.booking_service_repository.get_by_service(service_id):
             raise ConflictException(
-                f"Нельзя удалить услугу «{service.name}»: она добавлена в бронирования. "
-                "Отключите её вместо удаления."
+                t("errors.service_in_use", name=service.name)
             )
         self.repository.delete(service)
     

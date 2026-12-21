@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.repositories.payment_repository import PaymentRepository
 from app.repositories.booking_repository import BookingRepository
 from app.models.payment import Payment
+from app.i18n import t
 from app.core.exceptions import NotFoundException, ValidationException
 from app.core.validators import PAYMENT_METHODS, PAYMENT_STATUSES
 
@@ -21,7 +22,7 @@ class PaymentService:
         """Получить платеж по идентификатору с проверками."""
         payment = self.repository.get_by_id(payment_id)
         if not payment:
-            raise NotFoundException("Платёж", payment_id)
+            raise NotFoundException("payment", payment_id)
         return payment
     
     def get_all_payments(self, skip: int = 0, limit: int = 100) -> List[Payment]:
@@ -56,17 +57,17 @@ class PaymentService:
         # Проверяем, что бронь существует
         booking = self.booking_repository.get_by_id(booking_id)
         if not booking:
-            raise NotFoundException("Бронирование", booking_id)
+            raise NotFoundException("booking", booking_id)
         
         # Проверяем сумму
         if payment_data.get("amount", 0) <= 0:
-            raise ValidationException("Сумма платежа должна быть положительной")
+            raise ValidationException(t("errors.amount_positive"))
         
         # Проверяем способ оплаты
         method = payment_data.get("payment_method", "")
         if method not in PAYMENT_METHODS:
             raise ValidationException(
-                "Недопустимый способ оплаты. Используйте один из: " + ", ".join(PAYMENT_METHODS)
+                t("errors.invalid_payment_method", allowed=", ".join(PAYMENT_METHODS))
             )
         
         # Подставляем дату оплаты, если не указана
@@ -81,13 +82,13 @@ class PaymentService:
         
         # Проверяем сумму, если передана
         if payment_data.get("amount") is not None and payment_data["amount"] <= 0:
-            raise ValidationException("Сумма платежа должна быть положительной")
+            raise ValidationException(t("errors.amount_positive"))
         
         # Проверяем способ оплаты, если передан
         method = payment_data.get("payment_method")
         if method and method not in PAYMENT_METHODS:
             raise ValidationException(
-                "Недопустимый способ оплаты. Используйте один из: " + ", ".join(PAYMENT_METHODS)
+                t("errors.invalid_payment_method", allowed=", ".join(PAYMENT_METHODS))
             )
         
         return self.repository.update(payment, payment_data)
@@ -101,7 +102,7 @@ class PaymentService:
         """Обновить статус платежа."""
         if status not in PAYMENT_STATUSES:
             raise ValidationException(
-                "Недопустимый статус. Используйте один из: " + ", ".join(PAYMENT_STATUSES)
+                t("errors.invalid_status", allowed=", ".join(PAYMENT_STATUSES))
             )
 
         payment = self.get_payment(payment_id)

@@ -1,9 +1,9 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Панель отчётов - StayHub{% endblock %}
+{% block title %}{{ t('reports.dashboard_title') }} - StayHub{% endblock %}
 
 {% block content %}
-<h2 class="mb-4"><i class="bi bi-bar-chart"></i> Панель отчётов</h2>
+<h2 class="mb-4"><i class="bi bi-bar-chart"></i> {{ t('reports.dashboard_title') }}</h2>
 
 <div class="row g-4 mb-4">
     <div class="col-md-3">
@@ -11,7 +11,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-subtitle mb-2">Всего номеров</h6>
+                        <h6 class="card-subtitle mb-2">{{ t('reports.total_rooms') }}</h6>
                         <h2 class="card-title mb-0">{{ total_rooms }}</h2>
                     </div>
                     <i class="bi bi-door-open stat-icon"></i>
@@ -25,7 +25,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-subtitle mb-2">Свободных номеров</h6>
+                        <h6 class="card-subtitle mb-2">{{ t('reports.available_rooms') }}</h6>
                         <h2 class="card-title mb-0">{{ available_rooms }}</h2>
                     </div>
                     <i class="bi bi-check-circle stat-icon"></i>
@@ -39,7 +39,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-subtitle mb-2">Всего гостей</h6>
+                        <h6 class="card-subtitle mb-2">{{ t('reports.total_guests') }}</h6>
                         <h2 class="card-title mb-0">{{ total_guests }}</h2>
                     </div>
                     <i class="bi bi-people stat-icon"></i>
@@ -53,8 +53,8 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h6 class="card-subtitle mb-2">Общий доход</h6>
-                        <h2 class="card-title mb-0">${{ "%.2f"|format(total_revenue) }}</h2>
+                        <h6 class="card-subtitle mb-2">{{ t('reports.total_revenue') }}</h6>
+                        <h2 class="card-title mb-0">{{ total_revenue|fmt_money }}</h2>
                     </div>
                     <i class="bi bi-currency-dollar stat-icon"></i>
                 </div>
@@ -68,7 +68,7 @@
         <div class="card border-primary dashboard-card">
             <div class="card-body text-center">
                 <h3 class="text-primary">{{ total_bookings }}</h3>
-                <p class="text-muted mb-0">Всего броней</p>
+                <p class="text-muted mb-0">{{ t('reports.total_bookings') }}</p>
             </div>
         </div>
     </div>
@@ -77,7 +77,7 @@
         <div class="card border-info dashboard-card">
             <div class="card-body text-center">
                 <h3 class="text-info">{{ active_bookings }}</h3>
-                <p class="text-muted mb-0">Активных броней</p>
+                <p class="text-muted mb-0">{{ t('reports.active_bookings') }}</p>
             </div>
         </div>
     </div>
@@ -86,7 +86,7 @@
         <div class="card border-success dashboard-card">
             <div class="card-body text-center">
                 <h3 class="text-success">{{ todays_checkins }}</h3>
-                <p class="text-muted mb-0">Заселений сегодня</p>
+                <p class="text-muted mb-0">{{ t('reports.todays_checkins') }}</p>
             </div>
         </div>
     </div>
@@ -96,11 +96,11 @@
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header">
-                <i class="bi bi-building"></i> Загрузка номеров
+                <i class="bi bi-building"></i> {{ t('reports.occupancy_card') }}
             </div>
             <div class="card-body text-center">
                 <a href="/reports/occupancy" class="btn btn-outline-primary btn-lg">
-                    <i class="bi bi-pie-chart"></i> Открыть отчёт
+                    <i class="bi bi-pie-chart"></i> {{ t('reports.open_report') }}
                 </a>
             </div>
         </div>
@@ -109,11 +109,11 @@
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header">
-                <i class="bi bi-cash-coin"></i> Отчёт по доходам
+                <i class="bi bi-cash-coin"></i> {{ t('reports.revenue_report') }}
             </div>
             <div class="card-body text-center">
                 <a href="/reports/revenue" class="btn btn-outline-success btn-lg">
-                    <i class="bi bi-graph-up"></i> Открыть отчёт
+                    <i class="bi bi-graph-up"></i> {{ t('reports.open_report') }}
                 </a>
             </div>
         </div>
@@ -122,11 +122,11 @@
     <div class="col-md-4">
         <div class="card h-100">
             <div class="card-header">
-                <i class="bi bi-calendar3"></i> Отчёт по бронированиям
+                <i class="bi bi-calendar3"></i> {{ t('reports.bookings_report') }}
             </div>
             <div class="card-body text-center">
                 <a href="/reports/bookings" class="btn btn-outline-info btn-lg">
-                    <i class="bi bi-list-task"></i> Открыть отчёт
+                    <i class="bi bi-list-task"></i> {{ t('reports.open_report') }}
                 </a>
             </div>
         </div>

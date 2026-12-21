@@ -2,9 +2,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.database import init_db
+from app.i18n import LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, LanguageMiddleware, normalize_language, safe_next_url
 from app.routes import rooms, guests, services, bookings, payments, booking_services, reports, room_types
 from app.templating import STATIC_DIR, templates
 
@@ -22,6 +23,9 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan,
 )
+
+# Язык интерфейса: cookie -> Accept-Language -> английский
+app.add_middleware(LanguageMiddleware)
 
 # Подключаем статические файлы
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
@@ -41,6 +45,16 @@ app.include_router(room_types.router)
 async def home(request: Request):
     """Домашняя страница с навигацией по модулям."""
     return templates.TemplateResponse(request, "base/home.html", {"request": request})
+
+
+@app.get("/lang/{code}", include_in_schema=False)
+async def switch_language(code: str, next: str = "/"):
+    """Переключить язык интерфейса: запомнить в cookie на год и вернуться на страницу."""
+    response = RedirectResponse(url=safe_next_url(next), status_code=303)
+    lang = normalize_language(code)
+    if lang in SUPPORTED_LANGUAGES:
+        response.set_cookie(LANGUAGE_COOKIE, lang, max_age=365 * 24 * 3600, samesite="lax", httponly=True)
+    return response
 
 
 @app.get("/health")

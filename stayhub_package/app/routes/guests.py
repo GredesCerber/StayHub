@@ -1,3 +1,4 @@
+from app.i18n import t
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -59,7 +60,7 @@ def update_guest(
 def delete_guest(guest_id: int, service: GuestService = Depends(get_guest_service)):
     """Удалить гостя."""
     service.delete_guest(guest_id)
-    return {"message": "Гость успешно удалён"}
+    return {"message": t("messages.guest_deleted")}
 
 
 # Веб-маршруты

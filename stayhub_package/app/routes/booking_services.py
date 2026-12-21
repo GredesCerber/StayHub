@@ -1,3 +1,4 @@
+from app.i18n import t
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -53,7 +54,7 @@ def get_booking_service_by_id(
     """Получить услугу в бронировании по ID."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
-        raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
+        raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
     return bs
 
 
@@ -88,7 +89,7 @@ def update_booking_service(
     """Обновить услугу в бронировании."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
-        raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
+        raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
     
     update_data = booking_service.model_dump(exclude_unset=True)
     
@@ -109,10 +110,10 @@ def delete_booking_service(
     """Удалить услугу в бронировании."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
-        raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
+        raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
     
     repo.delete(bs)
-    return {"message": "Услуга из брони успешно удалена"}
+    return {"message": t("messages.booking_service_deleted")}
 
 
 # Веб-маршруты — добавление услуги к брони
@@ -155,7 +156,7 @@ def add_service_to_booking(
     if quantity < 1:
         return redirect_with_error(
             f"/booking-services/booking/{booking_id}/add",
-            ValidationException("Количество должно быть не меньше 1")
+            ValidationException(t("errors.quantity_min"))
         )
     subtotal = service.price * quantity
     
@@ -179,7 +180,7 @@ def delete_booking_service_web(
     """Удалить услугу из брони через веб."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
-        raise HTTPException(status_code=404, detail="Услуга в бронировании не найдена")
+        raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
     
     booking_id = bs.booking_id
     repo.delete(bs)

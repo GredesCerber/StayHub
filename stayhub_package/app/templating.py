@@ -6,11 +6,14 @@ from urllib.parse import quote
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from app.i18n import install_jinja
+
 APP_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = APP_DIR / "templates"
 STATIC_DIR = APP_DIR / "static"
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+install_jinja(templates.env)
 
 
 def redirect_with_error(path: str, exc: Exception) -> RedirectResponse:

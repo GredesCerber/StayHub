@@ -1,0 +1,20 @@
+{
+  "guests.title": "Гости",
+  "guests.add": "Добавить гостя",
+  "guests.search_placeholder": "Поиск по имени, email, телефону или документу",
+  "guests.find": "Найти",
+  "guests.col_name": "ФИО",
+  "guests.email": "Email",
+  "guests.phone": "Телефон",
+  "guests.address": "Адрес",
+  "guests.document": "Документ",
+  "guests.confirm_delete": "Удалить этого гостя?",
+  "guests.empty": "Гости не найдены.",
+  "guests.form_title_edit": "Редактирование гостя",
+  "guests.form_title_new": "Новый гость",
+  "guests.form_heading_new": "Добавление гостя",
+  "guests.first_name": "Имя",
+  "guests.last_name": "Фамилия",
+  "guests.update_btn": "Обновить гостя",
+  "guests.create_btn": "Создать гостя"
+}

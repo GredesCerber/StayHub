@@ -1,0 +1,14 @@
+{
+  "services.title": "Услуги",
+  "services.add_service": "Добавить услугу",
+  "services.not_found": "Услуги не найдены.",
+  "services.confirm_delete": "Удалить услугу?",
+  "services.edit_title": "Редактирование услуги",
+  "services.new_title": "Новая услуга",
+  "services.heading_add": "Добавление услуги",
+  "services.field_name": "Название услуги *",
+  "services.field_price": "Цена ($) *",
+  "services.is_active": "Услуга активна",
+  "services.submit_update": "Обновить услугу",
+  "services.submit_create": "Создать услугу"
+}

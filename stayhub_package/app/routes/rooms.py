@@ -1,3 +1,4 @@
+from app.i18n import t
 from fastapi import APIRouter, Depends, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -79,7 +80,7 @@ def update_room(
 def delete_room(room_id: int, service: RoomService = Depends(get_room_service)):
     """Удалить номер."""
     service.delete_room(room_id)
-    return {"message": "Номер успешно удалён"}
+    return {"message": t("messages.room_deleted")}
 
 
 @router.post("/api/{room_id}/toggle-availability", response_model=RoomSchema)

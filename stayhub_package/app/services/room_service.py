@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.repositories.room_repository import RoomRepository
 from app.models.room import Room
 from app.repositories.room_type_repository import RoomTypeRepository
+from app.i18n import t
 from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
 from app.repositories.booking_repository import BookingRepository
 
@@ -27,7 +28,7 @@ class RoomService:
             capacity_raw = room_data["capacity"].strip()
             if capacity_raw:
                 if not capacity_raw.isdigit():
-                    raise ValidationException("Вместимость должна быть целым числом")
+                    raise ValidationException(t("errors.capacity_integer"))
                 room_data["capacity"] = int(capacity_raw)
 
         if "room_number" in room_data and room_data.get("room_number") is not None:
@@ -39,7 +40,7 @@ class RoomService:
                 try:
                     room_data["price_per_night"] = float(price_raw)
                 except ValueError as exc:
-                    raise ValidationException("Цена должна быть числом") from exc
+                    raise ValidationException(t("errors.price_number")) from exc
 
         if "is_available" in room_data and isinstance(room_data.get("is_available"), str):
             room_data["is_available"] = room_data["is_available"].lower() in {"true", "1", "on", "yes"}
@@ -56,7 +57,7 @@ class RoomService:
         identifier = (identifier_source or "").strip()
 
         if not identifier:
-            raise ValidationException("Не выбран тип номера")
+            raise ValidationException(t("errors.room_type_required"))
 
         room_type_ref = self.room_type_repository.find_by_identifier(identifier)
 
@@ -92,7 +93,7 @@ class RoomService:
         """Получить номер по ID с проверкой существования."""
         room = self.repository.get_by_id(room_id)
         if not room:
-            raise NotFoundException("Room", room_id)
+            raise NotFoundException("room", room_id)
         return room
     
     def get_all_rooms(self, skip: int = 0, limit: int = 100) -> List[Room]:
@@ -130,15 +131,15 @@ class RoomService:
         # Проверяем уникальность номера комнаты
         existing = self.repository.get_by_room_number(room_data.get("room_number", ""))
         if existing:
-            raise DuplicateException("Room", "room_number", room_data["room_number"])
+            raise DuplicateException("room", "room_number", room_data["room_number"])
         
         # Проверяем цену
         if room_data.get("price_per_night", 0) <= 0:
-            raise ValidationException("Цена за ночь должна быть положительной")
+            raise ValidationException(t("errors.price_positive"))
         
         # Проверяем вместимость
         if room_data.get("capacity", 0) <= 0:
-            raise ValidationException("Вместимость должна быть не меньше 1")
+            raise ValidationException(t("errors.capacity_min"))
         
         return self.repository.create(room_data)
     
@@ -156,15 +157,15 @@ class RoomService:
         if new_room_number and new_room_number != room.room_number:
             existing = self.repository.get_by_room_number(new_room_number)
             if existing:
-                raise DuplicateException("Room", "room_number", new_room_number)
+                raise DuplicateException("room", "room_number", new_room_number)
         
         # Проверяем цену, если указана
         if room_data.get("price_per_night") is not None and room_data["price_per_night"] <= 0:
-            raise ValidationException("Цена за ночь должна быть положительной")
+            raise ValidationException(t("errors.price_positive"))
         
         # Проверяем вместимость, если указана
         if room_data.get("capacity") is not None and room_data["capacity"] <= 0:
-            raise ValidationException("Вместимость должна быть не меньше 1")
+            raise ValidationException(t("errors.capacity_min"))
         
         return self.repository.update(room, room_data)
     
@@ -173,7 +174,7 @@ class RoomService:
         room = self.get_room(room_id)
         if self.booking_repository.get_by_room(room_id):
             raise ConflictException(
-                f"Нельзя удалить номер {room.room_number}: для него есть бронирования."
+                t("errors.room_has_bookings", number=room.room_number)
             )
         self.repository.delete(room)
     

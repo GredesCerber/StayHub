@@ -1,38 +1,38 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Бронирования - StayHub{% endblock %}
+{% block title %}{{ t('bookings.title') }} - StayHub{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-calendar-check"></i> Бронирования</h2>
+    <h2><i class="bi bi-calendar-check"></i> {{ t('bookings.title') }}</h2>
     <a href="/bookings/new" class="btn btn-info text-white">
-        <i class="bi bi-plus-circle"></i> Новая бронь
+        <i class="bi bi-plus-circle"></i> {{ t('bookings.new') }}
     </a>
 </div>
 
-<!-- Фильтры -->
+{# Фильтры #}
 <div class="card mb-4">
     <div class="card-header">
-        <i class="bi bi-funnel"></i> Фильтры
+        <i class="bi bi-funnel"></i> {{ t('bookings.filters') }}
     </div>
     <div class="card-body">
         <form method="get" action="/bookings" class="row g-3">
             <div class="col-md-4">
-                <label for="status" class="form-label">Статус</label>
+                <label for="status" class="form-label">{{ t('common.status') }}</label>
                 <select name="status" id="status" class="form-select">
-                    <option value="">Все статусы</option>
-                    <option value="pending" {{ 'selected' if filter_status == 'pending' else '' }}>Ожидает</option>
-                    <option value="confirmed" {{ 'selected' if filter_status == 'confirmed' else '' }}>Подтверждено</option>
-                    <option value="completed" {{ 'selected' if filter_status == 'completed' else '' }}>Завершено</option>
-                    <option value="cancelled" {{ 'selected' if filter_status == 'cancelled' else '' }}>Отменено</option>
+                    <option value="">{{ t('bookings.all_statuses') }}</option>
+                    <option value="pending" {{ 'selected' if filter_status == 'pending' else '' }}>{{ t('status.booking.pending') }}</option>
+                    <option value="confirmed" {{ 'selected' if filter_status == 'confirmed' else '' }}>{{ t('status.booking.confirmed') }}</option>
+                    <option value="completed" {{ 'selected' if filter_status == 'completed' else '' }}>{{ t('status.booking.completed') }}</option>
+                    <option value="cancelled" {{ 'selected' if filter_status == 'cancelled' else '' }}>{{ t('status.booking.cancelled') }}</option>
                 </select>
             </div>
             <div class="col-md-4 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary me-2">
-                    <i class="bi bi-search"></i> Применить
+                    <i class="bi bi-search"></i> {{ t('bookings.apply') }}
                 </button>
                 <a href="/bookings" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle"></i> Сбросить
+                    <i class="bi bi-x-circle"></i> {{ t('common.reset') }}
                 </a>
             </div>
         </form>
@@ -41,8 +41,8 @@
 
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list"></i> Список броней</span>
-        <span class="badge bg-info">{{ bookings|length }} броней</span>
+        <span><i class="bi bi-list"></i> {{ t('bookings.list_title') }}</span>
+        <span class="badge bg-info">{{ tn('bookings.count', bookings|length) }}</span>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -50,14 +50,14 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Гость</th>
-                        <th>Номер</th>
-                        <th>Заезд</th>
-                        <th>Выезд</th>
-                        <th>Ночей</th>
-                        <th>Стоимость</th>
-                        <th>Статус</th>
-                        <th>Действия</th>
+                        <th>{{ t('bookings.col_guest') }}</th>
+                        <th>{{ t('bookings.col_room') }}</th>
+                        <th>{{ t('bookings.col_check_in') }}</th>
+                        <th>{{ t('bookings.col_check_out') }}</th>
+                        <th>{{ t('bookings.col_nights') }}</th>
+                        <th>{{ t('bookings.col_cost') }}</th>
+                        <th>{{ t('common.status') }}</th>
+                        <th>{{ t('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -72,40 +72,39 @@
                             <span class="badge bg-secondary">{{ booking.room.room_number }}</span>
                             <small class="text-muted">({{ booking.room.room_type }})</small>
                         </td>
-                        <td><i class="bi bi-box-arrow-in-right text-success"></i> {{ booking.check_in_date }}</td>
-                        <td><i class="bi bi-box-arrow-right text-danger"></i> {{ booking.check_out_date }}</td>
+                        <td class="text-nowrap"><i class="bi bi-box-arrow-in-right text-success"></i> {{ booking.check_in_date|fmt_date }}</td>
+                        <td class="text-nowrap"><i class="bi bi-box-arrow-right text-danger"></i> {{ booking.check_out_date|fmt_date }}</td>
                         <td>
                             {% if booking.check_in_date and booking.check_out_date %}
                             {% set nights = (booking.check_out_date - booking.check_in_date).days %}
-                            {% set night_word = 'ночь' if nights == 1 else 'ночи' if nights in [2, 3, 4] else 'ночей' %}
-                            <span class="badge bg-light text-dark">{{ nights }} {{ night_word }}</span>
+                            <span class="badge bg-light text-dark">{{ tn('bookings.nights', nights) }}</span>
                             {% else %}
                             <span class="badge bg-light text-dark">-</span>
                             {% endif %}
                         </td>
-                        <td class="fw-bold text-success">${{ "%.2f"|format(booking.total_cost or 0) }}</td>
+                        <td class="fw-bold text-success">{{ (booking.total_cost or 0)|fmt_money }}</td>
                         <td>
                             {% if booking.status == 'confirmed' %}
-                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Подтверждено</span>
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> {{ t('status.booking.confirmed') }}</span>
                             {% elif booking.status == 'pending' %}
-                            <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> Ожидает</span>
+                            <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> {{ t('status.booking.pending') }}</span>
                             {% elif booking.status == 'cancelled' %}
-                            <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Отменено</span>
+                            <span class="badge bg-danger"><i class="bi bi-x-circle"></i> {{ t('status.booking.cancelled') }}</span>
                             {% elif booking.status == 'completed' %}
-                            <span class="badge bg-secondary"><i class="bi bi-check-all"></i> Завершено</span>
+                            <span class="badge bg-secondary"><i class="bi bi-check-all"></i> {{ t('status.booking.completed') }}</span>
                             {% else %}
                             <span class="badge bg-light text-dark">{{ booking.status }}</span>
                             {% endif %}
                         </td>
                         <td>
                             <div class="btn-group" role="group">
-                                <a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-sm btn-outline-info" title="Добавить услуги">
+                                <a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-sm btn-outline-info" title="{{ t('bookings.add_services') }}">
                                     <i class="bi bi-plus-lg"></i>
                                 </a>
-                                <a href="/bookings/{{ booking.id }}/edit" class="btn btn-sm btn-outline-primary" title="Редактировать">
+                                <a href="/bookings/{{ booking.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form method="post" action="/bookings/{{ booking.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить бронирование #{{ booking.id }}?')"><button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">
+                                <form method="post" action="/bookings/{{ booking.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('bookings.confirm_delete', id=booking.id)|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}">
                                     <i class="bi bi-trash"></i>
                                 </button></form>
                             </div>
@@ -115,7 +114,7 @@
                     <tr>
                         <td colspan="9" class="text-center text-muted py-4">
                             <i class="bi bi-inbox display-6 d-block mb-2"></i>
-                            Бронирования не найдены. <a href="/bookings/new">Создать бронь</a>
+                            {{ t('bookings.empty') }} <a href="/bookings/new">{{ t('bookings.create_link') }}</a>
                         </td>
                     </tr>
                     {% endfor %}

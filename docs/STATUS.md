@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-19, Claude
+Updated: 2026-12-21, Claude
 
 ## Goal
 Bring StayHub (an old student pet project, last push December 2025) to portfolio level for hh.ru and freelance profiles.
@@ -51,7 +51,7 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- none
+- 2026-12-21 `feat/i18n-en-ru` - bilingual UI (EN/RU), English demo data option, screenshots in `docs/screenshots/en/` and `ru/`; PR open, waits for the user's "да" to merge.
 
 ## Done recently
 - 2026-12-19 Step 1: handoff files (PR #2).
@@ -61,8 +61,11 @@ Risks:
 - 2026-12-19 Step 5: bilingual README with screenshots, MIT license; `seed_data.py` no longer crashes on a cp1251 console and exits 1 on errors.
 - 2026-12-19 Step 6: repository description and topics set on GitHub.
 - 2026-12-19 Step 7: fresh clone, `StayHubLauncher.bat seed` created the venv, installed dependencies and loaded demo data; every page served 200.
+- 2026-12-21 Bilingual interface (branch `feat/i18n-en-ru`): every template, flash/validation/API error message, status label and report caption goes through `t()`; EN | RU switch in the navbar; `seed_data.py --lang en`; screenshots retaken in both languages.
 
 ## Decisions
+- 2026-12-21 - i18n without Babel/gettext: flat JSON dictionaries `app/locales/<lang>/<area>.json`, `t(key, **params)` and `tn(key, count)` (plural forms separated by `|`: 2 in en, 3 in ru) in `app/i18n.py`. Why: about 300 strings, no compile step or extra dependency, a completeness test is a set comparison, and per-area files let several people edit without conflicts (advisor review agreed). Language per request: cookie `stayhub_lang` -> `Accept-Language` -> English, set by a pure ASGI middleware into a ContextVar, so services and Pydantic validators translate their messages too (API `detail` follows the request language). Dates/numbers/money formatted by small hand-written filters (`fmt_date`, `fmt_money`, `fmt_number`); currency stays `$` in both languages.
+- 2026-12-21 - Demo data in both languages (`seed_data.py --lang en|ru`, default `ru`, launcher asks): same rows, numbers and dates, only texts differ, so English screenshots show no Cyrillic. Swagger descriptions stay Russian (out of scope).
 - 2026-12-19 - Plan approved; add an MIT license; keep `AGENTS.md`, `CLAUDE.md` and `docs/STATUS.md` in the public repo (user's decision).
 - 2026-12-19 - Update the dependencies (advisor review) - 2023 pins break on current FastAPI and look stale in a showcase repo; done in its own PR after a green test baseline.
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
@@ -77,4 +80,5 @@ Risks:
 ## Gotchas
 - Run the app and tests from `stayhub_package/`.
 - Without `STAYHUB_DB_URL` the app and `seed_data.py` use `./stayhub.db` in the current directory.
-- Screenshots in `docs/screenshots/` are 1280x800 at 2x, demo data only; retake them if the UI changes.
+- Screenshots in `docs/screenshots/en/` (English UI, `--lang en` data) and `docs/screenshots/ru/` (Russian UI and data) are 1280x800 at 2x, JPEG; retake both sets if the UI changes.
+- New UI text: add the key to both `app/locales/en/<area>.json` and `ru/<area>.json`; never call `t()` at import time (the string would freeze in English); JS strings via `{{ t(...)|tojson }}` (`|forceescape` inside HTML attributes). Tests run with `i18n.STRICT = True`, so a missing key fails the page test.

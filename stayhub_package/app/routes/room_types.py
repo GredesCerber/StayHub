@@ -1,3 +1,4 @@
+from app.i18n import t
 from fastapi import APIRouter, Depends, Request, Form
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -40,7 +41,7 @@ def update_room_type_api(
 @router.delete("/api/{type_id}")
 def delete_room_type_api(type_id: int, service: RoomTypeService = Depends(get_room_type_service)):
     service.delete_type(type_id)
-    return {"message": "Тип номера удалён"}
+    return {"message": t("messages.room_type_deleted")}
 
 
 @router.get("/", response_class=HTMLResponse)
