@@ -1,12 +1,12 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Отчёт по загрузке - StayHub{% endblock %}
+{% block title %}{{ t('reports.occupancy_title') }} - StayHub{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-building"></i> Отчёт по загрузке номеров</h2>
+    <h2><i class="bi bi-building"></i> {{ t('reports.occupancy_heading') }}</h2>
     <a href="/reports" class="btn btn-secondary">
-        <i class="bi bi-arrow-left"></i> Назад к панели
+        <i class="bi bi-arrow-left"></i> {{ t('reports.back_to_dashboard') }}
     </a>
 </div>
 
@@ -15,7 +15,7 @@
         <div class="card bg-primary text-white">
             <div class="card-body text-center">
                 <h2>{{ total_rooms }}</h2>
-                <p class="mb-0">Всего номеров</p>
+                <p class="mb-0">{{ t('reports.total_rooms') }}</p>
             </div>
         </div>
     </div>
@@ -24,7 +24,7 @@
         <div class="card bg-danger text-white">
             <div class="card-body text-center">
                 <h2>{{ occupied_count }}</h2>
-                <p class="mb-0">Занято</p>
+                <p class="mb-0">{{ t('status.room.occupied') }}</p>
             </div>
         </div>
     </div>
@@ -32,8 +32,8 @@
     <div class="col-md-4">
         <div class="card bg-success text-white">
             <div class="card-body text-center">
-                <h2>{{ "%.1f"|format(occupancy_rate) }}%</h2>
-                <p class="mb-0">Коэффициент загрузки</p>
+                <h2>{{ occupancy_rate|fmt_number(1) }}%</h2>
+                <p class="mb-0">{{ t('reports.occupancy_rate') }}</p>
             </div>
         </div>
     </div>
@@ -41,19 +41,19 @@
 
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0">Статус номеров</h5>
+        <h5 class="mb-0">{{ t('reports.room_status') }}</h5>
     </div>
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-striped">
                 <thead>
                     <tr>
-                        <th>Номер</th>
-                        <th>Тип</th>
-                        <th>Вместимость</th>
-                        <th>Цена/ночь</th>
-                        <th>Статус</th>
-                        <th>Текущий гость</th>
+                        <th>{{ t('reports.col_room') }}</th>
+                        <th>{{ t('reports.col_type') }}</th>
+                        <th>{{ t('reports.col_capacity') }}</th>
+                        <th>{{ t('reports.col_price_night') }}</th>
+                        <th>{{ t('common.status') }}</th>
+                        <th>{{ t('reports.col_current_guest') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -62,18 +62,18 @@
                         <td><strong>{{ rs.room.room_number }}</strong></td>
                         <td>{{ rs.room.room_type }}</td>
                         <td>{{ rs.room.capacity }}</td>
-                        <td>${{ "%.2f"|format(rs.room.price_per_night) }}</td>
+                        <td>{{ rs.room.price_per_night|fmt_money }}</td>
                         <td>
                             {% if rs.is_occupied %}
-                            <span class="badge bg-danger">Занят</span>
+                            <span class="badge bg-danger">{{ t('status.room.occupied') }}</span>
                             {% else %}
-                            <span class="badge bg-success">Свободен</span>
+                            <span class="badge bg-success">{{ t('status.room.available') }}</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if rs.current_booking %}
                             {{ rs.current_booking.guest.first_name }} {{ rs.current_booking.guest.last_name }}
-                            <br><small class="text-muted">До {{ rs.current_booking.check_out_date }}</small>
+                            <br><small class="text-muted">{{ t('reports.until_date', date=rs.current_booking.check_out_date|fmt_date) }}</small>
                             {% else %}
                             -
                             {% endif %}

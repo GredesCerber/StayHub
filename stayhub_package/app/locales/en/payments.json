@@ -1,0 +1,22 @@
+{
+  "payments.title": "Payments",
+  "payments.new_payment": "New payment",
+  "payments.col_booking": "Booking",
+  "payments.col_amount": "Amount",
+  "payments.col_date": "Date",
+  "payments.col_method": "Method",
+  "payments.booking_ref": "Booking #{id}",
+  "payments.confirm_delete": "Delete this payment?",
+  "payments.not_found": "No payments found.",
+  "payments.add_payment": "Add payment",
+  "payments.edit_title": "Edit payment",
+  "payments.heading_add": "Add a payment",
+  "payments.field_booking": "Booking *",
+  "payments.select_booking": "Select a booking",
+  "payments.option_room": "Room {number}, {cost}",
+  "payments.field_amount": "Amount ($) *",
+  "payments.field_method": "Payment method *",
+  "payments.method_bank_transfer": "Bank transfer",
+  "payments.field_status": "Status *",
+  "payments.submit_update": "Update payment"
+}

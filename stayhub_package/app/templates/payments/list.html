@@ -1,12 +1,12 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Платежи - StayHub{% endblock %}
+{% block title %}{{ t('payments.title') }} - StayHub{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-credit-card"></i> Платежи</h2>
+    <h2><i class="bi bi-credit-card"></i> {{ t('payments.title') }}</h2>
     <a href="/payments/new" class="btn btn-danger">
-        <i class="bi bi-plus-circle"></i> Новый платеж
+        <i class="bi bi-plus-circle"></i> {{ t('payments.new_payment') }}
     </a>
 </div>
 
@@ -17,12 +17,12 @@
                 <thead>
                     <tr>
                         <th>ID</th>
-                        <th>Бронирование</th>
-                        <th>Сумма</th>
-                        <th>Дата</th>
-                        <th>Способ</th>
-                        <th>Статус</th>
-                        <th>Действия</th>
+                        <th>{{ t('payments.col_booking') }}</th>
+                        <th>{{ t('payments.col_amount') }}</th>
+                        <th>{{ t('payments.col_date') }}</th>
+                        <th>{{ t('payments.col_method') }}</th>
+                        <th>{{ t('common.status') }}</th>
+                        <th>{{ t('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -30,41 +30,41 @@
                     <tr>
                         <td><strong>#{{ payment.id }}</strong></td>
                         <td>
-                            Бронь #{{ payment.booking.id }} 
+                            {{ t('payments.booking_ref', id=payment.booking.id) }}
                             ({{ payment.booking.guest.first_name }} {{ payment.booking.guest.last_name }})
                         </td>
-                        <td><strong>${{ "%.2f"|format(payment.amount) }}</strong></td>
-                        <td>{{ payment.payment_date }}</td>
+                        <td><strong>{{ payment.amount|fmt_money }}</strong></td>
+                        <td>{{ payment.payment_date|fmt_date }}</td>
                         <td>
                             <span class="badge bg-{{ 'primary' if payment.payment_method == 'card' else 'success' if payment.payment_method == 'cash' else 'info' }}">
-                                {{ {'card': 'Карта', 'cash': 'Наличные', 'transfer': 'Перевод'}.get(payment.payment_method, payment.payment_method|capitalize) }}
+                                {% if payment.payment_method in ('card', 'cash', 'transfer') %}{{ t('payment_method.' ~ payment.payment_method) }}{% else %}{{ payment.payment_method|capitalize }}{% endif %}
                             </span>
                         </td>
                         <td>
                             {% if payment.status == 'completed' %}
-                            <span class="badge bg-success">Завершен</span>
+                            <span class="badge bg-success">{{ t('status.payment.completed') }}</span>
                             {% elif payment.status == 'pending' %}
-                            <span class="badge bg-warning text-dark">Ожидает</span>
+                            <span class="badge bg-warning text-dark">{{ t('status.payment.pending') }}</span>
                             {% elif payment.status == 'pending_refund' %}
-                            <span class="badge bg-danger">Ожидает возврата</span>
+                            <span class="badge bg-danger">{{ t('status.payment.pending_refund') }}</span>
                             {% elif payment.status == 'refunded' %}
-                            <span class="badge bg-secondary">Возврат</span>
+                            <span class="badge bg-secondary">{{ t('status.payment.refunded') }}</span>
                             {% else %}
                             <span class="badge bg-light text-dark">{{ payment.status }}</span>
                             {% endif %}
                         </td>
                         <td>
-                            <a href="/payments/{{ payment.id }}/edit" class="btn btn-sm btn-outline-primary btn-action">
+                            <a href="/payments/{{ payment.id }}/edit" class="btn btn-sm btn-outline-primary btn-action" title="{{ t('common.edit') }}">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <form method="post" action="/payments/{{ payment.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить платеж?')"><button type="submit" class="btn btn-sm btn-outline-danger btn-action">
+                            <form method="post" action="/payments/{{ payment.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('payments.confirm_delete')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger btn-action" title="{{ t('common.delete') }}">
                                 <i class="bi bi-trash"></i>
                             </button></form>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="7" class="text-center text-muted">Платежи не найдены. <a href="/payments/new">Добавить платеж</a></td>
+                        <td colspan="7" class="text-center text-muted">{{ t('payments.not_found') }} <a href="/payments/new">{{ t('payments.add_payment') }}</a></td>
                     </tr>
                     {% endfor %}
                 </tbody>

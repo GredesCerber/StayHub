@@ -1,12 +1,12 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Гости - StayHub{% endblock %}
+{% block title %}{{ t('guests.title') }} - StayHub{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-people"></i> Гости</h2>
+    <h2><i class="bi bi-people"></i> {{ t('guests.title') }}</h2>
     <a href="/guests/new" class="btn btn-success">
-        <i class="bi bi-plus-circle"></i> Добавить гостя
+        <i class="bi bi-plus-circle"></i> {{ t('guests.add') }}
     </a>
 </div>
 
@@ -24,18 +24,18 @@
                         name="q"
                         value="{{ search_query or '' }}"
                         class="form-control"
-                        placeholder="Поиск по имени, email, телефону или документу"
+                        placeholder="{{ t('guests.search_placeholder') }}"
                     >
                 </div>
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-primary">
-                    Найти
+                    {{ t('guests.find') }}
                 </button>
             </div>
             {% if search_query %}
             <div class="col-auto">
-                <a href="/guests" class="btn btn-outline-secondary">Сбросить</a>
+                <a href="/guests" class="btn btn-outline-secondary">{{ t('common.reset') }}</a>
             </div>
             {% endif %}
             <input type="hidden" name="sort" value="{{ sort_field }}">
@@ -49,7 +49,7 @@
                             {% set is_active = sort_field == 'name' %}
                             {% set next_dir = 'desc' if is_active and sort_direction == 'asc' else 'asc' %}
                             <a class="table-sort-link" href="?sort=name&direction={{ next_dir }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
-                                ФИО
+                                {{ t('guests.col_name') }}
                                 {% if is_active %}
                                     <i class="bi {{ 'bi-arrow-down' if sort_direction == 'desc' else 'bi-arrow-up' }}"></i>
                                 {% else %}
@@ -61,7 +61,7 @@
                             {% set is_active = sort_field == 'email' %}
                             {% set next_dir = 'desc' if is_active and sort_direction == 'asc' else 'asc' %}
                             <a class="table-sort-link" href="?sort=email&direction={{ next_dir }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
-                                Email
+                                {{ t('guests.email') }}
                                 {% if is_active %}
                                     <i class="bi {{ 'bi-arrow-down' if sort_direction == 'desc' else 'bi-arrow-up' }}"></i>
                                 {% else %}
@@ -73,7 +73,7 @@
                             {% set is_active = sort_field == 'phone' %}
                             {% set next_dir = 'desc' if is_active and sort_direction == 'asc' else 'asc' %}
                             <a class="table-sort-link" href="?sort=phone&direction={{ next_dir }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
-                                Телефон
+                                {{ t('guests.phone') }}
                                 {% if is_active %}
                                     <i class="bi {{ 'bi-arrow-down' if sort_direction == 'desc' else 'bi-arrow-up' }}"></i>
                                 {% else %}
@@ -85,7 +85,7 @@
                             {% set is_active = sort_field == 'address' %}
                             {% set next_dir = 'desc' if is_active and sort_direction == 'asc' else 'asc' %}
                             <a class="table-sort-link" href="?sort=address&direction={{ next_dir }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
-                                Адрес
+                                {{ t('guests.address') }}
                                 {% if is_active %}
                                     <i class="bi {{ 'bi-arrow-down' if sort_direction == 'desc' else 'bi-arrow-up' }}"></i>
                                 {% else %}
@@ -97,7 +97,7 @@
                             {% set is_active = sort_field == 'document' %}
                             {% set next_dir = 'desc' if is_active and sort_direction == 'asc' else 'asc' %}
                             <a class="table-sort-link" href="?sort=document&direction={{ next_dir }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}">
-                                Документ
+                                {{ t('guests.document') }}
                                 {% if is_active %}
                                     <i class="bi {{ 'bi-arrow-down' if sort_direction == 'desc' else 'bi-arrow-up' }}"></i>
                                 {% else %}
@@ -105,7 +105,7 @@
                                 {% endif %}
                             </a>
                         </th>
-                        <th>Действия</th>
+                        <th>{{ t('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,14 +120,14 @@
                             <a href="/guests/{{ guest.id }}/edit" class="btn btn-sm btn-outline-primary btn-action">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <form method="post" action="/guests/{{ guest.id }}/delete" class="d-inline" onsubmit="return confirm('Удалить этого гостя?')"><button type="submit" class="btn btn-sm btn-outline-danger btn-action">
+                            <form method="post" action="/guests/{{ guest.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('guests.confirm_delete')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger btn-action">
                                 <i class="bi bi-trash"></i>
                             </button></form>
                         </td>
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Гости не найдены. <a href="/guests/new">Добавить гостя</a></td>
+                        <td colspan="6" class="text-center text-muted">{{ t('guests.empty') }} <a href="/guests/new">{{ t('guests.add') }}</a></td>
                     </tr>
                     {% endfor %}
                 </tbody>

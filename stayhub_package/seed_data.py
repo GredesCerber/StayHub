@@ -1,7 +1,14 @@
 """
 Заполнение базы данных StayHub демонстрационными данными.
-Запустите скрипт, чтобы создать тестовые записи.
+Запустите скрипт, чтобы создать тестовые записи:
+
+    python seed_data.py            # демо-данные на русском (по умолчанию)
+    python seed_data.py --lang en  # те же записи на английском
+
+Язык влияет только на тексты записей (названия, описания, имена, адреса);
+номера, цены, даты, брони и платежи одинаковые.
 """
+import argparse
 import sys
 from datetime import date, timedelta
 from app.database import SessionLocal, init_db
@@ -15,7 +22,89 @@ from app.models.payment import Payment
 from app.services.booking_service import BookingService as BookingServiceLogic
 
 
-def seed_database():
+# Английские тексты тех же записей (порядок и ключи совпадают с русскими).
+EN_ROOM_TYPES = {
+    "STD_SNGL": ("Standard single", "Classic room for solo travellers"),
+    "DBL_CMFT": ("Comfort double", "Cosy room for a couple or friends"),
+    "FAM_ROOM": ("Family room", "Space for a family with children"),
+    "LUX_PREM": ("Premium suite", "Extra comfort with a living area"),
+    "PR_RESID": ("Presidential suite", "Executive apartment with a separate work area"),
+    "PAN_SKY": ("Panoramic penthouse", "Panoramic views and extra space for large groups"),
+}
+EN_ROOM_DESCRIPTIONS = {
+    "101": "Cosy single room with a city view",
+    "102": "Single room with a garden view",
+    "201": "Spacious double room with a balcony",
+    "202": "Double room with a king-size bed",
+    "301": "Suite with a living area",
+    "302": "Presidential suite with a panoramic view",
+    "103": "Single room with a desk",
+    "203": "Double room with a sofa",
+    "104": "Single room in Kazakh Art Nouveau style with a view of Baiterek",
+    "204": "Double room overlooking the Yesil River and Expo",
+    "205": "Steppe interior with Kyzylorda ornaments",
+    "206": "Family room with a Kazakh crafts corner",
+    "207": "Room reserved for a delegation from Atyrau",
+    "303": "'National Colours' suite with a dombra and a tea table",
+    "304": "'Shymbulak' suite with a mini fireplace and a winter garden",
+    "305": "'Presidential Visit' suite with a meeting area",
+    "401": "Panoramic suite overlooking Khan Shatyr",
+    "402": "Premium suite with a collection of Zharkent teas",
+    "403": "Sky suite with a private terrace above the Yesil River",
+    "501": "'Altyn Adam' penthouse with a private sauna",
+}
+EN_GUESTS = {  # email -> (имя, фамилия, адрес)
+    "ivan.petrov@example.com": ("Ivan", "Petrov", "Moscow, 12 Tverskaya St"),
+    "anna.smirnova@example.com": ("Anna", "Smirnova", "St Petersburg, 45 Nevsky Prospekt"),
+    "m.volkov@example.com": ("Mikhail", "Volkov", "Yekaterinburg, 8 Lenina St"),
+    "svetlana.k@example.com": ("Svetlana", "Kuznetsova", "Novosibirsk, 64 Krasny Prospekt"),
+    "d.ivanov@example.com": ("Dmitry", "Ivanov", "Kazan, 7 Baumana St"),
+    "a.nurlanova@stayhub.kz": ("Aigul", "Nurlanova", "Almaty, 15 Abai Ave"),
+    "ernar.sadykov@stayhub.kz": ("Yernar", "Sadykov", "Astana, 12 Kabanbay Batyr Ave"),
+    "zhanar.abdrahmanova@stayhub.kz": ("Zhanar", "Abdrakhmanova", "Aktobe, 8 Saryarka St"),
+    "bekzat.ualikhanov@stayhub.kz": ("Bekzat", "Ualikhanov", "Kokshetau, 23 Nazarbayev Ave"),
+    "alibek.zhaks@stayhub.kz": ("Alibek", "Zhaksylykov", "Shymkent, 44 Baidibek Bi St"),
+    "saniya.rahimova@stayhub.kz": ("Saniya", "Rakhimova", "Pavlodar, 19 Toraighyrov St"),
+    "assel.ermekova@stayhub.kz": ("Assel", "Yermekova", "Kostanay, 65 Abai St"),
+    "rustem.karimov@stayhub.kz": ("Rustem", "Karimov", "Atyrau, 17 Satpayev St"),
+    "aliya.mukhamedzhan@stayhub.kz": ("Aliya", "Mukhamedzhan", "Taldykorgan, 3 Zhetysu St"),
+    "timur.seitov@stayhub.kz": ("Timur", "Seitov", "Karaganda, 71 Bukhar Zhyrau Ave"),
+}
+EN_SERVICES = [  # в том же порядке, что и русский список услуг
+    ("Breakfast", "Continental buffet"),
+    ("Room service", "24/7 in-room dining"),
+    ("Laundry", "Same-day washing and ironing"),
+    ("Airport transfer", "Private car transfer"),
+    ("Spa treatment", "One-hour relaxing massage"),
+    ("Parking", "Daily parking"),
+    ("Minibar", "In-room minibar charges"),
+    ("Gym", "Fitness room access"),
+    ("Astana city tour", "Guided tour of Baiterek, Khan Shatyr and the Yesil embankment"),
+    ("Kazakh cuisine tasting", "Beshbarmak, baursaks and kumis from the chef"),
+    ("Yurt lounge", "Tea house in a yurt with carpets and a dombra"),
+    ("Zharkent tea ceremony", "Selection and tasting of Zharkent teas"),
+    ("Scooter rental", "Ride along the embankment on branded scooters"),
+    ("Dombra lesson", "Private lesson with a folk musician"),
+]
+
+
+def _apply_english(room_types=None, rooms=None, guests=None, services=None):
+    """Заменить русские тексты записей английскими, не трогая остальные поля."""
+    for room_type in room_types or []:
+        room_type.name, room_type.description = EN_ROOM_TYPES[room_type.code]
+    for room in rooms or []:
+        room.description = EN_ROOM_DESCRIPTIONS[room.room_number]
+    for guest in guests or []:
+        guest.first_name, guest.last_name, guest.address = EN_GUESTS[guest.email]
+    if services:
+        for service, (name, description) in zip(services, EN_SERVICES, strict=True):
+            service.name, service.description = name, description
+
+
+def seed_database(lang: str = "ru"):
+    if lang not in ("ru", "en"):
+        raise ValueError(f"Unsupported demo data language: {lang!r}")
+    english = lang == "en"
     init_db()
     db = SessionLocal()
     
@@ -30,6 +119,8 @@ def seed_database():
                 RoomType(code="PR_RESID", name="Президентский люкс", description="Представительские апартаменты с отдельной рабочей зоной", default_capacity=5, default_price=230.0),
                 RoomType(code="PAN_SKY", name="Панорамный пентхаус", description="Панорамные виды и расширенное пространство для больших компаний", default_capacity=6, default_price=260.0),
             ]
+            if english:
+                _apply_english(room_types=room_types)
             db.add_all(room_types)
             db.commit()
             print("Справочник типов номеров успешно загружен.")
@@ -68,6 +159,8 @@ def seed_database():
                 Room(room_number="403", room_type=type_panorama, capacity=6, price_per_night=255.0, is_available=False, description="Sky-люкс с приватной террасой над рекой Есиль"),
                 Room(room_number="501", room_type=type_panorama, capacity=6, price_per_night=270.0, is_available=True, description="Пентхаус 'Алтын адам' с частной сауной"),
             ]
+            if english:
+                _apply_english(rooms=rooms)
             db.add_all(rooms)
             db.commit()
             print("Данные по номерам успешно загружены.")
@@ -93,6 +186,8 @@ def seed_database():
             Guest(first_name="Алия", last_name="Мухамеджан", email="aliya.mukhamedzhan@stayhub.kz", phone="+77045556789", address="Талдыкорган, ул. Жетысу, 3", id_document="990911200758"),
             Guest(first_name="Тимур", last_name="Сеитов", email="timur.seitov@stayhub.kz", phone="+77048881234", address="Караганда, проспект Бухар жырау, 71", id_document="940321500987"),
             ]
+            if english:
+                _apply_english(guests=guests)
             db.add_all(guests)
             db.commit()
             print("Данные по гостям успешно загружены.")
@@ -117,6 +212,8 @@ def seed_database():
             Service(name="Прокат самокатов", description="Прогулка по набережной на брендовых самокатах", price=12.0, is_active=True),
             Service(name="Урок игры на домбре", description="Индивидуальное занятие с музыкантом-фольклористом", price=55.0, is_active=True),
             ]
+            if english:
+                _apply_english(services=services)
             db.add_all(services)
             db.commit()
             print("Данные по услугам успешно загружены.")
@@ -224,7 +321,11 @@ def seed_database():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Load StayHub demo data.")
+    parser.add_argument("--lang", choices=("ru", "en"), default="ru",
+                        help="language of the demo records (default: ru)")
+    args = parser.parse_args()
     try:
-        seed_database()
+        seed_database(args.lang)
     except Exception:
         sys.exit(1)

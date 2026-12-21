@@ -1,0 +1,19 @@
+{
+  "room_types.to_rooms": "Back to rooms",
+  "room_types.add": "Add type",
+  "room_types.code": "Code",
+  "room_types.default_capacity": "Suggested capacity",
+  "room_types.default_price": "Base price",
+  "room_types.confirm_delete": "Delete type {name}?",
+  "room_types.empty": "No room types created.",
+  "room_types.add_new": "Add a new type",
+  "room_types.title_edit": "Edit type #{id}",
+  "room_types.title_new": "New room type",
+  "room_types.to_list": "Back to types",
+  "room_types.code_placeholder": "e.g. DELUXE",
+  "room_types.code_help": "Used as a unique identifier, automatically converted to upper case and cannot be changed after creation.",
+  "room_types.capacity_placeholder": "e.g. 2",
+  "room_types.default_price_usd": "Base price (USD)",
+  "room_types.price_placeholder": "e.g. 120",
+  "room_types.description_placeholder": "Key features and benefits"
+}

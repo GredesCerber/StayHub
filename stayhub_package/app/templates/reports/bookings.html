@@ -1,12 +1,12 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Отчёт по бронированиям - StayHub{% endblock %}
+{% block title %}{{ t('reports.bookings_report') }} - StayHub{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-calendar3"></i> Отчёт по бронированиям</h2>
+    <h2><i class="bi bi-calendar3"></i> {{ t('reports.bookings_report') }}</h2>
     <a href="/reports" class="btn btn-secondary">
-        <i class="bi bi-arrow-left"></i> Назад к панели
+        <i class="bi bi-arrow-left"></i> {{ t('reports.back_to_dashboard') }}
     </a>
 </div>
 
@@ -15,7 +15,7 @@
         <div class="card border-warning">
             <div class="card-body text-center">
                 <h2 class="text-warning">{{ pending }}</h2>
-                <p class="mb-0">Ожидает</p>
+                <p class="mb-0">{{ t('status.booking.pending') }}</p>
             </div>
         </div>
     </div>
@@ -24,7 +24,7 @@
         <div class="card border-success">
             <div class="card-body text-center">
                 <h2 class="text-success">{{ confirmed }}</h2>
-                <p class="mb-0">Подтверждено</p>
+                <p class="mb-0">{{ t('status.booking.confirmed') }}</p>
             </div>
         </div>
     </div>
@@ -33,7 +33,7 @@
         <div class="card border-secondary">
             <div class="card-body text-center">
                 <h2 class="text-secondary">{{ completed }}</h2>
-                <p class="mb-0">Завершено</p>
+                <p class="mb-0">{{ t('status.booking.completed') }}</p>
             </div>
         </div>
     </div>
@@ -42,7 +42,7 @@
         <div class="card border-danger">
             <div class="card-body text-center">
                 <h2 class="text-danger">{{ cancelled }}</h2>
-                <p class="mb-0">Отменено</p>
+                <p class="mb-0">{{ t('status.booking.cancelled') }}</p>
             </div>
         </div>
     </div>
@@ -53,7 +53,7 @@
         <div class="card bg-primary text-white">
             <div class="card-body text-center">
                 <h3>{{ total_bookings }}</h3>
-                <p class="mb-0">Всего броней</p>
+                <p class="mb-0">{{ t('reports.total_bookings') }}</p>
             </div>
         </div>
     </div>
@@ -61,7 +61,7 @@
 
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0">Ближайшие бронирования</h5>
+        <h5 class="mb-0">{{ t('reports.upcoming_bookings') }}</h5>
     </div>
     <div class="card-body">
         {% if upcoming_bookings %}
@@ -69,12 +69,12 @@
             <table class="table table-striped">
                 <thead>
                     <tr>
-                        <th>ID брони</th>
-                        <th>Гость</th>
-                        <th>Номер</th>
-                        <th>Заезд</th>
-                        <th>Выезд</th>
-                        <th>Статус</th>
+                        <th>{{ t('reports.col_booking_id') }}</th>
+                        <th>{{ t('reports.col_guest') }}</th>
+                        <th>{{ t('reports.col_room') }}</th>
+                        <th>{{ t('reports.col_check_in') }}</th>
+                        <th>{{ t('reports.col_check_out') }}</th>
+                        <th>{{ t('common.status') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -82,12 +82,12 @@
                     <tr>
                         <td><strong>#{{ booking.id }}</strong></td>
                         <td>{{ booking.guest.first_name }} {{ booking.guest.last_name }}</td>
-                        <td>Номер {{ booking.room.room_number }}</td>
-                        <td>{{ booking.check_in_date }}</td>
-                        <td>{{ booking.check_out_date }}</td>
+                        <td>{{ t('reports.room_number', number=booking.room.room_number) }}</td>
+                        <td>{{ booking.check_in_date|fmt_date }}</td>
+                        <td>{{ booking.check_out_date|fmt_date }}</td>
                         <td>
                             <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'warning text-dark' }}">
-                                {{ {'confirmed': 'Подтверждено', 'pending': 'Ожидает'}.get(booking.status, booking.status|capitalize) }}
+                                {% if booking.status in ('confirmed', 'pending') %}{{ t('status.booking.' ~ booking.status) }}{% else %}{{ booking.status|capitalize }}{% endif %}
                             </span>
                         </td>
                     </tr>
@@ -96,7 +96,7 @@
             </table>
         </div>
         {% else %}
-        <p class="text-muted text-center">Ближайшие бронирования отсутствуют.</p>
+        <p class="text-muted text-center">{{ t('reports.no_upcoming_bookings') }}</p>
         {% endif %}
     </div>
 </div>

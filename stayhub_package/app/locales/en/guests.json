@@ -1,0 +1,20 @@
+{
+  "guests.title": "Guests",
+  "guests.add": "Add guest",
+  "guests.search_placeholder": "Search by name, email, phone or document",
+  "guests.find": "Find",
+  "guests.col_name": "Full name",
+  "guests.email": "Email",
+  "guests.phone": "Phone",
+  "guests.address": "Address",
+  "guests.document": "Document",
+  "guests.confirm_delete": "Delete this guest?",
+  "guests.empty": "No guests found.",
+  "guests.form_title_edit": "Edit guest",
+  "guests.form_title_new": "New guest",
+  "guests.form_heading_new": "Add guest",
+  "guests.first_name": "First name",
+  "guests.last_name": "Last name",
+  "guests.update_btn": "Update guest",
+  "guests.create_btn": "Create guest"
+}
