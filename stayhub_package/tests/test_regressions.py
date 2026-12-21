@@ -76,12 +76,17 @@ def test_delete_booking_with_payment(client):
 
 # 3. Удаление связанных сущностей
 
+RU = {"Accept-Language": "ru"}
+
 def test_delete_guest_with_bookings_is_conflict(client):
     guest = _guest(client)
     assert _booking(client, _room(client), BASE + timedelta(days=20), guest_id=guest).status_code == 201
-    response = client.delete(f"/guests/api/{guest}")
+    response = client.delete(f"/guests/api/{guest}", headers=RU)
     assert response.status_code == 409
     assert "бронирован" in response.json()["detail"]
+    # Тот же ответ на английском (язык по умолчанию).
+    response = client.delete(f"/guests/api/{guest}")
+    assert "have bookings" in response.json()["detail"]
 
 
 def test_delete_room_with_bookings_is_conflict(client):
@@ -113,7 +118,9 @@ def test_html_delete_of_referenced_guest_redirects_with_message(client):
     assert response.status_code == 303
     page = client.get(response.headers["location"])
     assert page.status_code == 200
-    assert "бронирован" in page.text
+    assert "have bookings" in page.text
+    ru = client.post(f"/guests/{guest}/delete", headers=RU, follow_redirects=False)
+    assert "бронирован" in client.get(ru.headers["location"], headers=RU).text
 
 
 def test_html_delete_of_referenced_room_and_service_do_not_500(client):

@@ -2,6 +2,8 @@
 from typing import Optional
 from fastapi import HTTPException, status
 
+from app.i18n import format_date, t
+
 
 class StayHubException(HTTPException):
     """Базовый класс исключений StayHub."""
@@ -10,10 +12,10 @@ class StayHubException(HTTPException):
 
 
 class NotFoundException(StayHubException):
-    """Исключение отсутствия ресурса."""
+    """Исключение отсутствия ресурса; resource - ключ из resource.* (booking, room, ...)."""
     def __init__(self, resource: str, resource_id: int):
         super().__init__(
-            detail=f"{resource} с идентификатором {resource_id} не найден",
+            detail=t("errors.not_found", resource=t(f"resource.{resource}"), id=resource_id),
             status_code=status.HTTP_404_NOT_FOUND
         )
 
@@ -21,9 +23,10 @@ class NotFoundException(StayHubException):
 class RoomNotAvailableException(StayHubException):
     """Исключение недоступности номера для бронирования."""
     def __init__(self, room_id: int, check_in: str, check_out: str, conflicts: Optional[str] = None):
-        message = f"Номер {room_id} недоступен с {check_in} по {check_out}"
+        message = t("errors.room_not_available", room=room_id,
+                    check_in=format_date(check_in), check_out=format_date(check_out))
         if conflicts:
-            message = f"{message}. Конфликтующие бронирования: {conflicts}"
+            message = t("errors.room_conflicts", message=message, conflicts=conflicts)
         super().__init__(
             detail=message,
             status_code=status.HTTP_409_CONFLICT
@@ -49,9 +52,10 @@ class ValidationException(StayHubException):
 
 
 class DuplicateException(StayHubException):
-    """Исключение дублирования ресурса."""
+    """Исключение дублирования ресурса; resource - ключ resource.*, field - ключ field.*."""
     def __init__(self, resource: str, field: str, value: str):
         super().__init__(
-            detail=f"{resource} с полем {field} = '{value}' уже существует",
+            detail=t("errors.duplicate", resource=t(f"resource.{resource}"),
+                     field=t(f"field.{field}"), value=value),
             status_code=status.HTTP_409_CONFLICT
         )

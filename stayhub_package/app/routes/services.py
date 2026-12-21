@@ -1,3 +1,4 @@
+from app.i18n import t
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -74,7 +75,7 @@ def update_service(
 def delete_service(service_id: int, service: ServiceService = Depends(get_service_service)):
     """Удалить услугу."""
     service.delete_service(service_id)
-    return {"message": "Услуга успешно удалена"}
+    return {"message": t("messages.service_deleted")}
 
 
 @router.post("/api/{service_id}/toggle-active", response_model=ServiceSchema)
