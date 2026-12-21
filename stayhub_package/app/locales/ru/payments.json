@@ -1,0 +1,22 @@
+{
+  "payments.title": "Платежи",
+  "payments.new_payment": "Новый платеж",
+  "payments.col_booking": "Бронирование",
+  "payments.col_amount": "Сумма",
+  "payments.col_date": "Дата",
+  "payments.col_method": "Способ",
+  "payments.booking_ref": "Бронь #{id}",
+  "payments.confirm_delete": "Удалить платеж?",
+  "payments.not_found": "Платежи не найдены.",
+  "payments.add_payment": "Добавить платеж",
+  "payments.edit_title": "Редактирование платежа",
+  "payments.heading_add": "Добавление платежа",
+  "payments.field_booking": "Бронирование *",
+  "payments.select_booking": "Выберите бронирование",
+  "payments.option_room": "Номер {number}, {cost}",
+  "payments.field_amount": "Сумма ($) *",
+  "payments.field_method": "Способ оплаты *",
+  "payments.method_bank_transfer": "Банковский перевод",
+  "payments.field_status": "Статус *",
+  "payments.submit_update": "Обновить платеж"
+}

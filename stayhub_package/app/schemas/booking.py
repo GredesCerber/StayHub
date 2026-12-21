@@ -1,3 +1,4 @@
+from app.i18n import t
 from pydantic import BaseModel, Field, model_validator, ConfigDict
 from typing import Optional, Literal, List, Dict, Any
 from datetime import date
@@ -15,7 +16,7 @@ class BookingBase(BaseModel):
     @model_validator(mode='after')
     def validate_dates(self):
         if self.check_out_date <= self.check_in_date:
-            raise ValueError("Дата выезда должна быть позже даты заезда")
+            raise ValueError(t("errors.checkout_after_checkin"))
         return self
 
 
@@ -52,7 +53,7 @@ class AvailabilityCheck(BaseModel):
     @model_validator(mode='after')
     def validate_dates(self):
         if self.check_out <= self.check_in:
-            raise ValueError("Дата выезда должна быть позже даты заезда")
+            raise ValueError(t("errors.checkout_after_checkin"))
         return self
 
 

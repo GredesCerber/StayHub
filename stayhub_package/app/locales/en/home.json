@@ -1,0 +1,20 @@
+{
+  "home.welcome": "Welcome to StayHub",
+  "home.lead": "A hotel and hostel management system that automates bookings, guests, rooms, services and payments.",
+  "home.intro": "Run every hotel operation efficiently from a single platform.",
+  "home.go_dashboard": "Open dashboard",
+  "home.rooms_text": "Manage rooms, set prices and track availability.",
+  "home.rooms_btn": "Go to rooms",
+  "home.room_types_text": "Create your own room categories and prefill suggested prices and capacity.",
+  "home.room_types_btn": "Configure types",
+  "home.guests_text": "Register guests and manage their details and stay history.",
+  "home.guests_btn": "Go to guests",
+  "home.bookings_text": "Create and follow up bookings and guest check-ins.",
+  "home.bookings_btn": "Go to bookings",
+  "home.services_text": "Set up additional services and their prices.",
+  "home.services_btn": "Go to services",
+  "home.payments_text": "Process payments and track financial operations.",
+  "home.payments_btn": "Go to payments",
+  "home.reports_text": "View occupancy, revenue and booking statistics.",
+  "home.reports_btn": "Go to reports"
+}

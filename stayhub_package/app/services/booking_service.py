@@ -12,6 +12,7 @@ from app.repositories.payment_repository import PaymentRepository
 from app.services.payment_service import PaymentService
 from app.core.validators import PAYMENT_METHODS
 from app.models.booking import Booking
+from app.i18n import format_date, t
 from app.core.exceptions import (
     NotFoundException, 
     RoomNotAvailableException, 
@@ -77,18 +78,15 @@ class BookingService:
                 guest_name_parts.append(booking.guest.first_name)
             if booking.guest and booking.guest.last_name:
                 guest_name_parts.append(booking.guest.last_name)
-            guest_label = " ".join(guest_name_parts).strip() or f"гость #{booking.guest_id}"
-            date_range = (
-                f"{booking.check_in_date.strftime('%d.%m.%Y')}"
-                f"-{booking.check_out_date.strftime('%d.%m.%Y')}"
-            )
+            guest_label = " ".join(guest_name_parts).strip() or t("errors.conflict_guest", id=booking.guest_id)
+            date_range = f"{format_date(booking.check_in_date)} - {format_date(booking.check_out_date)}"
             conflict_chunks.append(
-                f"бронь #{booking.id} ({date_range}) для {guest_label}"
+                t("errors.conflict_item", id=booking.id, dates=date_range, guest=guest_label)
             )
 
         remaining = len(conflicts) - len(conflict_chunks)
         if remaining > 0:
-            conflict_chunks.append(f"и ещё {remaining} пересечений")
+            conflict_chunks.append(t("errors.conflict_more", count=remaining))
 
         return "; ".join(conflict_chunks)
 
@@ -187,7 +185,7 @@ class BookingService:
         """Получить бронь по ID с проверкой существования."""
         booking = self.repository.get_by_id(booking_id)
         if not booking:
-            raise NotFoundException("Booking", booking_id)
+            raise NotFoundException("booking", booking_id)
         return booking
     
     def get_all_bookings(self, skip: int = 0, limit: int = 100) -> List[Booking]:
@@ -221,16 +219,16 @@ class BookingService:
         """Проверить доступность номера в заданном диапазоне дат."""
         # Проверяем даты
         if check_in >= check_out:
-            raise ValidationException("Check-out date must be after check-in date")
+            raise ValidationException(t("errors.checkout_after_checkin"))
         
         # Дата заезда не может быть в прошлом (для новой брони, без exclude_booking_id)
         if exclude_booking_id is None and check_in < date.today():
-            raise ValidationException("Check-in date cannot be in the past")
+            raise ValidationException(t("errors.checkin_in_past"))
         
         # Проверяем, что номер существует
         room = self.room_repository.get_by_id(room_id)
         if not room:
-            raise NotFoundException("Room", room_id)
+            raise NotFoundException("room", room_id)
         
         # Ищем пересекающиеся брони
         conflicts = self.repository.get_conflicting_bookings(
@@ -355,7 +353,7 @@ class BookingService:
         # Проверяем, что гость существует
         guest = self.guest_repository.get_by_id(guest_id)
         if not guest:
-            raise NotFoundException("Guest", guest_id)
+            raise NotFoundException("guest", guest_id)
         
         # Проверяем доступность номера
         if not self.check_room_availability(room_id, check_in, check_out):
@@ -434,7 +432,7 @@ class BookingService:
         """Сменить статус бронирования."""
         valid_statuses = ["pending", "confirmed", "cancelled", "completed"]
         if status not in valid_statuses:
-            raise ValidationException(f"Invalid status. Must be one of: {', '.join(valid_statuses)}")
+            raise ValidationException(t("errors.invalid_status", allowed=", ".join(valid_statuses)))
         
         booking = self.get_booking(booking_id)
         self._ensure_can_activate(booking, status)

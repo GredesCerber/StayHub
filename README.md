@@ -7,11 +7,11 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-A management system for a small hotel or hostel: rooms and room types, guests, bookings, extra services, payments and reports. A web interface (in Russian) plus a REST API with Swagger docs.
+A management system for a small hotel or hostel: rooms and room types, guests, bookings, extra services, payments and reports. A bilingual web interface (English and Russian, switchable in the header) plus a REST API with Swagger docs.
 
 It started as a university project on database automation and is kept as a portfolio piece: layered architecture, business rules enforced in one place, tests and CI.
 
-![Reports dashboard](docs/screenshots/dashboard.jpeg)
+![Reports dashboard](docs/screenshots/en/dashboard.jpeg)
 
 ## Features
 
@@ -22,12 +22,13 @@ It started as a university project on database automation and is kept as a portf
 - **Payments** - cash, card or bank transfer; cancelling a booking marks its payments for refund.
 - **Reports** - dashboard with key numbers, room occupancy, revenue by payment method, bookings by status, most popular services.
 - **REST API** - JSON endpoints for every entity, interactive docs at `/docs`.
+- **Two languages** - the whole interface, validation and error messages in English and Russian. The **EN | RU** switch in the header remembers the choice in a cookie; the first visit follows the browser language (`Accept-Language`), otherwise English. Dates, numbers and amounts are formatted for the chosen language. Demo data comes in both languages too.
 
 | Bookings | Rooms |
 |---|---|
-| ![Bookings](docs/screenshots/bookings.jpeg) | ![Rooms](docs/screenshots/rooms.jpeg) |
+| ![Bookings](docs/screenshots/en/bookings.jpeg) | ![Rooms](docs/screenshots/en/rooms.jpeg) |
 | **Revenue report** | **API docs (Swagger)** |
-| ![Revenue](docs/screenshots/revenue.jpeg) | ![API docs](docs/screenshots/api-docs.jpeg) |
+| ![Revenue](docs/screenshots/en/revenue.jpeg) | ![API docs](docs/screenshots/en/api-docs.jpeg) |
 
 ## Tech stack
 
@@ -54,7 +55,7 @@ The launcher shows a menu. The first action you pick creates a virtual environme
 4. delete the database (asks for confirmation);
 5. exit.
 
-Pick **2** first to get demo data, then **1**. The commands also work without the menu: `stayhub_package\stayhub_launcher.bat seed`, `... server`, `... db`, `... reset`.
+Pick **2** first to get demo data (it asks for the language of the demo records, `ru` or `en`), then **1**. The commands also work without the menu: `stayhub_package\stayhub_launcher.bat seed en`, `... server`, `... db`, `... reset`.
 
 ## Manual start (any OS)
 
@@ -67,7 +68,7 @@ python -m venv venv
 #   Windows cmd.exe:     venv\Scripts\activate.bat
 #   Linux/macOS:         source venv/bin/activate
 pip install -r requirements.txt
-python seed_data.py                  # demo data (optional)
+python seed_data.py --lang en        # demo data in English (optional; --lang ru for Russian, the default)
 python -m uvicorn app.main:app --reload
 ```
 
@@ -83,7 +84,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests run against a temporary database: every page and main API endpoint, booking rules (overlaps, turnover window, availability), regressions for fixed bugs, and seeding an empty database. CI runs them on Ubuntu and Windows with Python 3.12 and the newest Python.
+The tests run against a temporary database: every page and main API endpoint, booking rules (overlaps, turnover window, availability), regressions for fixed bugs, seeding an empty database, and translations: every page renders in both languages, both dictionaries have the same keys, every key used in code exists, templates contain no hard-coded text, and the language switch works. CI runs them on Ubuntu and Windows with Python 3.12 and the newest Python.
 
 ## Architecture
 
@@ -94,6 +95,7 @@ routes/        HTTP layer: HTML pages and /<entity>/api JSON endpoints
       -> models/         ORM tables
 schemas/       Pydantic models for API input and output
 templates/     Jinja2 + Bootstrap pages
+locales/       en/ru dictionaries (JSON) for every page and message
 ```
 
 Booking rules in short:
@@ -127,7 +129,7 @@ This is a demo project, not a production system:
 - payment accounting is simplified: confirming a booking marks its pending payments as completed, and editing the services of a booking does not adjust payments;
 - room status is recalculated on booking changes, not on a daily schedule;
 - no database migrations (tables are created on start); SQLite only;
-- the interface and most messages are in Russian.
+- the language of the demo records is chosen when they are loaded; the API docs (Swagger) are not translated: endpoint and field descriptions are in Russian.
 
 ## Project structure
 

@@ -1,0 +1,19 @@
+{
+  "room_types.to_rooms": "К списку номеров",
+  "room_types.add": "Добавить тип",
+  "room_types.code": "Код",
+  "room_types.default_capacity": "Рекомендуемая вместимость",
+  "room_types.default_price": "Базовая цена",
+  "room_types.confirm_delete": "Удалить тип {name}?",
+  "room_types.empty": "Типы номеров не созданы.",
+  "room_types.add_new": "Добавьте новый тип",
+  "room_types.title_edit": "Редактирование типа №{id}",
+  "room_types.title_new": "Новый тип номера",
+  "room_types.to_list": "К списку типов",
+  "room_types.code_placeholder": "Например: DELUXE",
+  "room_types.code_help": "Используется как уникальный идентификатор, автоматически приводится к верхнему регистру и не изменяется после создания.",
+  "room_types.capacity_placeholder": "Например: 2",
+  "room_types.default_price_usd": "Базовая цена (USD)",
+  "room_types.price_placeholder": "Например: 120",
+  "room_types.description_placeholder": "Ключевые особенности и преимущества"
+}

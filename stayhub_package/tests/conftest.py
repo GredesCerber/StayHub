@@ -11,8 +11,13 @@ os.environ["STAYHUB_DB_URL"] = f"sqlite:///{(_TMP_DIR / 'test.db').as_posix()}"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app import i18n  # noqa: E402
 from app.main import app  # noqa: E402
 from seed_data import seed_database  # noqa: E402
+
+
+# В тестах отсутствующий ключ перевода - ошибка, а не ключ на странице.
+i18n.STRICT = True
 
 
 @pytest.fixture(scope="session")

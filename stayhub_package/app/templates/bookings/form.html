@@ -1,13 +1,13 @@
 {% extends "base/layout.html" %}
 
-{% block title %}{{ 'Редактирование брони' if booking else 'Новая бронь' }} - StayHub{% endblock %}
+{% block title %}{{ t('bookings.form_title_edit') if booking else t('bookings.form_title_new') }} - StayHub{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card">
             <div class="card-header">
-                <h4><i class="bi bi-calendar-check"></i> {{ 'Редактирование брони' if booking else 'Создание брони' }}</h4>
+                <h4><i class="bi bi-calendar-check"></i> {{ t('bookings.form_title_edit') if booking else t('bookings.form_heading_new') }}</h4>
             </div>
             <div class="card-body">
                 {% if error %}
@@ -18,9 +18,9 @@
                 
                 <form method="POST" action="{{ '/bookings/' ~ booking.id ~ '/edit' if booking else '/bookings/new' }}">
                     <div class="mb-3">
-                        <label for="guest_id" class="form-label">Гость *</label>
+                        <label for="guest_id" class="form-label">{{ t('bookings.guest') }} *</label>
                         <select class="form-select" id="guest_id" name="guest_id" required>
-                            <option value="">Выберите гостя</option>
+                            <option value="">{{ t('bookings.choose_guest') }}</option>
                             {% for guest in guests %}
                             <option value="{{ guest.id }}" {{ 'selected' if booking and booking.guest_id == guest.id }}>
                                 {{ guest.first_name }} {{ guest.last_name }} ({{ guest.email }})
@@ -30,12 +30,12 @@
                     </div>
                     
                     <div class="mb-3">
-                        <label for="room_id" class="form-label">Номер *</label>
+                        <label for="room_id" class="form-label">{{ t('bookings.room') }} *</label>
                         <select class="form-select" id="room_id" name="room_id" required>
-                            <option value="">Выберите номер</option>
+                            <option value="">{{ t('bookings.choose_room') }}</option>
                             {% for room in rooms %}
                             <option value="{{ room.id }}" {{ 'selected' if booking and booking.room_id == room.id }}>
-                                Номер {{ room.room_number }} - {{ room.room_type }} (${{ "%.2f"|format(room.price_per_night) }}/ночь)
+                                {{ t('bookings.room_option', number=room.room_number, type=room.room_type, price=room.price_per_night|fmt_money) }}
                             </option>
                             {% endfor %}
                         </select>
@@ -43,36 +43,36 @@
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label for="check_in_date" class="form-label">Дата заезда *</label>
+                            <label for="check_in_date" class="form-label">{{ t('bookings.check_in_date') }} *</label>
                             <input type="date" class="form-control" id="check_in_date" name="check_in_date" 
                                 value="{{ (booking.check_in_date if booking else default_check_in)|default('') }}" min="{{ min_check_in|default('') }}" required>
-                            <div class="form-text">Дата не может быть раньше сегодняшнего дня.</div>
+                            <div class="form-text">{{ t('bookings.check_in_hint') }}</div>
                         </div>
                         
                         <div class="col-md-6 mb-3">
-                            <label for="check_out_date" class="form-label">Дата выезда *</label>
+                            <label for="check_out_date" class="form-label">{{ t('bookings.check_out_date') }} *</label>
                             <input type="date" class="form-control" id="check_out_date" name="check_out_date" 
                                 value="{{ (booking.check_out_date if booking else default_check_out)|default('') }}" min="{{ min_check_out|default('') }}" required>
-                            <div class="form-text">Выезд должен быть минимум на сутки позже заезда.</div>
+                            <div class="form-text">{{ t('bookings.check_out_hint') }}</div>
                         </div>
                     </div>
                     
                     <div class="mb-3">
-                        <label for="status" class="form-label">Статус *</label>
+                        <label for="status" class="form-label">{{ t('common.status') }} *</label>
                         <select class="form-select" id="status" name="status" required>
-                            <option value="pending" {{ 'selected' if booking and booking.status == 'pending' }}>Ожидает</option>
-                            <option value="confirmed" {{ 'selected' if booking and booking.status == 'confirmed' }}>Подтверждено</option>
-                            <option value="cancelled" {{ 'selected' if booking and booking.status == 'cancelled' }}>Отменено</option>
-                            <option value="completed" {{ 'selected' if booking and booking.status == 'completed' }}>Завершено</option>
+                            <option value="pending" {{ 'selected' if booking and booking.status == 'pending' }}>{{ t('status.booking.pending') }}</option>
+                            <option value="confirmed" {{ 'selected' if booking and booking.status == 'confirmed' }}>{{ t('status.booking.confirmed') }}</option>
+                            <option value="cancelled" {{ 'selected' if booking and booking.status == 'cancelled' }}>{{ t('status.booking.cancelled') }}</option>
+                            <option value="completed" {{ 'selected' if booking and booking.status == 'completed' }}>{{ t('status.booking.completed') }}</option>
                         </select>
                     </div>
                     
                     <div class="d-flex justify-content-between">
                         <a href="/bookings" class="btn btn-secondary">
-                            <i class="bi bi-arrow-left"></i> Отмена
+                            <i class="bi bi-arrow-left"></i> {{ t('common.cancel') }}
                         </a>
                         <button type="submit" class="btn btn-info text-white">
-                            <i class="bi bi-check-circle"></i> {{ 'Обновить' if booking else 'Создать' }} бронь
+                            <i class="bi bi-check-circle"></i> {{ t('bookings.update_btn') if booking else t('bookings.create_btn') }}
                         </button>
                     </div>
                 </form>
@@ -115,7 +115,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         if (checkOutInput.value && checkInInput.value && checkOutInput.value <= checkInInput.value) {
-            checkOutInput.setCustomValidity('Дата выезда должна быть позже даты заезда.');
+            checkOutInput.setCustomValidity({{ t('bookings.check_out_after_check_in')|tojson }});
         } else {
             checkOutInput.setCustomValidity('');
         }

@@ -15,6 +15,7 @@ if /I "%~1"=="db" (
     goto end
 )
 if /I "%~1"=="seed" (
+    set "SEED_LANG=%~2"
     call :seed_db
     goto end
 )
@@ -45,7 +46,7 @@ if "%CHOICE%"=="1" (
     goto menu
 )
 if "%CHOICE%"=="2" (
-    call :seed_db
+    call :menu_seed
     goto menu
 )
 if "%CHOICE%"=="3" (
@@ -83,11 +84,19 @@ echo Сервер запущен в отдельном окне. Закрыть 
 pause
 exit /b 0
 
+:menu_seed
+rem Пункт 2 меню: спросить язык демо-записей и заполнить базу
+set "SEED_LANG="
+set /p "SEED_LANG=Язык демо-данных / demo data language [ru/en] (Enter = ru): "
+call :seed_db
+exit /b 0
+
 :seed_db
 call :ensure_env
 if errorlevel 1 exit /b 1
-echo Заполнение базы демонстрационными данными...
-"%PYTHON_CMD%" seed_data.py
+if /I "%SEED_LANG%"=="en" (set "SEED_LANG=en") else (set "SEED_LANG=ru")
+echo Заполнение базы демонстрационными данными (%SEED_LANG%)...
+"%PYTHON_CMD%" seed_data.py --lang %SEED_LANG%
 if errorlevel 1 (
     echo Произошла ошибка при заполнении базы.
 ) else (

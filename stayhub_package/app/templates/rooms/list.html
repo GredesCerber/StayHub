@@ -1,13 +1,13 @@
 {% extends "base/layout.html" %}
 
-{% block title %}Номера - StayHub{% endblock %}
+{% block title %}{{ t('nav.rooms') }} - StayHub{% endblock %}
 
 {% set all_room_types = room_types if room_types is defined else [] %}
 {% set filter_value = filter_room_type if filter_room_type else '' %}
 {% set ns = namespace(filter_present=False) %}
 {% if filter_value %}
-    {% for t in all_room_types %}
-        {% if t.name|lower == filter_value|lower %}
+    {% for rt in all_room_types %}
+        {% if rt.name|lower == filter_value|lower %}
             {% set ns.filter_present = True %}
         {% endif %}
     {% endfor %}
@@ -15,13 +15,13 @@
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h2 class="mb-0"><i class="bi bi-door-open"></i> Номера</h2>
+    <h2 class="mb-0"><i class="bi bi-door-open"></i> {{ t('nav.rooms') }}</h2>
     <div class="d-flex gap-2">
         <a href="/room-types" class="btn btn-outline-secondary">
-            <i class="bi bi-tags"></i> Управление типами номеров
+            <i class="bi bi-tags"></i> {{ t('rooms.manage_types') }}
         </a>
         <a href="/rooms/new" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Добавить номер
+            <i class="bi bi-plus-circle"></i> {{ t('rooms.add') }}
         </a>
     </div>
 </div>
@@ -30,19 +30,19 @@
 <div class="alert alert-warning" role="alert">{{ error }}</div>
 {% endif %}
 
-<!-- Фильтры -->
+{# Фильтры #}
 <div class="card mb-4">
     <div class="card-header">
-        <i class="bi bi-funnel"></i> Фильтры
+        <i class="bi bi-funnel"></i> {{ t('rooms.filters') }}
     </div>
     <div class="card-body">
         <form method="get" action="/rooms" class="row g-3">
             <div class="col-md-4">
-                <label for="room_type" class="form-label">Тип номера</label>
+                <label for="room_type" class="form-label">{{ t('rooms.room_type') }}</label>
                 <select name="room_type" id="room_type" class="form-select">
-                    <option value="">Все типы</option>
-                    {% for t in all_room_types %}
-                    <option value="{{ t.name }}" {% if filter_value and t.name|lower == filter_value|lower %}selected{% endif %}>{{ t.name }}</option>
+                    <option value="">{{ t('rooms.all_types') }}</option>
+                    {% for rt in all_room_types %}
+                    <option value="{{ rt.name }}" {% if filter_value and rt.name|lower == filter_value|lower %}selected{% endif %}>{{ rt.name }}</option>
                     {% endfor %}
                     {% if filter_value and not ns.filter_present %}
                     <option value="{{ filter_value }}" selected>{{ filter_value }}</option>
@@ -50,19 +50,19 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label for="is_available" class="form-label">Доступность</label>
+                <label for="is_available" class="form-label">{{ t('rooms.availability') }}</label>
                 <select name="is_available" id="is_available" class="form-select">
-                    <option value="">Все</option>
-                    <option value="true" {{ 'selected' if filter_is_available == 'true' else '' }}>Свободен</option>
-                    <option value="false" {{ 'selected' if filter_is_available == 'false' else '' }}>Занят</option>
+                    <option value="">{{ t('common.all') }}</option>
+                    <option value="true" {{ 'selected' if filter_is_available == 'true' else '' }}>{{ t('status.room.available') }}</option>
+                    <option value="false" {{ 'selected' if filter_is_available == 'false' else '' }}>{{ t('status.room.occupied') }}</option>
                 </select>
             </div>
             <div class="col-md-4 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary me-2">
-                    <i class="bi bi-search"></i> Применить
+                    <i class="bi bi-search"></i> {{ t('rooms.apply') }}
                 </button>
                 <a href="/rooms" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle"></i> Сбросить
+                    <i class="bi bi-x-circle"></i> {{ t('common.reset') }}
                 </a>
             </div>
         </form>
@@ -71,21 +71,21 @@
 
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list"></i> Список номеров</span>
-        <span class="badge bg-info">{{ rooms|length }} номеров</span>
+        <span><i class="bi bi-list"></i> {{ t('rooms.list') }}</span>
+        <span class="badge bg-info">{{ tn('rooms.count', rooms|length) }}</span>
     </div>
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-striped table-hover">
                 <thead>
                     <tr>
-                        <th>Номер комнаты</th>
-                        <th>Тип</th>
-                        <th>Вместимость</th>
-                        <th>Цена/ночь</th>
-                        <th>Статус</th>
-                        <th>Описание</th>
-                        <th>Действия</th>
+                        <th>{{ t('rooms.room_number') }}</th>
+                        <th>{{ t('rooms.type') }}</th>
+                        <th>{{ t('rooms.capacity') }}</th>
+                        <th>{{ t('rooms.price_per_night') }}</th>
+                        <th>{{ t('common.status') }}</th>
+                        <th>{{ t('common.description') }}</th>
+                        <th>{{ t('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -104,39 +104,39 @@
                             </span>
                         </td>
                         <td><i class="bi bi-people"></i> {{ room.capacity }}</td>
-                        <td class="text-success fw-bold">${{ "%.2f"|format(room.price_per_night) }}</td>
+                        <td class="text-success fw-bold">{{ room.price_per_night|fmt_money }}</td>
                         <td>
                             {% set status = room.status or ('available' if room.is_available else 'occupied') %}
                             {% set upcoming = (upcoming_map[room.id] if upcoming_map is defined and room.id in upcoming_map else None) %}
                             {% if status == 'occupied' %}
-                            <span class="badge bg-danger"><i class="bi bi-door-closed"></i> Занят</span>
+                            <span class="badge bg-danger"><i class="bi bi-door-closed"></i> {{ t('status.room.occupied') }}</span>
                             {% elif status == 'turnover' %}
-                            <span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat"></i> Подготовка</span>
-                            <div class="small text-muted">Пауза 2 суток между заездами</div>
+                            <span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat"></i> {{ t('status.room.turnover') }}</span>
+                            <div class="small text-muted">{{ t('rooms.turnover_note') }}</div>
                             {% elif status == 'reserved' %}
-                            <span class="badge bg-info text-dark"><i class="bi bi-calendar-event"></i> Зарезервирован</span>
+                            <span class="badge bg-info text-dark"><i class="bi bi-calendar-event"></i> {{ t('status.room.reserved') }}</span>
                             {% if upcoming %}
                             <div class="small text-muted">
-                                Ближайшая бронь:
-                                {{ upcoming.check_in_date.strftime('%d.%m.%Y') }}–{{ upcoming.check_out_date.strftime('%d.%m.%Y') }}
+                                {{ t('rooms.next_booking') }}
+                                {{ upcoming.check_in_date|fmt_date }} – {{ upcoming.check_out_date|fmt_date }}
                                 {% if upcoming.guest %}
-                                    для {{ (upcoming.guest.first_name ~ ' ' ~ upcoming.guest.last_name)|trim }}
+                                    {{ t('rooms.for_guest', guest=(upcoming.guest.first_name ~ ' ' ~ upcoming.guest.last_name)|trim) }}
                                 {% endif %}
                             </div>
                             {% else %}
-                            <div class="small text-muted">Свободен для других дат</div>
+                            <div class="small text-muted">{{ t('rooms.free_other_dates') }}</div>
                             {% endif %}
                             {% else %}
-                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> Свободен</span>
+                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> {{ t('status.room.available') }}</span>
                             {% endif %}
                         </td>
                         <td>{{ room.description or '-' }}</td>
                         <td>
                             <div class="btn-group" role="group">
-                                <a href="/rooms/{{ room.id }}/edit" class="btn btn-sm btn-outline-primary" title="Редактировать">
+                                <a href="/rooms/{{ room.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form method="post" action="/rooms/{{ room.id }}/delete" class="d-inline" onsubmit="return confirm({{ ('Удалить номер ' ~ room.room_number ~ '?')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">
+                                <form method="post" action="/rooms/{{ room.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('rooms.confirm_delete', number=room.room_number)|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}">
                                     <i class="bi bi-trash"></i>
                                 </button></form>
                             </div>
@@ -146,7 +146,7 @@
                     <tr>
                         <td colspan="7" class="text-center text-muted py-4">
                             <i class="bi bi-inbox display-6 d-block mb-2"></i>
-                            Номера не найдены. <a href="/rooms/new">Добавить номер</a>
+                            {{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a>
                         </td>
                     </tr>
                     {% endfor %}

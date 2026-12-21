@@ -1,3 +1,4 @@
+from app.i18n import t
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -85,7 +86,7 @@ def update_payment(
 def delete_payment(payment_id: int, service: PaymentService = Depends(get_payment_service)):
     """Удалить платёж."""
     service.delete_payment(payment_id)
-    return {"message": "Платёж успешно удалён"}
+    return {"message": t("messages.payment_deleted")}
 
 
 @router.post("/api/{payment_id}/status")
