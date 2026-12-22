@@ -233,6 +233,7 @@ def create_booking_form(
         })
         return RedirectResponse(url="/bookings", status_code=303)
     except Exception as e:
+        booking_service.db.rollback()  # иначе после сбоя запроса сессия непригодна
         rooms = room_service.get_all_rooms()
         guests = guest_service.get_all_guests()
         today_value = date.today()
@@ -319,6 +320,7 @@ def update_booking_form(
         })
         return RedirectResponse(url="/bookings", status_code=303)
     except Exception as e:
+        booking_service.db.rollback()
         booking = booking_service.get_booking(booking_id)
         rooms = room_service.get_all_rooms()
         guests = guest_service.get_all_guests()
