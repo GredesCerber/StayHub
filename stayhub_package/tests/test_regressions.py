@@ -370,3 +370,41 @@ def test_rejected_form_with_latest_date_does_not_500(client, editing):
 
     assert page.status_code == 200
     assert _input_value(page.text, "check_in_date") == "9999-12-31"
+
+
+def test_edit_form_with_huge_guest_id_does_not_500(client):
+    booking, start = _own_booking(client)
+
+    page = client.post(f"/bookings/{booking['id']}/edit",
+                       data=_form(10**30, booking["room_id"], start))
+
+    assert page.status_code == 200
+    assert client.get(f"/bookings/api/{booking['id']}").json()["guest_id"] == booking["guest_id"]
+
+
+def test_update_with_unknown_guest_is_rejected(client):
+    booking, start = _own_booking(client)
+
+    page = client.post(f"/bookings/{booking['id']}/edit",
+                       data=_form(999999, booking["room_id"], start), follow_redirects=False)
+    assert page.status_code == 200
+    assert "999999 was not found" in page.text
+    api = client.put(f"/bookings/api/{booking['id']}", json={"guest_id": 999999})
+    assert api.status_code == 404, api.text
+    assert client.get(f"/bookings/api/{booking['id']}").json()["guest_id"] == booking["guest_id"]
+
+
+@pytest.mark.parametrize("lang, expected", [("en", "Invalid status"), ("ru", "Недопустимый статус")])
+@pytest.mark.parametrize("editing", [False, True])
+def test_form_rejects_unknown_status(client, editing, lang, expected):
+    booking, start = _own_booking(client)
+    guest = _guest(client)
+    url = f"/bookings/{booking['id']}/edit" if editing else "/bookings/new"
+    data = _form(guest, _numbered_room(client)[0], start, status="bogus")
+
+    page = client.post(url, data=data, headers={"Accept-Language": lang}, follow_redirects=False)
+
+    assert page.status_code == 200
+    assert expected in page.text
+    assert client.get("/bookings/api", params={"guest_id": guest}).json() == []
+    assert client.get(f"/bookings/api/{booking['id']}").json()["status"] == "pending"
