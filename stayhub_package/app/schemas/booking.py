@@ -1,7 +1,10 @@
 from app.i18n import t
 from pydantic import BaseModel, Field, model_validator, ConfigDict
-from typing import Optional, Literal, List, Dict, Any
+from typing import Optional, Literal, List, Dict, Any, get_args
 from datetime import date
+
+BookingStatus = Literal["pending", "confirmed", "cancelled", "completed"]
+BOOKING_STATUSES = get_args(BookingStatus)
 
 
 class BookingBase(BaseModel):
@@ -9,7 +12,7 @@ class BookingBase(BaseModel):
     room_id: int = Field(..., gt=0, description="ID номера")
     check_in_date: date = Field(..., description="Дата заезда")
     check_out_date: date = Field(..., description="Дата выезда")
-    status: Literal["pending", "confirmed", "cancelled", "completed"] = Field(
+    status: BookingStatus = Field(
         default="pending", description="Статус бронирования"
     )
     
@@ -32,14 +35,14 @@ class BookingUpdate(BaseModel):
     check_in_date: Optional[date] = None
     check_out_date: Optional[date] = None
     total_cost: Optional[float] = Field(default=None, ge=0)
-    status: Optional[Literal["pending", "confirmed", "cancelled", "completed"]] = None
+    status: Optional[BookingStatus] = None
 
 
 class BookingFilter(BaseModel):
     """Схема фильтрации бронирований."""
     guest_id: Optional[int] = None
     room_id: Optional[int] = None
-    status: Optional[Literal["pending", "confirmed", "cancelled", "completed"]] = None
+    status: Optional[BookingStatus] = None
     start_date: Optional[date] = None
     end_date: Optional[date] = None
 

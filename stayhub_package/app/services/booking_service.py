@@ -12,6 +12,7 @@ from app.repositories.payment_repository import PaymentRepository
 from app.services.payment_service import PaymentService
 from app.core.validators import PAYMENT_METHODS
 from app.models.booking import Booking
+from app.schemas.booking import BOOKING_STATUSES
 from app.i18n import format_date, t
 from app.core.exceptions import (
     NotFoundException, 
@@ -89,6 +90,10 @@ class BookingService:
             conflict_chunks.append(t("errors.conflict_more", count=remaining))
 
         return "; ".join(conflict_chunks)
+
+    def _room_number(self, room_id: int) -> str:
+        """Номер комнаты для сообщений: пользователь не знает id записи."""
+        return self.room_repository.get_by_id(room_id).room_number
 
     def _refresh_room_state(self, room_id: Optional[int]) -> None:
         """Пересчитать статус номера и доступность с учётом буфера."""
@@ -343,6 +348,15 @@ class BookingService:
         self.recalculate_cost(booking_id)
         self._create_pending_payment(booking_id, amount)
 
+    def _ensure_valid_status(self, status: str) -> None:
+        """HTML-формы не проходят через схему, поэтому статус проверяется здесь."""
+        if status not in BOOKING_STATUSES:
+            raise ValidationException(t("errors.invalid_status", allowed=", ".join(BOOKING_STATUSES)))
+
+    def _ensure_guest_exists(self, guest_id: int) -> None:
+        if not self.guest_repository.get_by_id(guest_id):
+            raise NotFoundException("guest", guest_id)
+
     def create_booking(self, booking_data: dict) -> Booking:
         """Создать бронь с проверкой доступности и расчётом стоимости."""
         room_id = booking_data.get("room_id")
@@ -350,15 +364,14 @@ class BookingService:
         check_in = booking_data.get("check_in_date")
         check_out = booking_data.get("check_out_date")
         
-        # Проверяем, что гость существует
-        guest = self.guest_repository.get_by_id(guest_id)
-        if not guest:
-            raise NotFoundException("guest", guest_id)
+        if "status" in booking_data:
+            self._ensure_valid_status(booking_data["status"])
+        self._ensure_guest_exists(guest_id)
         
         # Проверяем доступность номера
         if not self.check_room_availability(room_id, check_in, check_out):
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out)
-            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+            raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
         # Создаём бронь
         booking = self.repository.create(booking_data)
@@ -378,6 +391,12 @@ class BookingService:
         """Обновить бронь с проверкой доступности."""
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
+
+        # None значит "не менять" (см. BaseRepository.update)
+        if booking_data.get("status") is not None:
+            self._ensure_valid_status(booking_data["status"])
+        if booking_data.get("guest_id") is not None:
+            self._ensure_guest_exists(booking_data["guest_id"])
         
         # Берём новые значения или оставляем текущие
         room_id = booking_data.get("room_id", booking.room_id)
@@ -387,7 +406,7 @@ class BookingService:
         # Проверяем доступность для новых дат/номера
         if not self.check_room_availability(room_id, check_in, check_out, booking_id):
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
-            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+            raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
         # Обновляем бронь
         booking = self.repository.update(booking, booking_data)
@@ -426,13 +445,11 @@ class BookingService:
         check_out = booking.check_out_date
         conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking.id)
         if conflicts:
-            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+            raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
 
     def update_status(self, booking_id: int, status: str) -> Booking:
         """Сменить статус бронирования."""
-        valid_statuses = ["pending", "confirmed", "cancelled", "completed"]
-        if status not in valid_statuses:
-            raise ValidationException(t("errors.invalid_status", allowed=", ".join(valid_statuses)))
+        self._ensure_valid_status(status)
         
         booking = self.get_booking(booking_id)
         self._ensure_can_activate(booking, status)

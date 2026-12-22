@@ -4,6 +4,8 @@ import itertools
 import re
 from datetime import date, timedelta
 
+import pytest
+
 # Далёкие даты, чтобы не пересекаться с демо-данными и другими тестами.
 BASE = date.today() + timedelta(days=900)
 _counter = itertools.count(1)
@@ -261,3 +263,148 @@ def test_delete_confirm_escapes_names_in_javascript(client):
     # Браузер раскодирует HTML-сущности атрибута до запуска JS: кавычка из имени
     # не должна оказаться там как настоящая одинарная кавычка.
     assert "&#39;" not in handler and "'" not in html.unescape(handler).split("(", 1)[1]
+
+
+# Сообщение о занятом номере называет номер комнаты, а не id записи
+
+def _numbered_room(client):
+    """Комната, у которой номер заведомо не совпадает с id."""
+    number = f"N-{_uid()}"
+    r = client.post("/rooms/api", json={
+        "room_number": number, "room_type": "Стандарт", "capacity": 2, "price_per_night": 50})
+    assert r.status_code == 201, r.text
+    return r.json()["id"], number
+
+
+def _form(guest_id, room_id, start, nights=2, status="pending"):
+    return {
+        "guest_id": guest_id,
+        "room_id": room_id,
+        "check_in_date": start.isoformat(),
+        "check_out_date": (start + timedelta(days=nights)).isoformat(),
+        "status": status,
+    }
+
+
+def _selected(page_text, select_id):
+    block = re.search(rf'<select[^>]*id="{select_id}".*?</select>', page_text, re.S).group(0)
+    return re.findall(r'<option value="([^"]*)"\s+selected', block)
+
+
+def _input_value(page_text, input_id):
+    return re.search(rf'id="{input_id}"[^>]*?value="([^"]*)"', page_text, re.S).group(1)
+
+
+@pytest.mark.parametrize("lang, expected", [("en", "Room {} is not available"), ("ru", "Номер {} недоступен")])
+def test_conflict_message_names_room_number(client, lang, expected):
+    headers = {"Accept-Language": lang}
+    room, number = _numbered_room(client)
+    start = BASE + timedelta(days=100 + 20 * _uid())
+    cancelled = _booking(client, room, start, status="cancelled").json()
+    assert _booking(client, room, start).status_code == 201
+    other = _booking(client, room, start + timedelta(days=10)).json()
+    guest = _guest(client)
+    payload = _form(guest, room, start)
+
+    created = client.post("/bookings/api", json=payload, headers=headers)
+    updated = client.put(f"/bookings/api/{other['id']}", headers=headers, json={
+        "check_in_date": payload["check_in_date"], "check_out_date": payload["check_out_date"]})
+    reactivated = client.post(f"/bookings/api/{cancelled['id']}/status",
+                              params={"status": "confirmed"}, headers=headers)
+    for response in (created, updated, reactivated):
+        assert response.status_code == 409, response.text
+        assert expected.format(number) in response.json()["detail"]
+
+    for url in ("/bookings/new", f"/bookings/{other['id']}/edit"):
+        page = client.post(url, data=payload, headers=headers)
+        assert expected.format(number) in html.unescape(page.text)
+
+
+# Отклонённая форма брони сохраняет всё введённое
+
+@pytest.mark.parametrize("editing", [False, True])
+def test_rejected_booking_form_keeps_entered_values(client, editing):
+    busy_room, _ = _numbered_room(client)
+    start = BASE + timedelta(days=300 + 20 * _uid())
+    assert _booking(client, busy_room, start).status_code == 201
+    url = "/bookings/new"
+    if editing:
+        own = _booking(client, _numbered_room(client)[0], start + timedelta(days=10)).json()
+        url = f"/bookings/{own['id']}/edit"
+    guest = _guest(client)
+    data = _form(guest, busy_room, start + timedelta(days=1), nights=3, status="confirmed")
+
+    page = client.post(url, data=data)
+
+    assert page.status_code == 200
+    assert "is not available" in page.text
+    assert _selected(page.text, "guest_id") == [str(guest)]
+    assert _selected(page.text, "room_id") == [str(busy_room)]
+    assert _selected(page.text, "status") == ["confirmed"]
+    assert _input_value(page.text, "check_in_date") == data["check_in_date"]
+    assert _input_value(page.text, "check_out_date") == data["check_out_date"]
+
+
+@pytest.mark.parametrize("lang", ["en", "ru"])
+def test_footer_shows_current_year(client, lang):
+    page = client.get("/", headers={"Accept-Language": lang})
+    assert f"© {date.today().year} StayHub" in html.unescape(page.text)
+
+
+# Отклонённые данные формы брони не должны ронять сервер или сохраняться
+
+def _own_booking(client):
+    start = BASE + timedelta(days=600 + 20 * _uid())
+    response = _booking(client, _numbered_room(client)[0], start)
+    assert response.status_code == 201, response.text
+    return response.json(), start
+
+
+@pytest.mark.parametrize("editing", [False, True])
+def test_rejected_form_with_latest_date_does_not_500(client, editing):
+    booking, _ = _own_booking(client)
+    url = f"/bookings/{booking['id']}/edit" if editing else "/bookings/new"
+    data = _form(booking["guest_id"], booking["room_id"], date.max, nights=0)
+
+    page = client.post(url, data=data)
+
+    assert page.status_code == 200
+    assert _input_value(page.text, "check_in_date") == "9999-12-31"
+
+
+def test_edit_form_with_huge_guest_id_does_not_500(client):
+    booking, start = _own_booking(client)
+
+    page = client.post(f"/bookings/{booking['id']}/edit",
+                       data=_form(10**30, booking["room_id"], start))
+
+    assert page.status_code == 200
+    assert client.get(f"/bookings/api/{booking['id']}").json()["guest_id"] == booking["guest_id"]
+
+
+def test_update_with_unknown_guest_is_rejected(client):
+    booking, start = _own_booking(client)
+
+    page = client.post(f"/bookings/{booking['id']}/edit",
+                       data=_form(999999, booking["room_id"], start), follow_redirects=False)
+    assert page.status_code == 200
+    assert "999999 was not found" in page.text
+    api = client.put(f"/bookings/api/{booking['id']}", json={"guest_id": 999999})
+    assert api.status_code == 404, api.text
+    assert client.get(f"/bookings/api/{booking['id']}").json()["guest_id"] == booking["guest_id"]
+
+
+@pytest.mark.parametrize("lang, expected", [("en", "Invalid status"), ("ru", "Недопустимый статус")])
+@pytest.mark.parametrize("editing", [False, True])
+def test_form_rejects_unknown_status(client, editing, lang, expected):
+    booking, start = _own_booking(client)
+    guest = _guest(client)
+    url = f"/bookings/{booking['id']}/edit" if editing else "/bookings/new"
+    data = _form(guest, _numbered_room(client)[0], start, status="bogus")
+
+    page = client.post(url, data=data, headers={"Accept-Language": lang}, follow_redirects=False)
+
+    assert page.status_code == 200
+    assert expected in page.text
+    assert client.get("/bookings/api", params={"guest_id": guest}).json() == []
+    assert client.get(f"/bookings/api/{booking['id']}").json()["status"] == "pending"
