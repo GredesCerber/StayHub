@@ -51,9 +51,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- Branch `docs/readme-demo`: demo GIF in both READMEs (draft PR, merge needs the user's "да").
+- Branch `docs/readme-demo`: demo GIF in both READMEs and the booking form fixes found while recording it (draft PR #9, merge needs the user's "да").
 
 ## Done recently
+- 2026-12-22 Fixed with regression tests (156 tests): the conflict message named the room id instead of the room number; a rejected booking form (new and edit) lost the entered guest, room and status; the footer year was fixed at 2025 (branch `docs/readme-demo`, not merged yet).
 - 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (branch `docs/readme-demo`, not merged yet).
 - 2026-12-19 Step 1: handoff files (PR #2).
 - 2026-12-19 Step 2: testability refactor, pytest suite, CI on Ubuntu + Windows (PR #3).
@@ -72,7 +73,6 @@ Risks:
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
 
 ## Next steps
-- Two booking form bugs seen while recording (not fixed): the conflict message shows the room id instead of the room number ("Room 2" for room 102), and after a rejected booking the chosen guest and room are reset.
 1. Optional, only with the user's "да": a public demo deploy (no auth, so the demo DB should be reset on a schedule).
 2. Optional: polish the known limitations listed in the README (payment accounting, daily room status refresh).
 
