@@ -32,6 +32,11 @@ def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
     return GuestService(db)
 
 
+def _next_day(day: date) -> date:
+    """Следующий день; после date.max дат нет, поэтому остаётся date.max."""
+    return day + timedelta(days=1) if day < date.max else day
+
+
 # Маршруты API
 @router.get("/api", response_model=List[BookingSchema])
 def get_bookings(
@@ -192,7 +197,7 @@ def new_booking_form(
     guests = guest_service.get_all_guests()
     today_value = date.today()
     default_check_in = today_value.isoformat()
-    default_check_out = (today_value + timedelta(days=1)).isoformat()
+    default_check_out = _next_day(today_value).isoformat()
     return templates.TemplateResponse(request, "bookings/form.html", {
         "request": request, 
         "booking": None, 
@@ -232,10 +237,10 @@ def create_booking_form(
         guests = guest_service.get_all_guests()
         today_value = date.today()
         min_check_in = today_value.isoformat()
-        min_check_out = (today_value + timedelta(days=1)).isoformat()
+        min_check_out = _next_day(today_value).isoformat()
         if check_in_date:
             min_check_in = min(check_in_date, today_value).isoformat()
-            min_check_out = max(check_in_date + timedelta(days=1), today_value + timedelta(days=1)).isoformat()
+            min_check_out = max(_next_day(check_in_date), _next_day(today_value)).isoformat()
 
         # Показываем человеку понятное сообщение: detail для HTTPException, иначе str(e)
         error_message = getattr(e, "detail", None)
@@ -274,7 +279,7 @@ def edit_booking_form(
     min_check_in = today_value.isoformat()
     if booking.check_in_date and booking.check_in_date < today_value:
         min_check_in = booking.check_in_date.isoformat()
-    min_check_out_date = (booking.check_in_date or today_value) + timedelta(days=1)
+    min_check_out_date = _next_day(booking.check_in_date or today_value)
     min_check_out = min_check_out_date.isoformat()
     default_check_in = booking.check_in_date.isoformat() if booking.check_in_date else today_value.isoformat()
     default_check_out = booking.check_out_date.isoformat() if booking.check_out_date else min_check_out
@@ -321,7 +326,7 @@ def update_booking_form(
         min_check_in = today_value.isoformat()
         if booking.check_in_date and booking.check_in_date < today_value:
             min_check_in = booking.check_in_date.isoformat()
-        min_check_out = (check_in_date + timedelta(days=1)).isoformat()
+        min_check_out = _next_day(check_in_date).isoformat()
 
         error_message = getattr(e, "detail", None)
         if isinstance(error_message, dict):
