@@ -11,6 +11,10 @@ A management system for a small hotel or hostel: rooms and room types, guests, b
 
 It started as a university project on database automation and is kept as a portfolio piece: layered architecture, business rules enforced in one place, tests and CI.
 
+![Demo: the reports dashboard, the room list filtered by type, a new booking with its computed cost, an overlapping booking rejected with a conflict message, and the language switch](docs/demo/demo-en.gif)
+
+*25 seconds: filter rooms, book one, get an overlapping booking rejected, switch the language.*
+
 ![Reports dashboard](docs/screenshots/en/dashboard.jpeg)
 
 ## Features
@@ -29,6 +33,8 @@ It started as a university project on database automation and is kept as a portf
 | ![Bookings](docs/screenshots/en/bookings.jpeg) | ![Rooms](docs/screenshots/en/rooms.jpeg) |
 | **Revenue report** | **API docs (Swagger)** |
 | ![Revenue](docs/screenshots/en/revenue.jpeg) | ![API docs](docs/screenshots/en/api-docs.jpeg) |
+
+The demo GIF is re-recorded from seeded demo data with [`docs/demo/record_demo.py`](docs/demo/record_demo.py) (needs Playwright and ffmpeg).
 
 ## Tech stack
 
@@ -142,7 +148,7 @@ StayHub/
 │   ├── seed_data.py            # demo data
 │   ├── requirements.txt        # runtime dependencies
 │   └── requirements-dev.txt    # + test dependencies
-└── docs/                       # screenshots, project status
+└── docs/                       # demo GIFs, screenshots, project status
 ```
 
 ## License

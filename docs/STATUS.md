@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-21, Claude
+Updated: 2026-12-22, Claude
 
 ## Goal
 Bring StayHub (an old student pet project, last push December 2025) to portfolio level for hh.ru and freelance profiles.
@@ -51,9 +51,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- none
+- Branch `docs/readme-demo`: demo GIF in both READMEs (draft PR, merge needs the user's "да").
 
 ## Done recently
+- 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (branch `docs/readme-demo`, not merged yet).
 - 2026-12-19 Step 1: handoff files (PR #2).
 - 2026-12-19 Step 2: testability refactor, pytest suite, CI on Ubuntu + Windows (PR #3).
 - 2026-12-19 Step 3: dependencies updated to FastAPI 0.168 / Starlette 1.11 / SQLAlchemy 2.1 (PR #4).
@@ -71,6 +72,7 @@ Risks:
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
 
 ## Next steps
+- Two booking form bugs seen while recording (not fixed): the conflict message shows the room id instead of the room number ("Room 2" for room 102), and after a rejected booking the chosen guest and room are reset.
 1. Optional, only with the user's "да": a public demo deploy (no auth, so the demo DB should be reset on a schedule).
 2. Optional: polish the known limitations listed in the README (payment accounting, daily room status refresh).
 
@@ -78,6 +80,7 @@ Risks:
 - none
 
 ## Gotchas
+- Re-record the demo after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.64.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.
 - Run the app and tests from `stayhub_package/`.
 - Without `STAYHUB_DB_URL` the app and `seed_data.py` use `./stayhub.db` in the current directory.
 - Screenshots in `docs/screenshots/en/` (English UI, `--lang en` data) and `docs/screenshots/ru/` (Russian UI and data) are 1280x800 at 2x, JPEG; retake both sets if the UI changes.
