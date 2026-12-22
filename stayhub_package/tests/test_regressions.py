@@ -349,3 +349,24 @@ def test_rejected_booking_form_keeps_entered_values(client, editing):
 def test_footer_shows_current_year(client, lang):
     page = client.get("/", headers={"Accept-Language": lang})
     assert f"© {date.today().year} StayHub" in html.unescape(page.text)
+
+
+# Отклонённые данные формы брони не должны ронять сервер или сохраняться
+
+def _own_booking(client):
+    start = BASE + timedelta(days=600 + 20 * _uid())
+    response = _booking(client, _numbered_room(client)[0], start)
+    assert response.status_code == 201, response.text
+    return response.json(), start
+
+
+@pytest.mark.parametrize("editing", [False, True])
+def test_rejected_form_with_latest_date_does_not_500(client, editing):
+    booking, _ = _own_booking(client)
+    url = f"/bookings/{booking['id']}/edit" if editing else "/bookings/new"
+    data = _form(booking["guest_id"], booking["room_id"], date.max, nights=0)
+
+    page = client.post(url, data=data)
+
+    assert page.status_code == 200
+    assert _input_value(page.text, "check_in_date") == "9999-12-31"
