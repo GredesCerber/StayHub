@@ -3,6 +3,8 @@
 {% block title %}{{ t('bookings.form_title_edit') if booking else t('bookings.form_title_new') }} - StayHub{% endblock %}
 
 {% block content %}
+{# Отклонённая форма показывает введённое, а не сохранённое #}
+{% set values = form if form else booking %}
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card">
@@ -22,7 +24,7 @@
                         <select class="form-select" id="guest_id" name="guest_id" required>
                             <option value="">{{ t('bookings.choose_guest') }}</option>
                             {% for guest in guests %}
-                            <option value="{{ guest.id }}" {{ 'selected' if booking and booking.guest_id == guest.id }}>
+                            <option value="{{ guest.id }}" {{ 'selected' if values and values.guest_id == guest.id }}>
                                 {{ guest.first_name }} {{ guest.last_name }} ({{ guest.email }})
                             </option>
                             {% endfor %}
@@ -34,7 +36,7 @@
                         <select class="form-select" id="room_id" name="room_id" required>
                             <option value="">{{ t('bookings.choose_room') }}</option>
                             {% for room in rooms %}
-                            <option value="{{ room.id }}" {{ 'selected' if booking and booking.room_id == room.id }}>
+                            <option value="{{ room.id }}" {{ 'selected' if values and values.room_id == room.id }}>
                                 {{ t('bookings.room_option', number=room.room_number, type=room.room_type, price=room.price_per_night|fmt_money) }}
                             </option>
                             {% endfor %}
@@ -45,14 +47,14 @@
                         <div class="col-md-6 mb-3">
                             <label for="check_in_date" class="form-label">{{ t('bookings.check_in_date') }} *</label>
                             <input type="date" class="form-control" id="check_in_date" name="check_in_date" 
-                                value="{{ (booking.check_in_date if booking else default_check_in)|default('') }}" min="{{ min_check_in|default('') }}" required>
+                                value="{{ (booking.check_in_date if booking and not form else default_check_in)|default('') }}" min="{{ min_check_in|default('') }}" required>
                             <div class="form-text">{{ t('bookings.check_in_hint') }}</div>
                         </div>
                         
                         <div class="col-md-6 mb-3">
                             <label for="check_out_date" class="form-label">{{ t('bookings.check_out_date') }} *</label>
                             <input type="date" class="form-control" id="check_out_date" name="check_out_date" 
-                                value="{{ (booking.check_out_date if booking else default_check_out)|default('') }}" min="{{ min_check_out|default('') }}" required>
+                                value="{{ (booking.check_out_date if booking and not form else default_check_out)|default('') }}" min="{{ min_check_out|default('') }}" required>
                             <div class="form-text">{{ t('bookings.check_out_hint') }}</div>
                         </div>
                     </div>
@@ -60,10 +62,10 @@
                     <div class="mb-3">
                         <label for="status" class="form-label">{{ t('common.status') }} *</label>
                         <select class="form-select" id="status" name="status" required>
-                            <option value="pending" {{ 'selected' if booking and booking.status == 'pending' }}>{{ t('status.booking.pending') }}</option>
-                            <option value="confirmed" {{ 'selected' if booking and booking.status == 'confirmed' }}>{{ t('status.booking.confirmed') }}</option>
-                            <option value="cancelled" {{ 'selected' if booking and booking.status == 'cancelled' }}>{{ t('status.booking.cancelled') }}</option>
-                            <option value="completed" {{ 'selected' if booking and booking.status == 'completed' }}>{{ t('status.booking.completed') }}</option>
+                            <option value="pending" {{ 'selected' if values and values.status == 'pending' }}>{{ t('status.booking.pending') }}</option>
+                            <option value="confirmed" {{ 'selected' if values and values.status == 'confirmed' }}>{{ t('status.booking.confirmed') }}</option>
+                            <option value="cancelled" {{ 'selected' if values and values.status == 'cancelled' }}>{{ t('status.booking.cancelled') }}</option>
+                            <option value="completed" {{ 'selected' if values and values.status == 'completed' }}>{{ t('status.booking.completed') }}</option>
                         </select>
                     </div>
                     

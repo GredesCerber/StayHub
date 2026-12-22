@@ -13,7 +13,7 @@
   "nav.bookings_report": "Bookings",
   "nav.services_usage": "Service usage",
   "nav.language": "Language",
-  "footer.text": "© 2025 StayHub - hotel management system",
+  "footer.text": "© {year} StayHub - hotel management system",
   "common.edit": "Edit",
   "common.delete": "Delete",
   "common.save": "Save",

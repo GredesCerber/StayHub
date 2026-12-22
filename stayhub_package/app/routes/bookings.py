@@ -247,6 +247,7 @@ def create_booking_form(
         return templates.TemplateResponse(request, "bookings/form.html", {
             "request": request, 
             "booking": None, 
+            "form": {"guest_id": guest_id, "room_id": room_id, "status": status},
             "rooms": rooms, 
             "guests": guests,
             "error": error_message,
@@ -320,7 +321,7 @@ def update_booking_form(
         min_check_in = today_value.isoformat()
         if booking.check_in_date and booking.check_in_date < today_value:
             min_check_in = booking.check_in_date.isoformat()
-        min_check_out = ((booking.check_in_date or today_value) + timedelta(days=1)).isoformat()
+        min_check_out = (check_in_date + timedelta(days=1)).isoformat()
 
         error_message = getattr(e, "detail", None)
         if isinstance(error_message, dict):
@@ -331,13 +332,14 @@ def update_booking_form(
         return templates.TemplateResponse(request, "bookings/form.html", {
             "request": request, 
             "booking": booking, 
+            "form": {"guest_id": guest_id, "room_id": room_id, "status": status},
             "rooms": rooms, 
             "guests": guests,
             "error": error_message,
             "min_check_in": min_check_in,
             "min_check_out": min_check_out,
-            "default_check_in": booking.check_in_date.isoformat() if booking.check_in_date else min_check_in,
-            "default_check_out": booking.check_out_date.isoformat() if booking.check_out_date else min_check_out
+            "default_check_in": check_in_date.isoformat(),
+            "default_check_out": check_out_date.isoformat()
         })
 
 
