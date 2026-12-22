@@ -90,6 +90,10 @@ class BookingService:
 
         return "; ".join(conflict_chunks)
 
+    def _room_number(self, room_id: int) -> str:
+        """Номер комнаты для сообщений: пользователь не знает id записи."""
+        return self.room_repository.get_by_id(room_id).room_number
+
     def _refresh_room_state(self, room_id: Optional[int]) -> None:
         """Пересчитать статус номера и доступность с учётом буфера."""
         if not room_id:
@@ -358,7 +362,7 @@ class BookingService:
         # Проверяем доступность номера
         if not self.check_room_availability(room_id, check_in, check_out):
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out)
-            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+            raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
         # Создаём бронь
         booking = self.repository.create(booking_data)
@@ -387,7 +391,7 @@ class BookingService:
         # Проверяем доступность для новых дат/номера
         if not self.check_room_availability(room_id, check_in, check_out, booking_id):
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
-            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+            raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
         # Обновляем бронь
         booking = self.repository.update(booking, booking_data)
@@ -426,7 +430,7 @@ class BookingService:
         check_out = booking.check_out_date
         conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking.id)
         if conflicts:
-            raise RoomNotAvailableException(room_id, str(check_in), str(check_out), conflicts)
+            raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
 
     def update_status(self, booking_id: int, status: str) -> Booking:
         """Сменить статус бронирования."""

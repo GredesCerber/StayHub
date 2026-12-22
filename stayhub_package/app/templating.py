@@ -1,4 +1,5 @@
 """Общий объект шаблонов Jinja2 и пути к ресурсам приложения."""
+from datetime import date
 from pathlib import Path
 
 from urllib.parse import quote
@@ -14,6 +15,7 @@ STATIC_DIR = APP_DIR / "static"
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 install_jinja(templates.env)
+templates.env.globals["current_year"] = lambda: date.today().year
 
 
 def redirect_with_error(path: str, exc: Exception) -> RedirectResponse:

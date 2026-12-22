@@ -22,8 +22,8 @@ class NotFoundException(StayHubException):
 
 class RoomNotAvailableException(StayHubException):
     """Исключение недоступности номера для бронирования."""
-    def __init__(self, room_id: int, check_in: str, check_out: str, conflicts: Optional[str] = None):
-        message = t("errors.room_not_available", room=room_id,
+    def __init__(self, room_number: str, check_in: str, check_out: str, conflicts: Optional[str] = None):
+        message = t("errors.room_not_available", room=room_number,
                     check_in=format_date(check_in), check_out=format_date(check_out))
         if conflicts:
             message = t("errors.room_conflicts", message=message, conflicts=conflicts)

@@ -13,7 +13,7 @@
   "nav.bookings_report": "Бронирования",
   "nav.services_usage": "Использование услуг",
   "nav.language": "Язык",
-  "footer.text": "© 2025 StayHub - система управления отелем",
+  "footer.text": "© {year} StayHub - система управления отелем",
   "common.edit": "Редактировать",
   "common.delete": "Удалить",
   "common.save": "Сохранить",
