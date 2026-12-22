@@ -51,12 +51,12 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- Branch `docs/readme-demo`: demo GIF in both READMEs and the booking form fixes found while recording it (draft PR #9, merge needs the user's "да").
+- none
 
 ## Done recently
 - 2026-12-22 After an independent review of PR #9, fixed with regression tests (164 tests): a rejected booking form crashed on the date 9999-12-31 or a huge guest id; an unknown guest or status could be saved through the forms (and an unknown guest through `PUT`).
-- 2026-12-22 Fixed with regression tests (156 tests): the conflict message named the room id instead of the room number; a rejected booking form (new and edit) lost the entered guest, room and status; the footer year was fixed at 2025 (branch `docs/readme-demo`, not merged yet).
-- 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (branch `docs/readme-demo`, not merged yet).
+- 2026-12-22 Fixed with regression tests (156 tests): the conflict message named the room id instead of the room number; a rejected booking form (new and edit) lost the entered guest, room and status; the footer year was fixed at 2025 (PR #9).
+- 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (PR #9).
 - 2026-12-19 Step 1: handoff files (PR #2).
 - 2026-12-19 Step 2: testability refactor, pytest suite, CI on Ubuntu + Windows (PR #3).
 - 2026-12-19 Step 3: dependencies updated to FastAPI 0.168 / Starlette 1.11 / SQLAlchemy 2.1 (PR #4).
