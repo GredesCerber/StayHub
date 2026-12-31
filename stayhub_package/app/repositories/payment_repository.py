@@ -43,7 +43,7 @@ class PaymentRepository(BaseRepository[Payment]):
         result = self.db.query(func.sum(Payment.amount)).filter(
             Payment.status == status
         ).scalar()
-        return result or 0.0
+        return round(result or 0.0, 2)
     
     def get_revenue_by_method(self) -> dict:
         """Получить выручку в разрезе способов оплаты."""
@@ -54,7 +54,7 @@ class PaymentRepository(BaseRepository[Payment]):
             Payment.status == "completed"
         ).group_by(Payment.payment_method).all()
         
-        return {method: amount for method, amount in results}
+        return {method: round(amount, 2) for method, amount in results}
     
     def get_recent_payments(self, limit: int = 10) -> List[Payment]:
         """Получить последние платежи."""

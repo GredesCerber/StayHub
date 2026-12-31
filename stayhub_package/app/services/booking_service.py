@@ -2,6 +2,7 @@
 from typing import List, Optional, Dict, Any
 from datetime import date
 from dataclasses import dataclass
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from app.repositories.booking_repository import BookingRepository
 from app.repositories.room_repository import RoomRepository
@@ -53,6 +54,14 @@ class BookingService:
         self.service_repository = ServiceRepository(db)
         self.payment_repository = PaymentRepository(db)
         self.payment_service = PaymentService(db)
+
+    def _lock_for_write(self) -> None:
+        """Занять базу на запись до проверки дат.
+
+        Иначе два одновременных запроса оба видят свободный номер и оба создают бронь.
+        Блокировку снимает commit, rollback или закрытие сессии.
+        """
+        self.db.execute(text("BEGIN IMMEDIATE"))
 
     def _describe_booking_conflicts(
         self,
@@ -142,17 +151,20 @@ class BookingService:
                 else None
             )
 
-            if nearest_upcoming:
-                days_until = (nearest_upcoming.check_in_date - today).days
-                if days_until < self.ROOM_BUFFER_DAYS:
-                    new_status = self.ROOM_STATUS_TURNOVER
-                    is_available = False
-                else:
-                    new_status = self.ROOM_STATUS_RESERVED
-                    is_available = True
-            elif recent_departure and (today - recent_departure.check_out_date).days < self.ROOM_BUFFER_DAYS:
+            arrives_soon = (
+                nearest_upcoming
+                and (nearest_upcoming.check_in_date - today).days < self.ROOM_BUFFER_DAYS
+            )
+            just_vacated = (
+                recent_departure
+                and (today - recent_departure.check_out_date).days < self.ROOM_BUFFER_DAYS
+            )
+
+            if arrives_soon or just_vacated:
                 new_status = self.ROOM_STATUS_TURNOVER
                 is_available = False
+            elif nearest_upcoming:
+                new_status = self.ROOM_STATUS_RESERVED
 
         updated = False
         if getattr(room, "status", None) != new_status:
@@ -294,7 +306,7 @@ class BookingService:
         # Берём цену номера
         room = self.room_repository.get_by_id(booking.room_id)
         price_per_night = room.price_per_night if room else 0.0
-        room_cost = price_per_night * nights
+        room_cost = round(price_per_night * nights, 2)
         
         # Подтягиваем услуги брони
         booking_services = self.booking_service_repository.get_by_booking(booking.id)
@@ -312,7 +324,8 @@ class BookingService:
                 })
                 services_total += bs.subtotal or 0
         
-        total_cost = room_cost + services_total
+        services_total = round(services_total, 2)
+        total_cost = round(room_cost + services_total, 2)
         
         return CostBreakdown(
             room_cost=room_cost,
@@ -336,7 +349,8 @@ class BookingService:
 
     def _create_pending_payment(self, booking_id: int, amount: float) -> None:
         """Создать ожидающий платеж по брони, если сумма положительная."""
-        if amount is None or amount <= 0:
+        amount = round(amount or 0, 2)
+        if amount <= 0:
             return
 
         method = self._get_auto_payment_method()
@@ -379,7 +393,9 @@ class BookingService:
         guest_id = booking_data.get("guest_id")
         check_in = booking_data.get("check_in_date")
         check_out = booking_data.get("check_out_date")
-        
+
+        self._lock_for_write()
+
         if "status" in booking_data:
             self._ensure_valid_status(booking_data["status"])
         self._ensure_guest_exists(guest_id)
@@ -405,6 +421,7 @@ class BookingService:
     
     def update_booking(self, booking_id: int, booking_data: dict) -> Booking:
         """Обновить бронь с проверкой доступности."""
+        self._lock_for_write()
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
         original_status = booking.status
@@ -417,12 +434,22 @@ class BookingService:
             self._ensure_guest_exists(booking_data["guest_id"])
         
         # Берём новые значения или оставляем текущие
-        room_id = booking_data.get("room_id", booking.room_id)
-        check_in = booking_data.get("check_in_date", booking.check_in_date)
-        check_out = booking_data.get("check_out_date", booking.check_out_date)
+        room_id = booking_data.get("room_id") or booking.room_id
+        check_in = booking_data.get("check_in_date") or booking.check_in_date
+        check_out = booking_data.get("check_out_date") or booking.check_out_date
         
-        # Проверяем доступность для новых дат/номера
-        if not self.check_room_availability(room_id, check_in, check_out, booking_id):
+        # Пересечения важны, если бронь переносят или снова делают активной:
+        # правка гостя или статуса номер заново не занимает, отменённая бронь его не держит
+        status = booking_data.get("status") or booking.status
+        is_moved = (room_id, check_in, check_out) != (
+            booking.room_id, booking.check_in_date, booking.check_out_date
+        )
+        is_reactivated = (
+            status in self.BOOKING_ACTIVE_STATUSES
+            and booking.status not in self.BOOKING_ACTIVE_STATUSES
+        )
+        is_available = self.check_room_availability(room_id, check_in, check_out, booking_id)
+        if (is_reactivated or (is_moved and status != "cancelled")) and not is_available:
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
@@ -472,7 +499,8 @@ class BookingService:
     def update_status(self, booking_id: int, status: str) -> Booking:
         """Сменить статус бронирования."""
         self._ensure_valid_status(status)
-        
+
+        self._lock_for_write()
         booking = self.get_booking(booking_id)
         old_status = booking.status
         self._ensure_can_activate(booking, status)

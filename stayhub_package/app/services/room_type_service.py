@@ -75,6 +75,12 @@ class RoomTypeService:
 
         if data.get("default_price") is not None and data["default_price"] <= 0:
             raise ValidationException(t("errors.default_price_positive"))
+
+        # Номера хранят название типа текстом, поэтому переименовываем и у них
+        if data.get("name") and data["name"] != room_type.name:
+            for room in self.room_repository.get_by_type(room_type.name):
+                room.room_type = data["name"]
+
         return self.repository.update(room_type, data)
 
     def delete_type(self, type_id: int) -> None:
