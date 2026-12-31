@@ -39,6 +39,7 @@
   "bookings.room_label": "Room:",
   "bookings.check_in_label": "Check-in:",
   "bookings.check_out_label": "Check-out:",
+  "bookings.total_label": "Booking total:",
   "bookings.status_label": "Status:",
   "bookings.add_service": "Add service",
   "bookings.service": "Service",

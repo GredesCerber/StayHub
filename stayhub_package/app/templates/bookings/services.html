@@ -18,6 +18,7 @@
                 <p><strong>{{ t('bookings.room_label') }}</strong> {{ booking.room.room_number }} ({{ booking.room.room_type }})</p>
                 <p><strong>{{ t('bookings.check_in_label') }}</strong> {{ booking.check_in_date|fmt_date }}</p>
                 <p><strong>{{ t('bookings.check_out_label') }}</strong> {{ booking.check_out_date|fmt_date }}</p>
+                <p><strong>{{ t('bookings.total_label') }}</strong> {{ (booking.total_cost or 0)|fmt_money }}</p>
                 <p><strong>{{ t('bookings.status_label') }}</strong> 
                     <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'warning text-dark' if booking.status == 'pending' else 'secondary' }}">
                         {{ t('status.booking.' ~ booking.status) if booking.status in ['confirmed', 'pending', 'completed', 'cancelled'] else booking.status }}

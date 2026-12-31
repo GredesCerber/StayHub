@@ -39,6 +39,7 @@
   "bookings.room_label": "Номер:",
   "bookings.check_in_label": "Заезд:",
   "bookings.check_out_label": "Выезд:",
+  "bookings.total_label": "Стоимость брони:",
   "bookings.status_label": "Статус:",
   "bookings.add_service": "Добавить услугу",
   "bookings.service": "Услуга",

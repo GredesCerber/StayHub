@@ -61,3 +61,16 @@ def test_icon_buttons_have_names(client, url):
     buttons = re.findall(r'<(?:a|button)[^>]*class="btn btn-sm btn-outline-(?:primary|danger)[^>]*>', page)
     assert buttons
     assert all('aria-label="' in button for button in buttons)
+
+
+def test_booking_services_page_shows_the_booking_total(client):
+    total = client.get("/bookings/api/1").json()["total_cost"]
+    page = client.get("/booking-services/booking/1/add", headers={**BROWSER, "Accept-Language": "en"}).text
+    assert f"<strong>Booking total:</strong> ${total:,.2f}" in page
+
+
+@pytest.mark.parametrize("url", ["/payments", "/payments/new"])
+def test_taking_a_payment_does_not_look_like_deleting(client, url):
+    """Красная заливка на странице платежей не используется: красный здесь значит удаление."""
+    page = client.get(url, headers=BROWSER).text
+    assert "btn btn-primary" in page and "btn btn-danger" not in page
