@@ -33,6 +33,20 @@ def test_missing_page_is_readable_in_a_browser(client, url, text):
     assert text in page.text and 'href="/"' in page.text
 
 
+def test_missing_record_after_a_form_keeps_the_language_switch_working(client):
+    page = client.post("/booking-services/9999/delete", headers={**BROWSER, "Accept-Language": "en"})
+    assert page.status_code == 404
+    assert "Go to the home page" in page.text
+    assert 'href="/lang/ru?next=/"' in page.text
+
+
+def test_phone_styles_are_on_the_page_and_not_in_print(client):
+    """Вид карточек проверяется в браузере; здесь - что правила не потерялись и не попали в печать."""
+    page = client.get("/bookings", headers=BROWSER).text
+    phone = page.split("@media screen and (max-width: 767.98px)")[1].split("</style>")[0]
+    assert ".table-cards tbody tr" in phone and "attr(data-label)" in phone and "min-height: 44px" in phone
+
+
 def test_api_still_answers_404_with_json(client):
     for headers in (BROWSER, {}):
         missing = client.get("/bookings/api/9999", headers=headers)
@@ -41,9 +55,9 @@ def test_api_still_answers_404_with_json(client):
     assert client.get("/bookings/9999/edit").json()["detail"]
 
 
-@pytest.mark.parametrize("url", ["/guests", "/booking-services/booking/1/add"])
+@pytest.mark.parametrize("url", ["/rooms", "/bookings", "/guests", "/payments", "/booking-services/booking/1/add"])
 def test_icon_buttons_have_names(client, url):
     page = client.get(url, headers=BROWSER).text
     buttons = re.findall(r'<(?:a|button)[^>]*class="btn btn-sm btn-outline-(?:primary|danger)[^>]*>', page)
     assert buttons
-    assert all('title="' in button for button in buttons)
+    assert all('aria-label="' in button for button in buttons)

@@ -51,7 +51,9 @@ async def not_found_page(request: Request, exc: StarletteHTTPException):
         return await http_exception_handler(request, exc)
     # "Not Found" - стандартный текст Starlette для неизвестного адреса
     message = t("errors.page_not_found") if exc.detail == "Not Found" else exc.detail
-    return templates.TemplateResponse(request, "base/not_found.html", {"message": message}, status_code=404)
+    # Адрес отправленной формы по GET не открывается, поэтому смена языка ведёт на главную
+    context = {"message": message, "language_next": None if request.method == "GET" else "/"}
+    return templates.TemplateResponse(request, "base/not_found.html", context, status_code=404)
 
 
 @app.get("/", response_class=HTMLResponse)

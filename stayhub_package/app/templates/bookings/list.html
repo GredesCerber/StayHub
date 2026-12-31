@@ -98,13 +98,13 @@
                         </td>
                         <td class="cell-actions" data-label="{{ t('common.actions') }}">
                             <div class="btn-group" role="group">
-                                <a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-sm btn-outline-info" title="{{ t('bookings.add_services') }}">
+                                <a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-sm btn-outline-info" title="{{ t('bookings.add_services') }}" aria-label="{{ t('bookings.add_services') }}">
                                     <i class="bi bi-plus-lg"></i>
                                 </a>
-                                <a href="/bookings/{{ booking.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}">
+                                <a href="/bookings/{{ booking.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}" aria-label="{{ t('common.edit') }}">
                                     <i class="bi bi-pencil"></i>
                                 </a>
-                                <form method="post" action="/bookings/{{ booking.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('bookings.confirm_delete', id=booking.id)|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}">
+                                <form method="post" action="/bookings/{{ booking.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('bookings.confirm_delete', id=booking.id)|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}">
                                     <i class="bi bi-trash"></i>
                                 </button></form>
                             </div>

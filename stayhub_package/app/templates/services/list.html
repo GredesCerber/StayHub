@@ -40,10 +40,10 @@
                             {% endif %}
                         </td>
                         <td class="cell-actions" data-label="{{ t('common.actions') }}">
-                            <a href="/services/{{ service.id }}/edit" class="btn btn-sm btn-outline-primary btn-action" title="{{ t('common.edit') }}">
+                            <a href="/services/{{ service.id }}/edit" class="btn btn-sm btn-outline-primary btn-action" title="{{ t('common.edit') }}" aria-label="{{ t('common.edit') }}">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <form method="post" action="/services/{{ service.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('services.confirm_delete')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger btn-action" title="{{ t('common.delete') }}">
+                            <form method="post" action="/services/{{ service.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('services.confirm_delete')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger btn-action" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}">
                                 <i class="bi bi-trash"></i>
                             </button></form>
                         </td>
