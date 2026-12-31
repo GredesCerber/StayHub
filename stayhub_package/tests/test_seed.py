@@ -93,6 +93,21 @@ def test_demo_totals_are_the_room_and_the_services(tmp_path):
         assert amount == totals[booking_id] or (status == "pending" and amount == totals[booking_id] / 2)
 
 
+def test_demo_prepayments_are_whole_cents(tmp_path):
+    """Половина нечётной суммы: при своих ценах номеров платежи всё равно округлены до центов."""
+    db_file = tmp_path / "cents.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        for table in ("payments", "booking_services", "bookings"):
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute("UPDATE rooms SET price_per_night = 40.01")
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        amounts = [row[0] for row in conn.execute("SELECT amount FROM payments")]
+    assert len(amounts) == 10
+    assert [amount for amount in amounts if amount != round(amount, 2)] == []
+
+
 def test_seed_after_own_records_leaves_no_broken_links(tmp_path):
     """Своя запись до заполнения: таблица гостей пропускается, и брони без гостей не создаются."""
     db_file = tmp_path / "own.db"

@@ -320,9 +320,9 @@ def seed_database(lang: str = "ru"):
             Payment(booking_id=8, amount=totals[8], payment_date=today - timedelta(days=6), payment_method="cash", status="completed"),
             Payment(booking_id=9, amount=totals[9], payment_date=today - timedelta(days=1), payment_method="transfer", status="completed"),
             Payment(booking_id=12, amount=totals[12], payment_date=today + timedelta(days=5), payment_method="card", status="refunded"),
-            Payment(booking_id=3, amount=totals[3] / 2, payment_date=today + timedelta(days=2), payment_method="transfer", status="pending"),
-            Payment(booking_id=5, amount=totals[5] / 2, payment_date=today + timedelta(days=4), payment_method="card", status="pending"),
-            Payment(booking_id=10, amount=totals[10] / 2, payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
+            Payment(booking_id=3, amount=round(totals[3] / 2, 2), payment_date=today + timedelta(days=2), payment_method="transfer", status="pending"),
+            Payment(booking_id=5, amount=round(totals[5] / 2, 2), payment_date=today + timedelta(days=4), payment_method="card", status="pending"),
+            Payment(booking_id=10, amount=round(totals[10] / 2, 2), payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
             Payment(booking_id=11, amount=totals[11], payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
             Payment(booking_id=15, amount=totals[15], payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
             ]
