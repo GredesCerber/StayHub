@@ -33,3 +33,42 @@ def test_service_report_totals_cover_all_services(client):
     page = client.get("/reports/services", headers=EN).text
     assert _tracked(page) == tracked + 11
     assert page.count("(top 10)") == 2 and page.count("Place ") == 10
+
+
+# Загрузка
+
+def _occupied(client, day):
+    return client.get("/reports/api/occupancy", params={"target_date": day.isoformat()}).json()["occupied_rooms"]
+
+
+def _occupied_range(client, start, end):
+    days = client.get("/reports/api/occupancy/range", params={
+        "start_date": start.isoformat(), "end_date": end.isoformat()}).json()
+    return [day["occupied_rooms"] for day in days]
+
+
+def _row(page, room_number):
+    return next(r for r in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S) if f"<strong>{room_number}</strong>" in r)
+
+
+def test_past_occupancy_keeps_a_completed_stay(client):
+    day, room = TODAY - timedelta(days=2), _room(client)
+    booking = _finish_today(client, room)
+    while_active = _occupied(client, day)
+    in_range = _occupied_range(client, day, TODAY)
+    _status(client, booking["id"], "completed")
+    assert _occupied(client, day) == while_active
+    assert _occupied_range(client, day, TODAY) == in_range
+
+    number = client.get(f"/rooms/api/{room}").json()["room_number"]
+    page = client.get("/reports/occupancy", params={"target_date": day.isoformat()}, headers=EN).text
+    assert "Occupied" in _row(page, number) and "Рег Тест" in _row(page, number)
+
+
+def test_stay_completed_early_does_not_hold_the_room_from_today(client):
+    booking = _booking(client, _room(client), TODAY, nights=3).json()["id"]
+    while_active = _occupied_range(client, TODAY, TODAY + timedelta(days=2))
+    _status(client, booking, "completed")
+    after = [n - 1 for n in while_active]
+    assert _occupied_range(client, TODAY, TODAY + timedelta(days=2)) == after
+    assert [_occupied(client, TODAY + timedelta(days=i)) for i in range(3)] == after
