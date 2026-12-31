@@ -40,6 +40,7 @@ class BookingService:
     DEFAULT_AUTO_PAYMENT_METHOD = "card"
     ROOM_BUFFER_DAYS = 2
     BOOKING_ACTIVE_STATUSES = {"pending", "confirmed"}
+    BOOKING_PAID_STATUSES = {"confirmed", "completed"}
     BOOKING_ROOM_RELEVANT_STATUSES = {"pending", "confirmed", "completed"}
     ROOM_STATUS_AVAILABLE = "available"
     ROOM_STATUS_RESERVED = "reserved"
@@ -196,13 +197,12 @@ class BookingService:
         if booking.status == old_status:
             return
 
-        paid_statuses = {"confirmed", "completed"}
         changes: Dict[str, str] = {}
         if booking.status == "cancelled":
             changes["completed"] = "pending_refund"
         if old_status == "cancelled":
             changes["pending_refund"] = "completed"
-        if booking.status in paid_statuses and old_status not in paid_statuses:
+        if booking.status in self.BOOKING_PAID_STATUSES and old_status not in self.BOOKING_PAID_STATUSES:
             changes["pending"] = "completed"
 
         for payment in self.payment_service.get_payments_for_booking(booking.id):
@@ -367,8 +367,8 @@ class BookingService:
             return self.DEFAULT_AUTO_PAYMENT_METHOD
         return PAYMENT_METHODS[0]
 
-    def create_pending_payment(self, booking_id: int, amount: float) -> None:
-        """Создать ожидающий платеж по брони, если сумма положительная.
+    def create_auto_payment(self, booking_id: int, amount: float, status: str = "pending") -> None:
+        """Создать платеж по брони (по умолчанию ожидающий), если сумма положительная.
 
         Вызывать после lock_for_write(). Сохраняет платеж commit, который записывает бронь или услугу.
         """
@@ -380,7 +380,7 @@ class BookingService:
             booking_id=booking_id,
             amount=amount,
             payment_method=self._get_auto_payment_method(),
-            status="pending"
+            status=status
         ))
 
     def change_total(self, booking_id: int, amount: float) -> None:
@@ -429,7 +429,9 @@ class BookingService:
         self.db.add(booking)
         self.db.flush()
         booking.total_cost = self.calculate_booking_cost(booking)
-        self.create_pending_payment(booking.id, booking.total_cost)
+        # Бронь, созданная уже подтверждённой, оплачена так же, как подтверждённая позже
+        is_paid = booking.status in self.BOOKING_PAID_STATUSES
+        self.create_auto_payment(booking.id, booking.total_cost, "completed" if is_paid else "pending")
         self.db.commit()
         self.db.refresh(booking)
 

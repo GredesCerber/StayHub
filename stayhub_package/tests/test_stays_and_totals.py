@@ -392,6 +392,25 @@ def test_null_in_booking_update_keeps_the_value(client, field):
     assert response.json() == booking
 
 
+# Платёж новой брони
+
+@pytest.mark.parametrize("via_form", [False, True])
+@pytest.mark.parametrize("status, payment", [
+    ("pending", "pending"), ("confirmed", "completed"), ("completed", "completed"), ("cancelled", "pending")])
+def test_payment_of_a_new_booking_follows_its_status(client, via_form, status, payment):
+    room = _room(client)
+    if via_form:
+        page = client.post("/bookings/new", data={
+            "guest_id": _guest(client), "room_id": room, "status": status,
+            "check_in_date": BASE.isoformat(), "check_out_date": (BASE + timedelta(days=2)).isoformat()})
+        assert page.status_code == 200 and page.history
+    else:
+        assert _booking(client, room, BASE, status=status).status_code == 201
+    booking = client.get("/bookings/api", params={"room_id": room}).json()[0]["id"]
+    payments = client.get("/payments/api", params={"booking_id": booking}).json()
+    assert [(p["amount"], p["status"]) for p in payments] == [(100, payment)]
+
+
 # Суммы
 
 def test_amounts_are_rounded_to_cents(client):

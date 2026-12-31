@@ -76,7 +76,7 @@ def create_booking_service(
     data["subtotal"] = subtotal
     
     booking_svc.change_total(booking_service.booking_id, subtotal)
-    booking_svc.create_pending_payment(booking_service.booking_id, subtotal)
+    booking_svc.create_auto_payment(booking_service.booking_id, subtotal)
     return repo.create(data)
 
 
@@ -177,7 +177,7 @@ def add_service_to_booking(
     subtotal = service.price * quantity
     
     booking_svc.change_total(booking_id, subtotal)
-    booking_svc.create_pending_payment(booking_id, subtotal)
+    booking_svc.create_auto_payment(booking_id, subtotal)
     repo.create({
         "booking_id": booking_id,
         "service_id": service_id,
