@@ -13,6 +13,7 @@ from app.repositories.payment_repository import PaymentRepository
 from app.services.payment_service import PaymentService
 from app.core.validators import PAYMENT_METHODS
 from app.models.booking import Booking
+from app.models.payment import Payment
 from app.schemas.booking import BOOKING_STATUSES
 from app.i18n import format_date, t
 from app.core.exceptions import (
@@ -349,18 +350,20 @@ class BookingService:
         return PAYMENT_METHODS[0]
 
     def create_pending_payment(self, booking_id: int, amount: float) -> None:
-        """Создать ожидающий платеж по брони, если сумма положительная."""
+        """Создать ожидающий платеж по брони, если сумма положительная.
+
+        Вызывать после lock_for_write(). Сохраняет платеж commit, который записывает бронь или услугу.
+        """
         amount = round(amount or 0, 2)
         if amount <= 0:
             return
 
-        method = self._get_auto_payment_method()
-        self.payment_service.create_payment({
-            "booking_id": booking_id,
-            "amount": amount,
-            "payment_method": method,
-            "status": "pending"
-        })
+        self.db.add(Payment(
+            booking_id=booking_id,
+            amount=amount,
+            payment_method=self._get_auto_payment_method(),
+            status="pending"
+        ))
 
     def change_total(self, booking_id: int, amount: float) -> None:
         """Изменить итог брони на сумму услуги, не пересчитывая номер по текущей цене.
@@ -401,12 +404,16 @@ class BookingService:
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
-        # Создаём бронь сразу со стоимостью: отдельная запись могла бы затереть
-        # сумму услуги, добавленной между ними
-        total_cost = self.calculate_booking_cost(Booking(**booking_data))
-        booking = self.repository.create({**booking_data, "total_cost": total_cost})
-        
+        # Бронь, стоимость и платеж сохраняет один commit: отдельная запись стоимости
+        # могла бы затереть сумму услуги, добавленной между ними.
+        # Стоимость считается после flush(): услуги брони ищутся по её id
+        booking = Booking(**booking_data)
+        self.db.add(booking)
+        self.db.flush()
+        booking.total_cost = self.calculate_booking_cost(booking)
         self.create_pending_payment(booking.id, booking.total_cost)
+        self.db.commit()
+        self.db.refresh(booking)
 
         self._refresh_room_state(room_id)
 
@@ -466,7 +473,8 @@ class BookingService:
         return booking
     
     def delete_booking(self, booking_id: int) -> None:
-        """Удалить бронь вместе со связанными услугами и платежами."""
+        """Удалить бронь вместе со связанными услугами и платежами одним commit."""
+        self.lock_for_write()
         booking = self.get_booking(booking_id)
         room_id = booking.room_id
         self.booking_service_repository.delete_by_booking(booking_id)

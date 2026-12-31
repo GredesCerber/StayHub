@@ -18,10 +18,8 @@ class PaymentRepository(BaseRepository[Payment]):
         return self.db.query(Payment).filter(Payment.booking_id == booking_id).all()
     
     def delete_by_booking(self, booking_id: int) -> int:
-        """Удалить все платежи конкретной брони."""
-        count = self.db.query(Payment).filter(Payment.booking_id == booking_id).delete()
-        self.db.commit()
-        return count
+        """Удалить все платежи конкретной брони. Без commit: его делает вызывающий код."""
+        return self.db.query(Payment).filter(Payment.booking_id == booking_id).delete()
 
     def get_by_status(self, status: str) -> List[Payment]:
         """Получить платежи по статусу."""

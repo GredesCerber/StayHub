@@ -76,9 +76,8 @@ def create_booking_service(
     data["subtotal"] = subtotal
     
     booking_svc.change_total(booking_service.booking_id, subtotal)
-    created = repo.create(data)
-    booking_svc.create_pending_payment(created.booking_id, subtotal)
-    return created
+    booking_svc.create_pending_payment(booking_service.booking_id, subtotal)
+    return repo.create(data)
 
 
 @router.put("/api/{booking_service_id}", response_model=BookingServiceSchema)
@@ -178,14 +177,13 @@ def add_service_to_booking(
     subtotal = service.price * quantity
     
     booking_svc.change_total(booking_id, subtotal)
+    booking_svc.create_pending_payment(booking_id, subtotal)
     repo.create({
         "booking_id": booking_id,
         "service_id": service_id,
         "quantity": quantity,
         "subtotal": subtotal
     })
-
-    booking_svc.create_pending_payment(booking_id, subtotal)
     
     return RedirectResponse(url=f"/booking-services/booking/{booking_id}/add", status_code=303)
 
