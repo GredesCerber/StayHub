@@ -31,8 +31,8 @@ class BookingServiceRepository(BaseRepository[BookingService]):
         ).scalar()
         return result or 0.0
     
-    def get_most_used_services(self, limit: int = 5) -> List[tuple]:
-        """Получить самые часто используемые услуги."""
+    def get_most_used_services(self, limit: Optional[int] = 5) -> List[tuple]:
+        """Получить самые часто используемые услуги; limit=None - все."""
         return self.db.query(
             BookingService.service_id,
             func.count(BookingService.id).label('usage_count'),

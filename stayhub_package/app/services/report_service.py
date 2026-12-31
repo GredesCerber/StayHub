@@ -52,8 +52,9 @@ class RevenueReport:
 
 @dataclass
 class ServiceUsageReport:
-    """Отчёт по использованию услуг."""
+    """Отчёт по использованию услуг: список популярных ограничен, итоги - по всем услугам."""
     most_used_services: List[Dict[str, Any]]
+    service_count: int
     total_service_revenue: float
 
 
@@ -61,6 +62,7 @@ class ReportService:
     """Отчёты и статистика по бронированиям, платежам и услугам."""
 
     MAX_RANGE_DAYS = 366
+    TOP_SERVICES = 10
 
     def __init__(self, db: Session):
         self.db = db
@@ -203,12 +205,12 @@ class ReportService:
     
     def get_service_usage_report(self) -> ServiceUsageReport:
         """Получить статистику использования услуг."""
-        most_used = self.booking_service_repository.get_most_used_services(10)
+        used = self.booking_service_repository.get_most_used_services(limit=None)
         
         service_details = []
         total_revenue = 0
         
-        for service_id, usage_count, revenue in most_used:
+        for service_id, usage_count, revenue in used:
             service = self.service_repository.get_by_id(service_id)
             if service:
                 service_details.append({
@@ -219,7 +221,8 @@ class ReportService:
                 total_revenue += revenue or 0
         
         return ServiceUsageReport(
-            most_used_services=service_details,
+            most_used_services=service_details[:self.TOP_SERVICES],
+            service_count=len(service_details),
             total_service_revenue=round(total_revenue, 2)
         )
     

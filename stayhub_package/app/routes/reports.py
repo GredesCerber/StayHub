@@ -111,6 +111,7 @@ def services_report(
     return templates.TemplateResponse(request, "reports/services.html", {
         "request": request,
         "most_used_services": report.most_used_services,
+        "service_count": report.service_count,
         "total_service_revenue": report.total_service_revenue
     })
 
