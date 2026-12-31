@@ -44,9 +44,7 @@ class BookingServiceRepository(BaseRepository[BookingService]):
         ).limit(limit).all()
     
     def delete_by_booking(self, booking_id: int) -> int:
-        """Удалить все услуги конкретной брони."""
-        count = self.db.query(BookingService).filter(
+        """Удалить все услуги конкретной брони. Без commit: его делает вызывающий код."""
+        return self.db.query(BookingService).filter(
             BookingService.booking_id == booking_id
         ).delete()
-        self.db.commit()
-        return count

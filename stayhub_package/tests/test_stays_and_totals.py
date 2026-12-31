@@ -1,10 +1,14 @@
 """Регрессионные тесты: одновременные брони, окно подготовки, суммы, типы номеров."""
 import re
 import threading
+import time
 from datetime import date, timedelta
 
 import pytest
+from sqlalchemy import event
 
+from app.database import SessionLocal, engine
+from app.models.booking_service import BookingService
 from app.repositories import booking_repository
 from tests.test_regressions import BASE, _booking, _guest, _room, _service, _uid
 
@@ -65,6 +69,209 @@ def test_simultaneous_reactivation_and_move_do_not_double_book(client):
             lambda: _booking(client, room, BASE, guest_id=guest),
         )
         assert [code for code in codes if code < 300] in ([200], [201]) and codes.count(409) == 2
+
+
+# Одновременные правки услуг и итога брони
+
+READ_BOOKING = "SELECT bookings"
+WRITE_TOTAL = "UPDATE bookings .*total_cost"
+
+
+def _interrupt(sql, first, second):
+    """Выполнить second посреди first - перед его первым запросом к базе, похожим на sql.
+
+    Если first уже занял базу, second ждёт его: тогда first продолжается через секунду.
+    """
+    responses = []
+    thread = threading.Thread(target=lambda: responses.append(second()))
+
+    def pause(_connection, _cursor, statement, *_):
+        if thread.ident is None and re.match(sql, statement):
+            thread.start()
+            thread.join(timeout=1)
+
+    event.listen(engine, "before_cursor_execute", pause)
+    try:
+        response = first()
+    finally:
+        event.remove(engine, "before_cursor_execute", pause)
+    assert thread.ident is not None, "запрос sql не выполнялся"
+    thread.join()
+    return response, responses[0]
+
+
+def _booking_with_service(client):
+    """Бронь за 100 с одной услугой за 10."""
+    room, service = _room(client), _service(client)
+    booking = _booking(client, room, BASE).json()["id"]
+    return room, service, booking, _add_service(client, booking, service).json()["id"]
+
+
+def _add_service(client, booking_id, service_id):
+    return client.post("/booking-services/api", json={"booking_id": booking_id, "service_id": service_id})
+
+
+def _add_service_form(client, booking_id, service_id):
+    return client.post(f"/booking-services/booking/{booking_id}/add", data={"service_id": service_id},
+                       follow_redirects=False)
+
+
+def _delete_service(client, added_id):
+    return client.delete(f"/booking-services/api/{added_id}")
+
+
+def _delete_service_form(client, added_id):
+    return client.post(f"/booking-services/{added_id}/delete", follow_redirects=False)
+
+
+def _total(client, booking_id):
+    """Итог брони; он должен совпадать с номером и услугами."""
+    total = client.get(f"/bookings/api/{booking_id}").json()["total_cost"]
+    assert total == client.get(f"/bookings/api/{booking_id}/cost").json()["total_cost"]
+    return total
+
+
+def _payments(client, booking_id):
+    return [p["amount"] for p in client.get("/payments/api", params={"booking_id": booking_id}).json()]
+
+
+@pytest.mark.parametrize("delete", [_delete_service, _delete_service_form])
+def test_service_deleted_twice_at_once_leaves_the_total_once(client, delete):
+    _, _, booking, added = _booking_with_service(client)
+    responses = _interrupt(READ_BOOKING, *[lambda: delete(client, added)] * 2)
+    assert sorted(r.status_code for r in responses) in ([200, 404], [303, 404])
+    assert _total(client, booking) == 100
+    assert _payments(client, booking) == [100, 10]
+
+
+@pytest.mark.parametrize("add", [_add_service, _add_service_form])
+def test_services_added_at_once_are_both_in_the_total(client, add):
+    _, service, booking, _ = _booking_with_service(client)
+    responses = _interrupt(WRITE_TOTAL, *[lambda: add(client, booking, service)] * 2)
+    assert [r.status_code for r in responses] in ([201, 201], [303, 303])
+    assert _total(client, booking) == 130
+    assert _payments(client, booking) == [100, 10, 10, 10]
+
+
+def test_service_quantity_changed_twice_at_once_counts_once(client):
+    _, _, booking, added = _booking_with_service(client)
+    responses = _interrupt(READ_BOOKING, *[
+        lambda n=n: client.put(f"/booking-services/api/{added}", json={"quantity": n}) for n in (2, 5)])
+    assert [r.status_code for r in responses] == [200, 200]
+    assert _total(client, booking) == 100 + client.get(f"/booking-services/api/{added}").json()["subtotal"]
+
+
+def _move(client, room, booking):
+    return client.put(f"/bookings/api/{booking}", json={
+        "check_out_date": (BASE + timedelta(days=4)).isoformat()})
+
+
+def _recalculate(client, room, booking):
+    return client.post(f"/bookings/api/{booking}/recalculate")
+
+
+@pytest.mark.parametrize("change_booking", [_move, _recalculate])
+@pytest.mark.parametrize("change_service, services", [
+    (lambda client, booking, service, added: _add_service(client, booking, service), 20),
+    (lambda client, booking, service, added: _delete_service(client, added), 0),
+], ids=["add", "delete"])
+def test_service_changed_while_the_booking_is_recalculated(client, change_booking, change_service, services):
+    room, service, booking, added = _booking_with_service(client)
+    if change_booking is _recalculate:
+        assert client.put(f"/rooms/api/{room}", json={"price_per_night": 100}).status_code == 200
+    responses = _interrupt(WRITE_TOTAL, lambda: change_booking(client, room, booking),
+                           lambda: change_service(client, booking, service, added))
+    assert all(r.status_code < 300 for r in responses)
+    assert _total(client, booking) == 200 + services
+
+
+def test_service_added_while_the_booking_is_being_created(client):
+    room, service = _room(client), _service(client)
+
+    def add():
+        bookings, deadline = [], time.monotonic() + 10
+        while not bookings and time.monotonic() < deadline:
+            bookings = client.get("/bookings/api", params={"room_id": room}).json()
+        return _add_service(client, bookings[0]["id"], service)
+
+    created, added = _interrupt(WRITE_TOTAL, lambda: _booking(client, room, BASE), add)
+    assert (created.status_code, added.status_code) == (201, 201)
+    assert _total(client, created.json()["id"]) == 110
+    assert sorted(_payments(client, created.json()["id"])) == [10, 100]
+
+
+def test_new_booking_counts_services_already_stored_under_its_id(client):
+    """SQLite выдаёт id удалённой брони снова; итог и /cost должны считать одни и те же услуги."""
+    room, service = _room(client), _service(client)
+    deleted = _booking(client, room, BASE).json()["id"]
+    assert client.delete(f"/bookings/api/{deleted}").status_code == 200
+    with SessionLocal() as db:
+        db.add(BookingService(booking_id=deleted, service_id=service, quantity=1, subtotal=10))
+        db.commit()
+
+    created = _booking(client, room, BASE).json()
+    assert created["id"] == deleted
+    assert created["total_cost"] == _total(client, deleted) == 110
+    assert _payments(client, deleted) == [110]
+
+
+def _services(client, booking_id):
+    return client.get("/booking-services/api", params={"booking_id": booking_id}).json()
+
+
+@pytest.mark.parametrize("add", [_add_service, _add_service_form])
+@pytest.mark.parametrize("table", ["payments", "bookings"])
+def test_service_added_while_the_booking_is_being_deleted(client, table, add):
+    _, service, booking, _ = _booking_with_service(client)
+    responses = _interrupt(f"DELETE FROM {table}", lambda: client.delete(f"/bookings/api/{booking}"),
+                           lambda: add(client, booking, service))
+    assert [r.status_code for r in responses] == [200, 404]
+    assert client.get(f"/bookings/api/{booking}").status_code == 404
+    assert _services(client, booking) == [] and _payments(client, booking) == []
+
+
+def test_booking_deleted_twice_at_once(client):
+    _, _, booking, _ = _booking_with_service(client)
+    responses = _interrupt("DELETE FROM", *[lambda: client.delete(f"/bookings/api/{booking}")] * 2)
+    assert [r.status_code for r in responses] == [200, 404]
+
+
+def _fail_on(sql, request):
+    """Выполнить request так, чтобы его первый запрос к базе, похожий на sql, закончился ошибкой."""
+    def fail(_connection, _cursor, statement, *_):
+        if re.match(sql, statement):
+            raise RuntimeError("ошибка базы из теста")
+
+    event.listen(engine, "before_cursor_execute", fail)
+    try:
+        with pytest.raises(RuntimeError, match="ошибка базы из теста"):
+            request()
+    finally:
+        event.remove(engine, "before_cursor_execute", fail)
+
+
+@pytest.mark.parametrize("add", [_add_service, _add_service_form])
+def test_service_is_saved_together_with_its_payment(client, add):
+    _, service, booking, added = _booking_with_service(client)
+    _fail_on("INSERT INTO payments", lambda: add(client, booking, service))
+    assert [row["id"] for row in _services(client, booking)] == [added]
+    assert _total(client, booking) == 110
+    assert _payments(client, booking) == [100, 10]
+
+
+def test_booking_is_saved_together_with_its_payment(client):
+    room = _room(client)
+    _fail_on("INSERT INTO payments", lambda: _booking(client, room, BASE))
+    assert client.get("/bookings/api", params={"room_id": room}).json() == []
+
+
+@pytest.mark.parametrize("table", ["payments", "bookings"])
+def test_booking_is_deleted_with_all_its_rows_or_not_at_all(client, table):
+    _, _, booking, added = _booking_with_service(client)
+    _fail_on(f"DELETE FROM {table}", lambda: client.delete(f"/bookings/api/{booking}"))
+    assert [row["id"] for row in _services(client, booking)] == [added]
+    assert _total(client, booking) == 110
+    assert _payments(client, booking) == [100, 10]
 
 
 # Окно подготовки после выезда

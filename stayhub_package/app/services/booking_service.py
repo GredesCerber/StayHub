@@ -13,6 +13,7 @@ from app.repositories.payment_repository import PaymentRepository
 from app.services.payment_service import PaymentService
 from app.core.validators import PAYMENT_METHODS
 from app.models.booking import Booking
+from app.models.payment import Payment
 from app.schemas.booking import BOOKING_STATUSES
 from app.i18n import format_date, t
 from app.core.exceptions import (
@@ -55,10 +56,11 @@ class BookingService:
         self.payment_repository = PaymentRepository(db)
         self.payment_service = PaymentService(db)
 
-    def _lock_for_write(self) -> None:
-        """Занять базу на запись до проверки дат.
+    def lock_for_write(self) -> None:
+        """Занять базу на запись до чтения данных, от которых зависит запись.
 
-        Иначе два одновременных запроса оба видят свободный номер и оба создают бронь.
+        Иначе два одновременных запроса оба видят свободный номер и оба создают бронь
+        или оба меняют один и тот же итог брони.
         Блокировку снимает commit, rollback или закрытие сессии.
         """
         self.db.execute(text("BEGIN IMMEDIATE"))
@@ -347,36 +349,33 @@ class BookingService:
             return self.DEFAULT_AUTO_PAYMENT_METHOD
         return PAYMENT_METHODS[0]
 
-    def _create_pending_payment(self, booking_id: int, amount: float) -> None:
-        """Создать ожидающий платеж по брони, если сумма положительная."""
+    def create_pending_payment(self, booking_id: int, amount: float) -> None:
+        """Создать ожидающий платеж по брони, если сумма положительная.
+
+        Вызывать после lock_for_write(). Сохраняет платеж commit, который записывает бронь или услугу.
+        """
         amount = round(amount or 0, 2)
         if amount <= 0:
             return
 
-        method = self._get_auto_payment_method()
-        self.payment_service.create_payment({
-            "booking_id": booking_id,
-            "amount": amount,
-            "payment_method": method,
-            "status": "pending"
-        })
+        self.db.add(Payment(
+            booking_id=booking_id,
+            amount=amount,
+            payment_method=self._get_auto_payment_method(),
+            status="pending"
+        ))
 
     def change_total(self, booking_id: int, amount: float) -> None:
-        """Изменить итог брони на сумму услуги, не пересчитывая номер по текущей цене."""
+        """Изменить итог брони на сумму услуги, не пересчитывая номер по текущей цене.
+
+        Вызывать после lock_for_write(). Сохраняет итог commit, который записывает и саму услугу:
+        так они меняются вместе.
+        """
         booking = self.repository.get_by_id(booking_id)
         if not booking or not amount:
             return
 
         booking.total_cost = (booking.total_cost or 0) + amount
-        self.db.commit()
-
-    def register_additional_charge(self, booking_id: int, amount: float) -> None:
-        """Учесть доплату: добавить её к итогу брони и создать ожидающий платеж."""
-        if amount is None or amount <= 0:
-            return
-
-        self.change_total(booking_id, amount)
-        self._create_pending_payment(booking_id, amount)
 
     def _ensure_valid_status(self, status: str) -> None:
         """HTML-формы не проходят через схему, поэтому статус проверяется здесь."""
@@ -394,7 +393,7 @@ class BookingService:
         check_in = booking_data.get("check_in_date")
         check_out = booking_data.get("check_out_date")
 
-        self._lock_for_write()
+        self.lock_for_write()
 
         if "status" in booking_data:
             self._ensure_valid_status(booking_data["status"])
@@ -405,15 +404,16 @@ class BookingService:
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
-        # Создаём бронь
-        booking = self.repository.create(booking_data)
-        
-        # Считаем и сохраняем стоимость
+        # Бронь, стоимость и платеж сохраняет один commit: отдельная запись стоимости
+        # могла бы затереть сумму услуги, добавленной между ними.
+        # Стоимость считается после flush(): услуги брони ищутся по её id
+        booking = Booking(**booking_data)
+        self.db.add(booking)
+        self.db.flush()
         booking.total_cost = self.calculate_booking_cost(booking)
+        self.create_pending_payment(booking.id, booking.total_cost)
         self.db.commit()
         self.db.refresh(booking)
-        
-        self._create_pending_payment(booking.id, booking.total_cost)
 
         self._refresh_room_state(room_id)
 
@@ -421,11 +421,10 @@ class BookingService:
     
     def update_booking(self, booking_id: int, booking_data: dict) -> Booking:
         """Обновить бронь с проверкой доступности."""
-        self._lock_for_write()
+        self.lock_for_write()
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
         original_status = booking.status
-        original_stay = (booking.room_id, booking.check_in_date, booking.check_out_date)
 
         # None значит "не менять" (см. BaseRepository.update)
         if booking_data.get("status") is not None:
@@ -457,14 +456,14 @@ class BookingService:
         
         # Обновляем бронь; стоимость считается здесь, а не берётся из запроса
         booking_data = {key: value for key, value in booking_data.items() if key != "total_cost"}
-        booking = self.repository.update(booking, booking_data)
         
         # Пересчитываем стоимость, только если изменились номер или даты:
-        # новая цена номера не должна менять уже оформленную бронь
-        if (booking.room_id, booking.check_in_date, booking.check_out_date) != original_stay:
+        # новая цена номера не должна менять уже оформленную бронь.
+        # Итог записывается вместе с датами, пока база занята
+        if is_moved:
+            booking.room_id, booking.check_in_date, booking.check_out_date = room_id, check_in, check_out
             booking.total_cost = self.calculate_booking_cost(booking)
-            self.db.commit()
-            self.db.refresh(booking)
+        booking = self.repository.update(booking, booking_data)
 
         self._sync_payments_for_status(booking, original_status)
         self._refresh_room_state(original_room_id)
@@ -474,7 +473,8 @@ class BookingService:
         return booking
     
     def delete_booking(self, booking_id: int) -> None:
-        """Удалить бронь вместе со связанными услугами и платежами."""
+        """Удалить бронь вместе со связанными услугами и платежами одним commit."""
+        self.lock_for_write()
         booking = self.get_booking(booking_id)
         room_id = booking.room_id
         self.booking_service_repository.delete_by_booking(booking_id)
@@ -502,7 +502,7 @@ class BookingService:
         """Сменить статус бронирования."""
         self._ensure_valid_status(status)
 
-        self._lock_for_write()
+        self.lock_for_write()
         booking = self.get_booking(booking_id)
         old_status = booking.status
         self._ensure_can_activate(booking, status)
@@ -513,6 +513,7 @@ class BookingService:
     
     def recalculate_cost(self, booking_id: int) -> Booking:
         """Пересчитать и сохранить стоимость бронирования."""
+        self.lock_for_write()
         booking = self.get_booking(booking_id)
         booking.total_cost = self.calculate_booking_cost(booking)
         self.db.commit()
