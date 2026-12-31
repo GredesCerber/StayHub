@@ -86,6 +86,16 @@ class PaymentService:
         
         return self.repository.create(payment_data)
     
+    @staticmethod
+    def _is_settled_now(payment: Payment, new_status: str) -> bool:
+        """Проводит ли смена статуса платёж: его дата тогда - день оплаты, а не создания.
+
+        Снятие пометки к возврату дату не меняет: деньги получены раньше.
+        """
+        if new_status != "completed":
+            return False
+        return payment.status in ("pending", "failed") or not payment.payment_date
+
     def update_payment(self, payment_id: int, payment_data: dict) -> Payment:
         """Обновить платеж с проверками."""
         payment = self.get_payment(payment_id)
@@ -108,6 +118,8 @@ class PaymentService:
         
         if payment_data.get("status") is not None:
             self._ensure_valid_status(payment_data["status"])
+            if not payment_data.get("payment_date") and self._is_settled_now(payment, payment_data["status"]):
+                payment_data["payment_date"] = date.today()
         
         return self.repository.update(payment, payment_data)
     
@@ -122,7 +134,7 @@ class PaymentService:
 
         payment = self.get_payment(payment_id)
         update_payload: Dict[str, object] = {"status": status}
-        if status == "completed" and not payment.payment_date:
+        if self._is_settled_now(payment, status):
             update_payload["payment_date"] = date.today()
         return self.repository.update(payment, update_payload)
     

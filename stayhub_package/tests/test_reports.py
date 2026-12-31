@@ -95,3 +95,46 @@ def test_room_in_turnover_is_not_called_off_sale(client):
     number = client.get(f"/rooms/api/{room}").json()["room_number"]
     assert "Turnover" in _row(client.get("/rooms/", headers=EN).text, number)
     assert "Not available" not in _row(client.get("/reports/occupancy", headers=EN).text, number)
+
+
+# Дата оплаты
+
+def _old_pending_payment(client):
+    """Ожидающий платёж, созданный 40 дней назад."""
+    booking = _booking(client, _room(client), BASE).json()["id"]
+    payment = client.get("/payments/api", params={"booking_id": booking}).json()[0]["id"]
+    with SessionLocal() as db:
+        db.get(Payment, payment).payment_date = TODAY - timedelta(days=40)
+        db.commit()
+    return booking, payment
+
+
+def _settle_by_form(client, booking, payment):
+    return client.post(f"/payments/{payment}/edit", data={
+        "booking_id": booking, "amount": 100, "payment_method": "cash", "status": "completed"})
+
+
+@pytest.mark.parametrize("settle", [
+    lambda client, booking, payment: client.post(f"/bookings/api/{booking}/status", params={"status": "confirmed"}),
+    lambda client, booking, payment: client.post(f"/payments/api/{payment}/status", params={"status": "completed"}),
+    lambda client, booking, payment: client.put(f"/payments/api/{payment}", json={"status": "completed"}),
+    _settle_by_form,
+], ids=["confirm", "status", "put", "form"])
+def test_payment_settled_later_counts_on_the_day_it_is_settled(client, settle):
+    params = {"start_date": TODAY.isoformat(), "end_date": TODAY.isoformat()}
+    before = client.get("/reports/api/revenue", params=params).json()["total_revenue"]
+    booking, payment = _old_pending_payment(client)
+    assert settle(client, booking, payment).status_code == 200
+    assert client.get(f"/payments/api/{payment}").json()["payment_date"] == TODAY.isoformat()
+    assert client.get("/reports/api/revenue", params=params).json()["total_revenue"] == before + 100
+
+
+def test_payment_date_changes_only_when_the_payment_is_settled(client):
+    booking, payment = _old_pending_payment(client)
+    given = (TODAY - timedelta(days=3)).isoformat()
+    client.put(f"/payments/api/{payment}", json={"status": "completed", "payment_date": given})
+    client.put(f"/payments/api/{payment}", json={"status": "completed", "amount": 90})
+    for status in ("confirmed", "cancelled", "confirmed"):
+        _status(client, booking, status)
+    saved = client.get(f"/payments/api/{payment}").json()
+    assert (saved["status"], saved["payment_date"]) == ("completed", given)
