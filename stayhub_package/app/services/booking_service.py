@@ -391,6 +391,7 @@ class BookingService:
         """Обновить бронь с проверкой доступности."""
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
+        original_status = booking.status
 
         # None значит "не менять" (см. BaseRepository.update)
         if booking_data.get("status") is not None:
@@ -416,6 +417,8 @@ class BookingService:
         self.db.commit()
         self.db.refresh(booking)
 
+        if booking.status != original_status:
+            self._sync_payments_for_status(booking)
         self._refresh_room_state(original_room_id)
         if booking.room_id != original_room_id:
             self._refresh_room_state(booking.room_id)

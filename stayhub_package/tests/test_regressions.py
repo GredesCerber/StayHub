@@ -668,3 +668,38 @@ def test_payment_form_rejects_unknown_status(client, editing):
     assert page.status_code == 200
     assert "Invalid status" in page.text
     assert client.get("/payments/api", params={"booking_id": booking["id"]}).json() == [payment]
+
+
+# Смена статуса брони в форме правки и через PUT меняет и платежи
+
+@pytest.mark.parametrize("via_form", [True, False])
+def test_changing_booking_status_syncs_payments(client, via_form):
+    booking, start = _own_booking(client)
+
+    def change(status):
+        if via_form:
+            _submit(client, f"/bookings/{booking['id']}/edit",
+                    _form(booking["guest_id"], booking["room_id"], start, status=status))
+        else:
+            r = client.put(f"/bookings/api/{booking['id']}", json={"status": status})
+            assert r.status_code == 200, r.text
+            assert r.json()["status"] == status
+        payments = client.get("/payments/api", params={"booking_id": booking["id"]}).json()
+        return [payment["status"] for payment in payments]
+
+    revenue = client.get("/payments/api/revenue").json()["total_revenue"]
+    assert change("confirmed") == ["completed"]
+    assert client.get("/payments/api/revenue").json()["total_revenue"] == revenue + booking["total_cost"]
+    assert change("cancelled") == ["pending_refund"]
+    assert client.get("/payments/api/revenue").json()["total_revenue"] == revenue
+
+
+def test_editing_booking_without_status_change_keeps_payments(client):
+    booking, start = _own_booking(client)
+    client.post(f"/bookings/api/{booking['id']}/status", params={"status": "confirmed"})
+    [payment] = client.get("/payments/api", params={"booking_id": booking["id"]}).json()
+    assert client.put(f"/payments/api/{payment['id']}", json={"status": "pending"}).status_code == 200
+    _submit(client, f"/bookings/{booking['id']}/edit",
+            _form(_guest(client), booking["room_id"], start, status="confirmed"))
+    [payment] = client.get("/payments/api", params={"booking_id": booking["id"]}).json()
+    assert payment["status"] == "pending"
