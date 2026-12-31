@@ -755,6 +755,18 @@ def test_payment_cannot_be_moved_to_missing_booking(client):
     assert moved.json()["booking_id"] == other["id"]
 
 
+# Русские названия и имена находятся в любом регистре
+
+def test_russian_names_are_found_in_any_case(client):
+    n = _uid()
+    room_type = _record(client, "/room-types", _room_type(client, name=f"Люкс Панорама {n}"))
+    assert client.post("/room-types/api", json={"code": f"DUP{n}", "name": room_type["name"]}).status_code == 409
+    guest = client.post("/guests/api", json={
+        "first_name": "Айгерим", "last_name": f"Поисковая{n}", "email": f"case{n}@example.com"}).json()
+    found = client.get("/guests/", params={"q": f"поисковая{n}"})
+    assert f'href="/guests/{guest["id"]}/edit"' in found.text
+
+
 # Страницы показывают все записи, а не первые 100
 
 def test_pages_show_more_than_100_records(client):
