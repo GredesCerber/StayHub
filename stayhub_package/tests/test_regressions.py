@@ -736,6 +736,25 @@ def test_total_cost_in_a_request_is_ignored(client):
     assert response.json()["total_cost"] == booking["total_cost"]
 
 
+# Платёж нельзя перенести на несуществующую бронь
+
+def test_payment_cannot_be_moved_to_missing_booking(client):
+    booking, _ = _own_booking(client)
+    [payment] = client.get("/payments/api", params={"booking_id": booking["id"]}).json()
+    data = {"booking_id": 999999, "amount": 5, "payment_method": "cash", "status": "pending"}
+    assert client.put(f"/payments/api/{payment['id']}", json=data).status_code == 404
+    page = client.post(f"/payments/{payment['id']}/edit", data=data, follow_redirects=False)
+    assert page.status_code == 200
+    assert "999999 was not found" in page.text
+    assert client.get(f"/payments/api/{payment['id']}").json() == payment
+    assert client.get("/payments/").status_code == 200
+
+    other, _ = _own_booking(client)
+    moved = client.put(f"/payments/api/{payment['id']}", json={"booking_id": other["id"]})
+    assert moved.status_code == 200, moved.text
+    assert moved.json()["booking_id"] == other["id"]
+
+
 # Страницы показывают все записи, а не первые 100
 
 def test_pages_show_more_than_100_records(client):

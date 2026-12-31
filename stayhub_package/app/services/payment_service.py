@@ -90,6 +90,11 @@ class PaymentService:
         """Обновить платеж с проверками."""
         payment = self.get_payment(payment_id)
         
+        # Проверяем, что новая бронь существует, если передана
+        booking_id = payment_data.get("booking_id")
+        if booking_id is not None and not self.booking_repository.get_by_id(booking_id):
+            raise NotFoundException("booking", booking_id)
+        
         # Проверяем сумму, если передана
         if payment_data.get("amount") is not None and payment_data["amount"] <= 0:
             raise ValidationException(t("errors.amount_positive"))
