@@ -51,10 +51,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- Fixes for the review issues #10-#18, in a draft PR. The tests were written without a local run (dependencies not installed there): CI has to confirm them.
+- Fixes for the review issues #10-#18, in a draft PR. The full test run passes locally on Python 3.13 (216 tests).
 
 ## Done recently
-- 2026-12-31 In a draft PR, each with regression tests: unticked checkboxes are saved (#10); rejected forms show the reason and keep the input (#11); empty fields no longer show "None" (#12); optional fields can be cleared (#13); response schemas have no input limits, and forms check the same limits as the API (#14); the booking form and `PUT` sync payments on a status change (#15); the total is recalculated only when the room or dates change (#16); pages show all records (#17); a payment cannot be moved to a missing booking (#18, first item; the filter tests use real parameters).
+- 2026-12-31 In a draft PR, each with regression tests: unticked checkboxes are saved (#10); rejected forms show the reason and keep the input (#11); empty fields no longer show "None" (#12); optional fields can be cleared (#13); response schemas have no input limits, and forms check the same limits as the API (#14); the booking form and `PUT` sync payments on a status change (#15); the total is recalculated only when the room or dates change (#16); pages show all records (#17); a payment cannot be moved to a missing booking (#18, first item; the filter tests use real parameters); Russian guest names and room types are matched in any case, so the defaults of a Russian room type work again.
 - 2026-12-22 After an independent review of PR #9, fixed with regression tests (164 tests): a rejected booking form crashed on the date 9999-12-31 or a huge guest id; an unknown guest or status could be saved through the forms (and an unknown guest through `PUT`).
 - 2026-12-22 Fixed with regression tests (156 tests): the conflict message named the room id instead of the room number; a rejected booking form (new and edit) lost the entered guest, room and status; the footer year was fixed at 2025 (PR #9).
 - 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (PR #9).
