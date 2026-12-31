@@ -66,6 +66,7 @@ def create_booking_service(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Создать новую услугу в бронировании."""
+    booking_svc.lock_for_write()
     # Сначала проверяем, что бронь и услуга существуют, и только потом создаём запись
     booking_svc.get_booking(booking_service.booking_id)
     service = service_svc.get_service(booking_service.service_id)
@@ -74,8 +75,9 @@ def create_booking_service(
     data = booking_service.model_dump()
     data["subtotal"] = subtotal
     
+    booking_svc.change_total(booking_service.booking_id, subtotal)
     created = repo.create(data)
-    booking_svc.register_additional_charge(created.booking_id, subtotal)
+    booking_svc.create_pending_payment(created.booking_id, subtotal)
     return created
 
 
@@ -88,6 +90,7 @@ def update_booking_service(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Обновить услугу в бронировании."""
+    booking_svc.lock_for_write()
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
@@ -100,14 +103,16 @@ def update_booking_service(
         service_id = bs.service_id
     quantity = update_data.get("quantity") or bs.quantity
     service = service_svc.get_service(service_id)
-    update_data["subtotal"] = service.price * quantity
-    if update_data.get("booking_id") is not None:
-        booking_svc.get_booking(update_data["booking_id"])
+    update_data["subtotal"] = round(service.price * quantity, 2)
+    booking_id = update_data.get("booking_id")
+    if booking_id is None:
+        booking_id = bs.booking_id
+    else:
+        booking_svc.get_booking(booking_id)
     
     booking_svc.change_total(bs.booking_id, -(bs.subtotal or 0))
-    updated = repo.update(bs, update_data)
-    booking_svc.change_total(updated.booking_id, updated.subtotal)
-    return updated
+    booking_svc.change_total(booking_id, update_data["subtotal"])
+    return repo.update(bs, update_data)
 
 
 @router.delete("/api/{booking_service_id}")
@@ -117,6 +122,7 @@ def delete_booking_service(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Удалить услугу в бронировании."""
+    booking_svc.lock_for_write()
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
@@ -160,6 +166,7 @@ def add_service_to_booking(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Добавить услугу к брони."""
+    booking_svc.lock_for_write()
     # Сначала проверяем, что бронь и услуга существуют, и только потом создаём запись
     booking_svc.get_booking(booking_id)
     service = service_svc.get_service(service_id)
@@ -170,6 +177,7 @@ def add_service_to_booking(
         )
     subtotal = service.price * quantity
     
+    booking_svc.change_total(booking_id, subtotal)
     repo.create({
         "booking_id": booking_id,
         "service_id": service_id,
@@ -177,7 +185,7 @@ def add_service_to_booking(
         "subtotal": subtotal
     })
 
-    booking_svc.register_additional_charge(booking_id, subtotal)
+    booking_svc.create_pending_payment(booking_id, subtotal)
     
     return RedirectResponse(url=f"/booking-services/booking/{booking_id}/add", status_code=303)
 
@@ -189,6 +197,7 @@ def delete_booking_service_web(
     booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Удалить услугу из брони через веб."""
+    booking_svc.lock_for_write()
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
