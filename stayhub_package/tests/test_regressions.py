@@ -885,3 +885,19 @@ def test_editing_a_booking_service_changes_the_total(client):
     assert client.put(url, json={"booking_id": other["id"]}).json()["booking_id"] == other["id"]
     assert _total(client, booking["id"]) == booking["total_cost"]
     assert _total(client, other["id"]) == other["total_cost"] + 15
+
+
+@pytest.mark.parametrize("via_page", [True, False])
+def test_adding_a_booking_service_keeps_the_agreed_room_price(client, via_page):
+    booking, _ = _own_booking(client)
+    client.put(f"/rooms/api/{booking['room_id']}", json={"price_per_night": 80})
+    if via_page:
+        _submit(client, f"/booking-services/booking/{booking['id']}/add",
+                {"service_id": _service(client, 5), "quantity": 1})
+    else:
+        _add_extra(client, booking["id"], 5)
+    assert _total(client, booking["id"]) == booking["total_cost"] + 5
+    assert _payments(client, booking["id"]) == {booking["total_cost"]: "pending", 5: "pending"}
+    # Кнопка пересчёта по-прежнему берёт текущую цену номера.
+    _submit(client, f"/bookings/{booking['id']}/recalculate", {})
+    assert _total(client, booking["id"]) == 80 * 2 + 5

@@ -357,11 +357,11 @@ class BookingService:
         self.db.commit()
 
     def register_additional_charge(self, booking_id: int, amount: float) -> None:
-        """Учесть доплату: пересчитать бронь и создать ожидающий платеж."""
+        """Учесть доплату: добавить её к итогу брони и создать ожидающий платеж."""
         if amount is None or amount <= 0:
             return
 
-        self.recalculate_cost(booking_id)
+        self.change_total(booking_id, amount)
         self._create_pending_payment(booking_id, amount)
 
     def _ensure_valid_status(self, status: str) -> None:
