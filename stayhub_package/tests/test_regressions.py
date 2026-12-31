@@ -843,3 +843,45 @@ def test_restoring_a_cancelled_booking_restores_paid_payments(client, via, statu
     assert _payments(client, booking["id"]) == {booking["total_cost"]: "pending_refund"}
     _set_status(client, booking, start, status, via)
     assert _payments(client, booking["id"]) == {booking["total_cost"]: "completed"}
+
+
+# Услуги меняют итог брони только на свою стоимость
+
+def _add_extra(client, booking_id, price, quantity=1):
+    r = client.post("/booking-services/api", json={
+        "booking_id": booking_id, "service_id": _service(client, price), "quantity": quantity})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def _total(client, booking_id):
+    return client.get(f"/bookings/api/{booking_id}").json()["total_cost"]
+
+
+@pytest.mark.parametrize("via_page", [True, False])
+def test_removing_a_booking_service_lowers_the_total(client, via_page):
+    booking, _ = _own_booking(client)
+    extra = _add_extra(client, booking["id"], 5)
+    assert _total(client, booking["id"]) == booking["total_cost"] + 5
+    client.put(f"/rooms/api/{booking['room_id']}", json={"price_per_night": 80})
+    if via_page:
+        _submit(client, f"/booking-services/{extra}/delete", {})
+    else:
+        assert client.delete(f"/booking-services/api/{extra}").status_code == 200
+    assert _total(client, booking["id"]) == booking["total_cost"]
+
+
+def test_editing_a_booking_service_changes_the_total(client):
+    booking, _ = _own_booking(client)
+    other, _ = _own_booking(client)
+    extra = _add_extra(client, booking["id"], 5)
+    client.put(f"/rooms/api/{booking['room_id']}", json={"price_per_night": 80})
+    url = f"/booking-services/api/{extra}"
+    assert client.put(url, json={"quantity": 3}).json()["subtotal"] == 15
+    assert _total(client, booking["id"]) == booking["total_cost"] + 15
+
+    assert client.put(url, json={"booking_id": 999999}).status_code == 404
+    assert _total(client, booking["id"]) == booking["total_cost"] + 15
+    assert client.put(url, json={"booking_id": other["id"]}).json()["booking_id"] == other["id"]
+    assert _total(client, booking["id"]) == booking["total_cost"]
+    assert _total(client, other["id"]) == other["total_cost"] + 15

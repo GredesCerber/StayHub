@@ -347,6 +347,15 @@ class BookingService:
             "status": "pending"
         })
 
+    def change_total(self, booking_id: int, amount: float) -> None:
+        """Изменить итог брони на сумму услуги, не пересчитывая номер по текущей цене."""
+        booking = self.repository.get_by_id(booking_id)
+        if not booking or not amount:
+            return
+
+        booking.total_cost = (booking.total_cost or 0) + amount
+        self.db.commit()
+
     def register_additional_charge(self, booking_id: int, amount: float) -> None:
         """Учесть доплату: пересчитать бронь и создать ожидающий платеж."""
         if amount is None or amount <= 0:
