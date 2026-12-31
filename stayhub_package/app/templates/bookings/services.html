@@ -18,15 +18,16 @@
                 <p><strong>{{ t('bookings.room_label') }}</strong> {{ booking.room.room_number }} ({{ booking.room.room_type }})</p>
                 <p><strong>{{ t('bookings.check_in_label') }}</strong> {{ booking.check_in_date|fmt_date }}</p>
                 <p><strong>{{ t('bookings.check_out_label') }}</strong> {{ booking.check_out_date|fmt_date }}</p>
+                <p><strong>{{ t('bookings.total_label') }}</strong> {{ (booking.total_cost or 0)|fmt_money }}</p>
                 <p><strong>{{ t('bookings.status_label') }}</strong> 
-                    <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'warning' if booking.status == 'pending' else 'secondary' }}">
+                    <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'warning text-dark' if booking.status == 'pending' else 'secondary' }}">
                         {{ t('status.booking.' ~ booking.status) if booking.status in ['confirmed', 'pending', 'completed', 'cancelled'] else booking.status }}
                     </span>
                 </p>
             </div>
         </div>
         
-        <div class="card">
+        <div class="card mb-4 mb-md-0">
             <div class="card-header">
                 <h5><i class="bi bi-plus-circle"></i> {{ t('bookings.add_service') }}</h5>
             </div>
@@ -90,7 +91,7 @@
                             <td>{{ bs.quantity }}</td>
                             <td>{{ (bs.subtotal or 0)|fmt_money }}</td>
                             <td>
-                                <form method="post" action="/booking-services/{{ bs.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('bookings.confirm_delete_service')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger">
+                                <form method="post" action="/booking-services/{{ bs.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('bookings.confirm_delete_service')|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}">
                                     <i class="bi bi-trash"></i>
                                 </button></form>
                             </td>
@@ -110,12 +111,12 @@
             </div>
         </div>
         
-        <div class="mt-3">
+        <div class="mt-3 d-flex flex-wrap gap-2">
             <a href="/bookings" class="btn btn-secondary">
                 <i class="bi bi-arrow-left"></i> {{ t('bookings.back_to_bookings') }}
             </a>
             <form action="/bookings/{{ booking.id }}/recalculate" method="POST" class="d-inline">
-                <button type="submit" class="btn btn-info text-white">
+                <button type="submit" class="btn btn-info">
                     <i class="bi bi-calculator"></i> {{ t('bookings.recalculate') }}
                 </button>
             </form>

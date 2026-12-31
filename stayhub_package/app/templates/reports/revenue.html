@@ -21,7 +21,7 @@
     </div>
     
     <div class="col-md-6">
-        <div class="card bg-info text-white">
+        <div class="card bg-info text-dark">
             <div class="card-body text-center">
                 <h2>{{ payment_count }}</h2>
                 <p class="mb-0">{{ t('reports.payment_count') }}</p>
@@ -50,7 +50,7 @@
                         {% for method, amount in revenue_by_method.items() %}
                         <tr>
                             <td>
-                                <span class="badge bg-{{ 'primary' if method == 'card' else 'success' if method == 'cash' else 'info' }}">
+                                <span class="badge bg-{{ 'primary' if method == 'card' else 'success' if method == 'cash' else 'info text-dark' }}">
                                     {% if method in ('card', 'cash', 'transfer') %}{{ t('payment_method.' ~ method) }}{% else %}{{ method|capitalize }}{% endif %}
                                 </span>
                             </td>
