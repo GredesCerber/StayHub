@@ -78,8 +78,17 @@ class CostBreakdown(BaseModel):
     total_cost: float
 
 
-class Booking(BookingBase):
-    """Схема ответа с данными бронирования."""
+class Booking(BaseModel):
+    """Схема ответа с данными бронирования.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    guest_id: int
+    room_id: int
+    check_in_date: date
+    check_out_date: date
+    status: str
     id: int
     total_cost: Optional[float] = None
 

@@ -8,6 +8,7 @@ import pytest
 
 from app.database import SessionLocal
 from app.models.booking import Booking
+from app.models.booking_service import BookingService
 from app.models.guest import Guest
 from app.models.payment import Payment
 from app.models.room import Room
@@ -929,3 +930,20 @@ def test_edit_form_checks_only_changed_fields(client, url, make, change, bad):
     _submit(client, f"{url}/{record}/edit", {**form, **change})
     after = _record(client, url, record)
     assert {key: after[key] for key in change} == change
+
+
+# Ответы API описывают то, что лежит в базе
+
+def test_unknown_values_in_old_rows_do_not_break_the_api(client):
+    booking, _ = _own_booking(client)
+    [payment] = _insert(Payment(booking_id=booking["id"], amount=0, payment_method="cheque", status="failed"))
+    [old_booking] = _insert(Booking(guest_id=booking["guest_id"], room_id=booking["room_id"], total_cost=0,
+                                    check_in_date=BASE, check_out_date=BASE, status="archived"))
+    [extra] = _insert(BookingService(booking_id=old_booking, service_id=_service(client), quantity=-1, subtotal=-10))
+    for url, record in (("/payments", payment), ("/bookings", old_booking), ("/booking-services", extra)):
+        assert client.get(f"{url}/api/{record}").json()["id"] == record
+        assert client.get(f"{url}/api").status_code == 200
+    # Ввод проверяется, как раньше.
+    r = client.post("/payments/api", json={
+        "booking_id": booking["id"], "amount": 5, "payment_method": "card", "status": "failed"})
+    assert r.status_code == 422
