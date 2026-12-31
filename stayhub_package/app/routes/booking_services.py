@@ -69,7 +69,7 @@ def create_booking_service(
     # Сначала проверяем, что бронь и услуга существуют, и только потом создаём запись
     booking_svc.get_booking(booking_service.booking_id)
     service = service_svc.get_service(booking_service.service_id)
-    subtotal = round(service.price * booking_service.quantity, 2)
+    subtotal = service.price * booking_service.quantity
     
     data = booking_service.model_dump()
     data["subtotal"] = subtotal
@@ -97,7 +97,7 @@ def update_booking_service(
     service_id = update_data.get("service_id") or bs.service_id
     quantity = update_data.get("quantity") or bs.quantity
     service = service_svc.get_service(service_id)
-    update_data["subtotal"] = round(service.price * quantity, 2)
+    update_data["subtotal"] = service.price * quantity
     
     return repo.update(bs, update_data)
 
@@ -158,7 +158,7 @@ def add_service_to_booking(
             f"/booking-services/booking/{booking_id}/add",
             ValidationException(t("errors.quantity_min"))
         )
-    subtotal = round(service.price * quantity, 2)
+    subtotal = service.price * quantity
     
     repo.create({
         "booking_id": booking_id,

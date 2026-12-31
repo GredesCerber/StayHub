@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Integer, Float, Date, String, ForeignKey
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, validates
 from app.database import Base
 
 
@@ -16,3 +16,8 @@ class Booking(Base):
 
     guest = relationship("Guest", backref="bookings")
     room = relationship("Room", backref="bookings")
+
+    @validates("total_cost")
+    def _round_to_cents(self, _key, value):
+        """Хранить сумму до центов, без хвостов вида 0.30000000000000004."""
+        return None if value is None else round(value, 2)

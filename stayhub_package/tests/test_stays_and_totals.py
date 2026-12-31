@@ -158,6 +158,10 @@ def test_amounts_are_rounded_to_cents(client):
     added = client.post("/booking-services/api", json={
         "booking_id": booking["id"], "service_id": _service(client, price=0.1), "quantity": 3})
     assert added.json()["subtotal"] == 0.3
+    assert client.put(f"/booking-services/api/{added.json()['id']}", json={"quantity": 3}).json()["subtotal"] == 0.3
+    assert [p["amount"] for p in client.get("/payments/api", params={"booking_id": booking["id"]}).json()
+            if p["amount"] < 1] == [0.3]
+    assert client.get(f"/bookings/api/{booking['id']}").json()["total_cost"] == 300.27
     assert client.get(f"/bookings/api/{booking['id']}/cost").json()["total_cost"] == 300.27
 
 

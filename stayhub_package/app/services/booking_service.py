@@ -342,7 +342,8 @@ class BookingService:
 
     def _create_pending_payment(self, booking_id: int, amount: float) -> None:
         """Создать ожидающий платеж по брони, если сумма положительная."""
-        if amount is None or amount <= 0:
+        amount = round(amount or 0, 2)
+        if amount <= 0:
             return
 
         method = self._get_auto_payment_method()
