@@ -1,5 +1,5 @@
 """Репозиторий бронирований для операций с БД."""
-from typing import List, Optional
+from typing import Collection, List, Optional
 from datetime import date, timedelta
 from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
@@ -46,7 +46,8 @@ class BookingRepository(BaseRepository[Booking]):
         check_in: date,
         check_out: date,
         exclude_booking_id: Optional[int] = None,
-        buffer_days: int = 0
+        buffer_days: int = 0,
+        ignored_ids: Collection[int] = ()
     ) -> List[Booking]:
         """Получить брони, пересекающие окно дат с учётом буфера.
 
@@ -71,6 +72,8 @@ class BookingRepository(BaseRepository[Booking]):
 
         if exclude_booking_id:
             query = query.filter(Booking.id != exclude_booking_id)
+        if ignored_ids:
+            query = query.filter(Booking.id.not_in(ignored_ids))
 
         return query.all()
     

@@ -293,6 +293,44 @@ def test_stay_completed_early_frees_the_room(client):
     assert _booking(client, room, start).status_code == 201
 
 
+def _on_day(monkeypatch, day):
+    """Наступил день day: по нему решается, выехал ли уже гость завершённой брони."""
+    class Day(date):
+        @classmethod
+        def today(cls):
+            return day
+
+    monkeypatch.setattr(booking_repository, "date", Day)
+
+
+@pytest.mark.parametrize("arrival", [2, 6], ids=["planned_nights", "turnover_window"])
+def test_stay_can_be_extended_after_the_previous_guest_left_early(client, monkeypatch, arrival):
+    """Плановый выезд прошлого гостя уже наступил, а в номере после него давно живёт другой."""
+    room = _room(client)
+    early = _booking(client, room, BASE, nights=5).json()["id"]
+    _status(client, early, "completed")
+    stay = _booking(client, room, BASE + timedelta(days=arrival), nights=5, status="confirmed").json()["id"]
+    _on_day(monkeypatch, BASE + timedelta(days=arrival + 4))
+
+    def leave_on(day):
+        return client.put(f"/bookings/api/{stay}", json={
+            "check_out_date": (BASE + timedelta(days=day)).isoformat()}).status_code
+
+    assert leave_on(arrival + 7) == 200
+    assert _booking(client, room, BASE + timedelta(days=arrival + 12)).status_code == 201
+    assert leave_on(arrival + 11) == 409
+
+
+def test_cancelled_booking_does_not_come_back_onto_a_completed_stay(client, monkeypatch):
+    room = _room(client)
+    cancelled = _booking(client, room, BASE + timedelta(days=1), status="cancelled").json()["id"]
+    _status(client, _booking(client, room, BASE, nights=5).json()["id"], "completed")
+    _on_day(monkeypatch, BASE + timedelta(days=5))
+    response = client.put(f"/bookings/api/{cancelled}", json={
+        "status": "confirmed", "check_out_date": (BASE + timedelta(days=4)).isoformat()})
+    assert response.status_code == 409, response.text
+
+
 def test_room_vacated_today_is_in_turnover_despite_later_booking(client):
     room = _room(client)
     _finish_today(client, room)
