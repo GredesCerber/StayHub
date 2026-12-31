@@ -225,7 +225,7 @@ def update_room_form(
         "description": description
     }
     try:
-        check_form(RoomUpdate, form)
+        check_form(RoomUpdate, form, stored=service.get_room(room_id))
         service.update_room(room_id, dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:

@@ -163,7 +163,7 @@ def update_guest_form(
         "id_document": id_document
     }
     try:
-        check_form(GuestUpdate, form)
+        check_form(GuestUpdate, form, stored=service.get_guest(guest_id))
         service.update_guest(guest_id, form)
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:

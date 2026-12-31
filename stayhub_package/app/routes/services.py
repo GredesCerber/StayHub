@@ -179,7 +179,7 @@ def update_service_form(
         "is_active": is_active
     }
     try:
-        check_form(ServiceUpdate, form)
+        check_form(ServiceUpdate, form, stored=service.get_service(service_id))
         service.update_service(service_id, form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:

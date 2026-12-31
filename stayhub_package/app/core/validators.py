@@ -26,14 +26,28 @@ PAYMENT_METHODS = ["cash", "card", "transfer"]
 _CHECKED_BY_SERVICES = {"greater_than", "greater_than_equal", "string_too_short"}
 
 
-def check_form(schema: type[BaseModel], data: dict) -> None:
-    """Проверить данные HTML-формы той же схемой, что и JSON API."""
+def check_form(schema: type[BaseModel], data: dict, stored: object = None) -> None:
+    """Проверить данные HTML-формы той же схемой, что и JSON API.
+
+    stored - запись, которую правят: поле, которое в форме не меняли, не проверяется,
+    иначе старую запись с длинным или большим значением нельзя было бы сохранить.
+    """
     try:
         schema(**data)
     except ValidationError as exc:
         for error in exc.errors():
-            if error["type"] not in _CHECKED_BY_SERVICES:
-                raise ValidationException(_describe_error(error)) from exc
+            field = error["loc"][0]
+            if error["type"] in _CHECKED_BY_SERVICES or _is_unchanged(stored, field, data.get(field)):
+                continue
+            raise ValidationException(_describe_error(error)) from exc
+
+
+def _is_unchanged(stored: object, field: str, value: object) -> bool:
+    """Совпадает ли поле формы с сохранённым (браузер отправляет переводы строк как CRLF)."""
+    old = getattr(stored, field, None)
+    if isinstance(old, str) and isinstance(value, str):
+        return old.replace("\r\n", "\n") == value.replace("\r\n", "\n")
+    return old is not None and old == value
 
 
 def _describe_error(error: dict) -> str:

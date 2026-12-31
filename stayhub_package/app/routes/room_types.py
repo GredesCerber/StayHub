@@ -144,7 +144,7 @@ def update_room_type_form(
             "default_capacity": int(capacity_value) if capacity_value else None,
             "default_price": float(price_value.replace(",", ".")) if price_value else None
         }
-        check_form(RoomTypeUpdate, data)
+        check_form(RoomTypeUpdate, data, stored=service.get_type(type_id))
         service.update_type(type_id, data)
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:

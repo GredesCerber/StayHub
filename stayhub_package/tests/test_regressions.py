@@ -901,3 +901,31 @@ def test_adding_a_booking_service_keeps_the_agreed_room_price(client, via_page):
     # Кнопка пересчёта по-прежнему берёт текущую цену номера.
     _submit(client, f"/bookings/{booking['id']}/recalculate", {})
     assert _total(client, booking["id"]) == 80 * 2 + 5
+
+
+# Старую запись за пределами ограничений можно править, не трогая это поле
+
+@pytest.mark.parametrize("url, make, change, bad", [
+    ("/rooms", lambda n: Room(room_number=f"OLD-ROOM-{n}", room_type="Хостел", capacity=12, price_per_night=20,
+                              description="Общая\nкомната " * 30),
+     {"price_per_night": 25}, {"capacity": 13}),
+    ("/guests", lambda n: Guest(first_name="Рег", last_name="Тест", email=f"form{n}@localhost", phone="7" * 25),
+     {"last_name": "Новая"}, {"phone": "7" * 26}),
+    ("/services", lambda n: Service(name=f"{n} " + "ф" * 120, price=5), {"price": 6}, {"name": "ф" * 121}),
+    ("/room-types", lambda n: RoomType(code=f"FORM{n}", name=f"Форма {n}", default_capacity=12),
+     {"default_price": 30}, {"default_capacity": 13}),
+])
+def test_edit_form_checks_only_changed_fields(client, url, make, change, bad):
+    [record] = _insert(make(_uid()))
+    before = _record(client, url, record)
+    form = {key: str(value).replace("\n", "\r\n") for key, value in before.items()
+            if key not in ("id", "code", "status") and value is not None}
+
+    page = client.post(f"{url}/{record}/edit", data={**form, **bad}, follow_redirects=False)
+    assert page.status_code == 200
+    assert "at most" in page.text
+    assert _record(client, url, record) == before
+
+    _submit(client, f"{url}/{record}/edit", {**form, **change})
+    after = _record(client, url, record)
+    assert {key: after[key] for key in change} == change
