@@ -10,7 +10,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
 
 router = APIRouter(prefix="/guests", tags=["guests"])
-from app.templating import templates, redirect_with_error, error_text
+from app.templating import templates, redirect_with_error
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
@@ -122,7 +122,7 @@ def create_guest_form(
         return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": None,
-            "error": error_text(e)
+            "error": str(e)
         })
 
 
@@ -165,7 +165,7 @@ def update_guest_form(
         return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": guest,
-            "error": error_text(e)
+            "error": str(e)
         })
 
 

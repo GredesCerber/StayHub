@@ -50,16 +50,8 @@ class GuestFilter(BaseModel):
     phone: Optional[str] = None
 
 
-class Guest(BaseModel):
+class Guest(GuestBase):
     """Схема ответа с данными гостя."""
-    # Записи из форм не проходят ограничения API, поэтому ответ их не повторяет:
-    # иначе одна такая запись ломает весь список.
     id: int
-    first_name: str = Field(..., description="Имя гостя")
-    last_name: str = Field(..., description="Фамилия гостя")
-    email: str = Field(..., description="Адрес электронной почты")
-    phone: Optional[str] = Field(default=None, description="Телефон")
-    address: Optional[str] = Field(default=None, description="Адрес")
-    id_document: Optional[str] = Field(default=None, description="Номер документа")
 
     model_config = ConfigDict(from_attributes=True)

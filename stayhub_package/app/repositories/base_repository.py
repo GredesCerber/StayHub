@@ -1,5 +1,5 @@
 """Базовый репозиторий с общими CRUD-операциями."""
-from typing import Collection, TypeVar, Generic, Type, List, Optional
+from typing import TypeVar, Generic, Type, List, Optional
 from sqlalchemy.orm import Session
 from app.database import Base
 
@@ -17,7 +17,7 @@ class BaseRepository(Generic[ModelType]):
         """Получить запись по ID."""
         return self.db.query(self.model).filter(self.model.id == id).first()
     
-    def get_all(self, skip: int = 0, limit: Optional[int] = None) -> List[ModelType]:
+    def get_all(self, skip: int = 0, limit: int = 100) -> List[ModelType]:
         """Получить все записи с пагинацией."""
         return self.db.query(self.model).offset(skip).limit(limit).all()
     
@@ -33,13 +33,10 @@ class BaseRepository(Generic[ModelType]):
         self.db.refresh(db_obj)
         return db_obj
     
-    def update(self, db_obj: ModelType, obj_data: dict, clearable: Collection[str] = ()) -> ModelType:
-        """Обновить существующую запись.
-
-        None значит "не менять", кроме полей из clearable: их None очищает.
-        """
+    def update(self, db_obj: ModelType, obj_data: dict) -> ModelType:
+        """Обновить существующую запись."""
         for key, value in obj_data.items():
-            if value is not None or key in clearable:
+            if value is not None:
                 setattr(db_obj, key, value)
         self.db.commit()
         self.db.refresh(db_obj)

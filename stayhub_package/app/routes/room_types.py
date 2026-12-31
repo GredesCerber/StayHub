@@ -9,7 +9,7 @@ from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
 router = APIRouter(prefix="/room-types", tags=["room-types"])
-from app.templating import templates, error_text
+from app.templating import templates
 
 
 def get_room_type_service(db: Session = Depends(get_db)) -> RoomTypeService:
@@ -92,7 +92,7 @@ def create_room_type_form(
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": None,
-            "error": error_text(e)
+            "error": str(e)
         })
 
 
@@ -135,7 +135,7 @@ def update_room_type_form(
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": room_type,
-            "error": error_text(e)
+            "error": str(e)
         })
 
 

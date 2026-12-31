@@ -81,9 +81,7 @@ class RoomTypeService:
             for room in self.room_repository.get_by_type(room_type.name):
                 room.room_type = data["name"]
 
-        return self.repository.update(
-            room_type, data, clearable={"description", "default_capacity", "default_price"}
-        )
+        return self.repository.update(room_type, data)
 
     def delete_type(self, type_id: int) -> None:
         room_type = self.get_type(type_id)

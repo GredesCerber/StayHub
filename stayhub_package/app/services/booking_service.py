@@ -205,7 +205,7 @@ class BookingService:
             raise NotFoundException("booking", booking_id)
         return booking
     
-    def get_all_bookings(self, skip: int = 0, limit: Optional[int] = None) -> List[Booking]:
+    def get_all_bookings(self, skip: int = 0, limit: int = 100) -> List[Booking]:
         """Получить все брони с пагинацией."""
         return self.repository.get_all(skip, limit)
     
@@ -419,10 +419,18 @@ class BookingService:
         check_in = booking_data.get("check_in_date") or booking.check_in_date
         check_out = booking_data.get("check_out_date") or booking.check_out_date
         
-        # Проверяем доступность для новых дат/номера; отменённая бронь номер не занимает
+        # Пересечения важны, если бронь переносят или снова делают активной:
+        # правка гостя или статуса номер заново не занимает, отменённая бронь его не держит
         status = booking_data.get("status") or booking.status
+        is_moved = (room_id, check_in, check_out) != (
+            booking.room_id, booking.check_in_date, booking.check_out_date
+        )
+        is_reactivated = (
+            status in self.BOOKING_ACTIVE_STATUSES
+            and booking.status not in self.BOOKING_ACTIVE_STATUSES
+        )
         is_available = self.check_room_availability(room_id, check_in, check_out, booking_id)
-        if status != "cancelled" and not is_available:
+        if (is_reactivated or (is_moved and status != "cancelled")) and not is_available:
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         

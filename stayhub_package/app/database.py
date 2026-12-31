@@ -5,7 +5,7 @@
 """
 import os
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 SQLALCHEMY_DATABASE_URL = os.getenv("STAYHUB_DB_URL", "sqlite:///./stayhub.db")
@@ -13,14 +13,6 @@ SQLALCHEMY_DATABASE_URL = os.getenv("STAYHUB_DB_URL", "sqlite:///./stayhub.db")
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
 )
-
-
-@event.listens_for(engine, "connect")
-def _use_unicode_lower(connection, _record) -> None:
-    """Встроенная lower() в SQLite меняет регистр только у латиницы, а поиск нужен и по-русски."""
-    connection.create_function("lower", 1, lambda value: value.lower() if isinstance(value, str) else value)
-
-
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 Base = declarative_base()

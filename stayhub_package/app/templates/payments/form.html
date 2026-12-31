@@ -10,9 +10,6 @@
                 <h4><i class="bi bi-credit-card"></i> {{ t('payments.edit_title') if payment else t('payments.heading_add') }}</h4>
             </div>
             <div class="card-body">
-                {% if error %}
-                <div class="alert alert-danger" role="alert">{{ error }}</div>
-                {% endif %}
                 <form method="POST" action="{{ '/payments/' ~ payment.id ~ '/edit' if payment else '/payments/new' }}">
                     <div class="mb-3">
                         <label for="booking_id" class="form-label">{{ t('payments.field_booking') }}</label>

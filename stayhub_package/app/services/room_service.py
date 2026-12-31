@@ -96,7 +96,7 @@ class RoomService:
             raise NotFoundException("room", room_id)
         return room
     
-    def get_all_rooms(self, skip: int = 0, limit: Optional[int] = None) -> List[Room]:
+    def get_all_rooms(self, skip: int = 0, limit: int = 100) -> List[Room]:
         """Получить все номера с пагинацией."""
         return self.repository.get_all(skip, limit)
     
@@ -167,7 +167,7 @@ class RoomService:
         if room_data.get("capacity") is not None and room_data["capacity"] <= 0:
             raise ValidationException(t("errors.capacity_min"))
         
-        return self.repository.update(room, room_data, clearable={"description"})
+        return self.repository.update(room, room_data)
     
     def delete_room(self, room_id: int) -> None:
         """Удалить номер."""

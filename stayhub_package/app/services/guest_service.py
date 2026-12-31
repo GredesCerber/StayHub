@@ -23,7 +23,7 @@ class GuestService:
             raise NotFoundException("guest", guest_id)
         return guest
     
-    def get_all_guests(self, skip: int = 0, limit: Optional[int] = None) -> List[Guest]:
+    def get_all_guests(self, skip: int = 0, limit: int = 100) -> List[Guest]:
         """Получить всех гостей с пагинацией."""
         return self.repository.get_all(skip, limit)
 
@@ -75,7 +75,7 @@ class GuestService:
             if existing:
                 raise DuplicateException("guest", "email", new_email)
         
-        return self.repository.update(guest, guest_data, clearable={"phone", "address", "id_document"})
+        return self.repository.update(guest, guest_data)
     
     def delete_guest(self, guest_id: int) -> None:
         """Удалить гостя."""
