@@ -158,7 +158,7 @@ def create_room_form(
     room_type: str = Form(...),
     capacity: int = Form(...),
     price_per_night: float = Form(...),
-    is_available: bool = Form(True),
+    is_available: bool = Form(False),
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
@@ -207,7 +207,7 @@ def update_room_form(
     room_type: str = Form(...),
     capacity: int = Form(...),
     price_per_night: float = Form(...),
-    is_available: bool = Form(True),
+    is_available: bool = Form(False),
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):

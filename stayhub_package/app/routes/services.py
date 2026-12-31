@@ -126,7 +126,7 @@ def create_service_form(
     name: str = Form(...),
     description: str = Form(None),
     price: float = Form(...),
-    is_active: bool = Form(True),
+    is_active: bool = Form(False),
     service: ServiceService = Depends(get_service_service)
 ):
     """Создать услугу из формы."""
@@ -164,7 +164,7 @@ def update_service_form(
     name: str = Form(...),
     description: str = Form(None),
     price: float = Form(...),
-    is_active: bool = Form(True),
+    is_active: bool = Form(False),
     service: ServiceService = Depends(get_service_service)
 ):
     """Обновить услугу из формы."""

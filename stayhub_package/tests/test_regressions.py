@@ -408,3 +408,51 @@ def test_form_rejects_unknown_status(client, editing, lang, expected):
     assert expected in page.text
     assert client.get("/bookings/api", params={"guest_id": guest}).json() == []
     assert client.get(f"/bookings/api/{booking['id']}").json()["status"] == "pending"
+
+
+# Формы номеров, услуг и гостей: сохраняется ровно то, что отправил браузер
+
+def _service_form(**overrides):
+    data = {"name": f"Форма-услуга {_uid()}", "description": "Описание", "price": "10", "is_active": "true"}
+    return {key: value for key, value in {**data, **overrides}.items() if value is not None}
+
+
+def _room_form(**overrides):
+    data = {"room_number": f"F{_uid()}", "room_type": "Стандарт", "capacity": "2",
+            "price_per_night": "50", "is_available": "true", "description": "Описание"}
+    return {key: value for key, value in {**data, **overrides}.items() if value is not None}
+
+
+def _submit(client, url, data):
+    response = client.post(url, data=data, follow_redirects=False)
+    assert response.status_code == 303, response.text[:500]
+
+
+@pytest.mark.parametrize("ticked", [True, False])
+def test_service_form_saves_checkbox(client, ticked):
+    """Браузер не отправляет неотмеченный флажок совсем."""
+    data = _service_form(is_active="true" if ticked else None)
+    _submit(client, "/services/new", data)
+    created = client.get("/services/api", params={"name": data["name"]}).json()[0]
+    assert created["is_active"] is ticked
+
+    edited = _service_form(name=data["name"], is_active=None if ticked else "true")
+    _submit(client, f"/services/{created['id']}/edit", edited)
+    assert client.get(f"/services/api/{created['id']}").json()["is_active"] is not ticked
+
+
+@pytest.mark.parametrize("ticked", [True, False])
+def test_room_form_saves_checkbox(client, ticked):
+    data = _room_form(room_type=f"Тип {_uid()}", is_available="true" if ticked else None)
+    _submit(client, "/rooms/new", data)
+    created = client.get("/rooms/api", params={"room_type": data["room_type"]}).json()[0]
+    assert created["is_available"] is ticked
+
+    edited = {**data, "is_available": None if ticked else "true"}
+    _submit(client, f"/rooms/{created['id']}/edit", _room_form(**edited))
+    assert client.get(f"/rooms/api/{created['id']}").json()["is_available"] is not ticked
+
+
+def test_api_still_creates_active_records_by_default(client):
+    assert client.get(f"/services/api/{_service(client)}").json()["is_active"] is True
+    assert client.get(f"/rooms/api/{_room(client)}").json()["is_available"] is True
