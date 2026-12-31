@@ -112,7 +112,7 @@ def rooms_list(
     if normalized_room_type or is_avail is not None:
         rooms = service.search_rooms(room_type=normalized_room_type, is_available=is_avail)
     else:
-        rooms = service.get_all_rooms()
+        rooms = service.get_all_rooms(limit=None)
 
     room_type_options = service.get_room_type_options()
     room_type_map = {}

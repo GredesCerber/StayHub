@@ -175,7 +175,7 @@ def bookings_list(
             room_id=room_id
         )
     else:
-        bookings = service.get_all_bookings()
+        bookings = service.get_all_bookings(limit=None)
     
     return templates.TemplateResponse(request, "bookings/list.html", {
         "request": request, 
@@ -193,8 +193,8 @@ def new_booking_form(
     guest_service: GuestService = Depends(get_guest_service)
 ):
     """Страница формы новой брони."""
-    rooms = room_service.get_all_rooms()
-    guests = guest_service.get_all_guests()
+    rooms = room_service.get_all_rooms(limit=None)
+    guests = guest_service.get_all_guests(limit=None)
     today_value = date.today()
     default_check_in = today_value.isoformat()
     default_check_out = _next_day(today_value).isoformat()
@@ -234,8 +234,8 @@ def create_booking_form(
         return RedirectResponse(url="/bookings", status_code=303)
     except Exception as e:
         booking_service.db.rollback()  # иначе после сбоя запроса сессия непригодна
-        rooms = room_service.get_all_rooms()
-        guests = guest_service.get_all_guests()
+        rooms = room_service.get_all_rooms(limit=None)
+        guests = guest_service.get_all_guests(limit=None)
         today_value = date.today()
         min_check_in = today_value.isoformat()
         min_check_out = _next_day(today_value).isoformat()
@@ -274,8 +274,8 @@ def edit_booking_form(
 ):
     """Страница редактирования брони."""
     booking = booking_service.get_booking(booking_id)
-    rooms = room_service.get_all_rooms()
-    guests = guest_service.get_all_guests()
+    rooms = room_service.get_all_rooms(limit=None)
+    guests = guest_service.get_all_guests(limit=None)
     today_value = date.today()
     min_check_in = today_value.isoformat()
     if booking.check_in_date and booking.check_in_date < today_value:
@@ -322,8 +322,8 @@ def update_booking_form(
     except Exception as e:
         booking_service.db.rollback()
         booking = booking_service.get_booking(booking_id)
-        rooms = room_service.get_all_rooms()
-        guests = guest_service.get_all_guests()
+        rooms = room_service.get_all_rooms(limit=None)
+        guests = guest_service.get_all_guests(limit=None)
         today_value = date.today()
         min_check_in = today_value.isoformat()
         if booking.check_in_date and booking.check_in_date < today_value:

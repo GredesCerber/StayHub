@@ -111,7 +111,7 @@ def payments_list(
     if status or payment_method:
         payments = service.search_payments(status=status, payment_method=payment_method)
     else:
-        payments = service.get_all_payments()
+        payments = service.get_all_payments(limit=None)
     
     return templates.TemplateResponse(request, "payments/list.html", {
         "request": request, 
@@ -175,7 +175,7 @@ def edit_payment_form(
 ):
     """Страница редактирования платежа."""
     payment = payment_service.get_payment(payment_id)
-    bookings = booking_service.get_all_bookings()
+    bookings = booking_service.get_all_bookings(limit=None)
     return templates.TemplateResponse(request, "payments/form.html", {
         "request": request, 
         "payment": payment, 
@@ -206,7 +206,7 @@ def update_payment_form(
         return RedirectResponse(url="/payments", status_code=303)
     except Exception as e:
         payment = payment_service.get_payment(payment_id)
-        bookings = booking_service.get_all_bookings()
+        bookings = booking_service.get_all_bookings(limit=None)
         return templates.TemplateResponse(request, "payments/form.html", {
             "request": request, 
             "payment": payment, 

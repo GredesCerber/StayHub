@@ -104,7 +104,7 @@ def services_list(
     if name or active is not None:
         services = service.search_services(name=name, is_active=active)
     else:
-        services = service.get_all_services()
+        services = service.get_all_services(limit=None)
     
     return templates.TemplateResponse(request, "services/list.html", {
         "request": request, 

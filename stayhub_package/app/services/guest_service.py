@@ -23,7 +23,7 @@ class GuestService:
             raise NotFoundException("guest", guest_id)
         return guest
     
-    def get_all_guests(self, skip: int = 0, limit: int = 100) -> List[Guest]:
+    def get_all_guests(self, skip: int = 0, limit: Optional[int] = 100) -> List[Guest]:
         """Получить всех гостей с пагинацией."""
         return self.repository.get_all(skip, limit)
 

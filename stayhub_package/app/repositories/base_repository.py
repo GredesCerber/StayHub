@@ -21,9 +21,9 @@ class BaseRepository(Generic[ModelType]):
         """Получить запись по ID."""
         return self.db.query(self.model).filter(self.model.id == id).first()
     
-    def get_all(self, skip: int = 0, limit: int = 100) -> List[ModelType]:
-        """Получить все записи с пагинацией."""
-        return self.db.query(self.model).offset(skip).limit(limit).all()
+    def get_all(self, skip: int = 0, limit: Optional[int] = 100) -> List[ModelType]:
+        """Получить записи по порядку id с пагинацией; limit=None - без ограничения."""
+        return self.db.query(self.model).order_by(self.model.id).offset(skip).limit(limit).all()
     
     def count(self) -> int:
         """Посчитать все записи."""

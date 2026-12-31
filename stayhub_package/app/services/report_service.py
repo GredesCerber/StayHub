@@ -86,7 +86,7 @@ class ReportService:
         if target_date is None:
             target_date = date.today()
         
-        rooms = self.room_repository.get_all()
+        rooms = self.room_repository.get_all(limit=None)
         room_details = []
         occupied_count = 0
         

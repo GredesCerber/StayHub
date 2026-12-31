@@ -193,7 +193,7 @@ class BookingService:
             raise NotFoundException("booking", booking_id)
         return booking
     
-    def get_all_bookings(self, skip: int = 0, limit: int = 100) -> List[Booking]:
+    def get_all_bookings(self, skip: int = 0, limit: Optional[int] = 100) -> List[Booking]:
         """Получить все брони с пагинацией."""
         return self.repository.get_all(skip, limit)
     

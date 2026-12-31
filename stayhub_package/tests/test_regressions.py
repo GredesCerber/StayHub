@@ -7,7 +7,9 @@ from datetime import date, timedelta
 import pytest
 
 from app.database import SessionLocal
+from app.models.booking import Booking
 from app.models.guest import Guest
+from app.models.payment import Payment
 from app.models.room import Room
 from app.models.room_type import RoomType
 from app.models.service import Service
@@ -732,3 +734,36 @@ def test_total_cost_in_a_request_is_ignored(client):
     response = client.put(f"/bookings/api/{booking['id']}", json={"total_cost": 1})
     assert response.status_code == 200, response.text
     assert response.json()["total_cost"] == booking["total_cost"]
+
+
+# Страницы показывают все записи, а не первые 100
+
+def test_pages_show_more_than_100_records(client):
+    count, n = 101, _uid()
+    rooms = _insert(*(Room(room_number=f"M{n}-{i}", room_type="Массовый", capacity=1, price_per_night=10)
+                      for i in range(count)))
+    guests = _insert(*(Guest(first_name="Рег", last_name=f"Массовый{n}-{i}", email=f"mass{n}-{i}@example.com")
+                       for i in range(count)))
+    services = _insert(*(Service(name=f"Массовая {n}-{i}", price=1) for i in range(count)))
+    bookings = _insert(*(Booking(guest_id=guest, room_id=room, check_in_date=BASE, total_cost=20,
+                                 check_out_date=BASE + timedelta(days=2), status="cancelled")
+                         for guest, room in zip(guests, rooms)))
+    payments = _insert(*(Payment(booking_id=booking, amount=20, payment_method="card", status="refunded")
+                         for booking in bookings))
+
+    for url, ids in (("/rooms", rooms), ("/services", services), ("/bookings", bookings), ("/payments", payments)):
+        page = client.get(f"{url}/").text
+        assert [i for i in ids if f'href="{url}/{i}/edit"' not in page] == [], url
+
+    new_form = client.get("/bookings/new").text
+    edit_form = client.get(f"/bookings/{bookings[-1]}/edit").text
+    for page in (new_form, edit_form):
+        assert f'<option value="{guests[-1]}"' in page
+        assert f'<option value="{rooms[-1]}"' in page
+    assert _selected(edit_form, "guest_id") == [str(guests[-1])]
+    assert _selected(client.get(f"/payments/{payments[-1]}/edit").text, "booking_id") == [str(bookings[-1])]
+
+    summary = client.get("/reports/api/summary").json()
+    assert client.get("/reports/api/occupancy").json()["total_rooms"] == summary["total_rooms"]
+    # В API постраничный вывод остаётся прежним.
+    assert len(client.get("/bookings/api").json()) == 100
