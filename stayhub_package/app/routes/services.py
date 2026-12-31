@@ -10,7 +10,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, redirect_with_error, error_text
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
@@ -126,7 +126,7 @@ def create_service_form(
     name: str = Form(...),
     description: str = Form(None),
     price: float = Form(...),
-    is_active: bool = Form(True),
+    is_active: bool = Form(False),
     service: ServiceService = Depends(get_service_service)
 ):
     """Создать услугу из формы."""
@@ -142,7 +142,7 @@ def create_service_form(
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": None,
-            "error": str(e)
+            "error": error_text(e)
         })
 
 
@@ -164,7 +164,7 @@ def update_service_form(
     name: str = Form(...),
     description: str = Form(None),
     price: float = Form(...),
-    is_active: bool = Form(True),
+    is_active: bool = Form(False),
     service: ServiceService = Depends(get_service_service)
 ):
     """Обновить услугу из формы."""
@@ -181,7 +181,7 @@ def update_service_form(
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": svc,
-            "error": str(e)
+            "error": error_text(e)
         })
 
 

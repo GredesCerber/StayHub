@@ -33,5 +33,9 @@ class ServiceFilter(BaseModel):
 class Service(ServiceBase):
     """Схема ответа с услугой."""
     id: int
+    # Записи из форм не проходят ограничения API, поэтому ответ их не повторяет:
+    # иначе одна такая запись ломает весь список.
+    name: str = Field(..., description="Название услуги")
+    description: Optional[str] = Field(default=None, description="Описание услуги")
 
     model_config = ConfigDict(from_attributes=True)

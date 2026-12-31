@@ -149,14 +149,12 @@ class ReportService:
         end_date: Optional[date] = None
     ) -> RevenueReport:
         """Получить отчёт по выручке."""
-        # Берём все завершённые платежи
-        if start_date and end_date:
-            payments = self.payment_repository.get_by_date_range(start_date, end_date)
-            payments = [p for p in payments if p.status == "completed"]
-        else:
-            payments = self.payment_repository.get_by_status("completed")
+        # Берём завершённые платежи; границы периода можно задать по одной
+        payments = self.payment_repository.search(
+            status="completed", start_date=start_date, end_date=end_date
+        )
         
-        total_revenue = sum(p.amount for p in payments)
+        total_revenue = round(sum(p.amount for p in payments), 2)
         
         # Доходы по способам оплаты
         revenue_by_method = {}
@@ -175,11 +173,11 @@ class ReportService:
             monthly_revenue[month_key] += payment.amount
         
         # Сортируем помесячную выручку по дате
-        monthly_revenue = dict(sorted(monthly_revenue.items()))
+        monthly_revenue = {month: round(amount, 2) for month, amount in sorted(monthly_revenue.items())}
         
         return RevenueReport(
             total_revenue=total_revenue,
-            revenue_by_method=revenue_by_method,
+            revenue_by_method={method: round(amount, 2) for method, amount in revenue_by_method.items()},
             recent_payments=self.payment_repository.get_recent_payments(10),
             payment_count=len(payments),
             monthly_revenue=monthly_revenue
@@ -198,13 +196,13 @@ class ReportService:
                 service_details.append({
                     "service": service,
                     "usage_count": usage_count,
-                    "total_revenue": revenue or 0
+                    "total_revenue": round(revenue or 0, 2)
                 })
                 total_revenue += revenue or 0
         
         return ServiceUsageReport(
             most_used_services=service_details,
-            total_service_revenue=total_revenue
+            total_service_revenue=round(total_revenue, 2)
         )
     
     def get_booking_statistics(self) -> Dict[str, Any]:

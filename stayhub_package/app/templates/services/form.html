@@ -10,6 +10,9 @@
                 <h4><i class="bi bi-gear"></i> {{ t('services.edit_title') if service else t('services.heading_add') }}</h4>
             </div>
             <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger" role="alert">{{ error }}</div>
+                {% endif %}
                 <form method="POST" action="{{ '/services/' ~ service.id ~ '/edit' if service else '/services/new' }}">
                     <div class="mb-3">
                         <label for="name" class="form-label">{{ t('services.field_name') }}</label>
@@ -19,7 +22,7 @@
                     
                     <div class="mb-3">
                         <label for="description" class="form-label">{{ t('common.description') }}</label>
-                        <textarea class="form-control" id="description" name="description" rows="3">{{ service.description if service else '' }}</textarea>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ service.description or '' if service else '' }}</textarea>
                     </div>
                     
                     <div class="mb-3">

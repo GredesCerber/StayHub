@@ -44,7 +44,7 @@
                 </div>
                 <div class="col-12">
                     <label for="description" class="form-label">{{ t('common.description') }}</label>
-                    <textarea class="form-control" id="description" name="description" rows="3" placeholder="{{ t('room_types.description_placeholder') }}">{{ room_type.description if room_type else '' }}</textarea>
+                    <textarea class="form-control" id="description" name="description" rows="3" placeholder="{{ t('room_types.description_placeholder') }}">{{ room_type.description or '' if room_type else '' }}</textarea>
                 </div>
             </div>
             <div class="d-flex justify-content-end gap-2 mt-4">

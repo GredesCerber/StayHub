@@ -25,7 +25,7 @@ class PaymentService:
             raise NotFoundException("payment", payment_id)
         return payment
     
-    def get_all_payments(self, skip: int = 0, limit: int = 100) -> List[Payment]:
+    def get_all_payments(self, skip: int = 0, limit: Optional[int] = None) -> List[Payment]:
         """Получить список платежей с пагинацией."""
         return self.repository.get_all(skip, limit)
     

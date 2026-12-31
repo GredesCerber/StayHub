@@ -48,7 +48,11 @@ class BookingRepository(BaseRepository[Booking]):
         exclude_booking_id: Optional[int] = None,
         buffer_days: int = 0
     ) -> List[Booking]:
-        """Получить активные брони, пересекающие окно дат с учётом буфера."""
+        """Получить брони, пересекающие окно дат с учётом буфера.
+
+        Учитываются активные брони и завершённые, гость которых уже выехал:
+        после них номеру тоже нужен буфер. Завершённая раньше срока бронь номер не держит.
+        """
         buffer_delta = timedelta(days=buffer_days)
         window_start = check_in - buffer_delta
         window_end = check_out + buffer_delta
@@ -57,7 +61,10 @@ class BookingRepository(BaseRepository[Booking]):
 
         query = self.db.query(Booking).filter(
             Booking.room_id == room_id,
-            Booking.status.in_(active_statuses),
+            or_(
+                Booking.status.in_(active_statuses),
+                and_(Booking.status == "completed", Booking.check_out_date <= date.today()),
+            ),
             Booking.check_in_date < window_end,
             Booking.check_out_date > window_start,
         )

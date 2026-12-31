@@ -11,7 +11,7 @@ from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, redirect_with_error, error_text
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -158,7 +158,7 @@ def create_room_form(
     room_type: str = Form(...),
     capacity: int = Form(...),
     price_per_night: float = Form(...),
-    is_available: bool = Form(True),
+    is_available: bool = Form(False),
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
@@ -179,7 +179,7 @@ def create_room_form(
             "request": request,
             "room": None,
             "room_types": room_type_options,
-            "error": str(e)
+            "error": error_text(e)
         })
 
 
@@ -207,7 +207,7 @@ def update_room_form(
     room_type: str = Form(...),
     capacity: int = Form(...),
     price_per_night: float = Form(...),
-    is_available: bool = Form(True),
+    is_available: bool = Form(False),
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
@@ -229,7 +229,7 @@ def update_room_form(
             "request": request,
             "room": room,
             "room_types": room_type_options,
-            "error": str(e)
+            "error": error_text(e)
         })
 
 

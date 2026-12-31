@@ -51,12 +51,10 @@
                         <div class="form-text">{{ t('bookings.quantity_hint') }}</div>
                     </div>
                     
-                    <div class="alert alert-info d-flex align-items-center py-2" id="service-total-preview" hidden>
+                    <div class="alert alert-info py-2" id="service-total-preview" hidden>
                         <i class="bi bi-calculator me-2"></i>
-                        <div>
-                            <span class="text-muted">{{ t('bookings.preview_total') }} </span>
-                            <strong id="service-total-value"></strong>
-                        </div>
+                        <span class="text-muted">{{ t('bookings.preview_total') }} </span>
+                        <strong id="service-total-value"></strong>
                     </div>
                     
                     <button type="submit" class="btn btn-primary w-100">

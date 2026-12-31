@@ -23,5 +23,11 @@ class RoomTypeUpdate(BaseModel):
 
 class RoomType(RoomTypeBase):
     id: int
+    # Записи из форм не проходят ограничения API, поэтому ответ их не повторяет:
+    # иначе одна такая запись ломает весь список.
+    code: str = Field(..., description="Уникальный код типа номера")
+    name: str = Field(..., description="Название типа номера")
+    description: Optional[str] = Field(default=None, description="Описание типа номера")
+    default_capacity: Optional[int] = Field(default=None, description="Рекомендуемая вместимость")
 
     model_config = ConfigDict(from_attributes=True)

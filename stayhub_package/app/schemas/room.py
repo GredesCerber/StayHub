@@ -38,6 +38,12 @@ class RoomFilter(BaseModel):
 class Room(RoomBase):
     """Схема ответа с номером."""
     id: int
+    # Записи из форм не проходят ограничения API, поэтому ответ их не повторяет:
+    # иначе одна такая запись ломает весь список.
+    room_number: str = Field(..., description="Уникальный номер комнаты")
+    room_type: str = Field(..., description="Тип номера")
+    capacity: int = Field(..., description="Вместимость")
+    description: Optional[str] = Field(default=None, description="Описание номера")
     status: str = Field(default="available", description="Текущий статус номера")
 
     model_config = ConfigDict(from_attributes=True)

@@ -11,7 +11,7 @@ from app.services.booking_service import BookingService
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
-from app.templating import templates
+from app.templating import templates, error_text
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
@@ -160,7 +160,7 @@ def create_payment_form(
             "request": request, 
             "payment": None, 
             "bookings": bookings,
-            "error": str(e)
+            "error": error_text(e)
         })
 
 
@@ -208,7 +208,7 @@ def update_payment_form(
             "request": request, 
             "payment": payment, 
             "bookings": bookings,
-            "error": str(e)
+            "error": error_text(e)
         })
 
 
