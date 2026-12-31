@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.guest_service import GuestService
 from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
 
 router = APIRouter(prefix="/guests", tags=["guests"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, error_text, redirect_with_error
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
@@ -108,21 +109,24 @@ def create_guest_form(
     service: GuestService = Depends(get_guest_service)
 ):
     """Создать гостя из формы."""
+    form = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "email": email,
+        "phone": phone,
+        "address": address,
+        "id_document": id_document
+    }
     try:
-        service.create_guest({
-            "first_name": first_name,
-            "last_name": last_name,
-            "email": email,
-            "phone": phone,
-            "address": address,
-            "id_document": id_document
-        })
+        check_form(GuestCreate, form)
+        service.create_guest(form)
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:
         return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": None,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -150,22 +154,25 @@ def update_guest_form(
     service: GuestService = Depends(get_guest_service)
 ):
     """Обновить гостя из формы."""
+    form = {
+        "first_name": first_name,
+        "last_name": last_name,
+        "email": email,
+        "phone": phone,
+        "address": address,
+        "id_document": id_document
+    }
     try:
-        service.update_guest(guest_id, {
-            "first_name": first_name,
-            "last_name": last_name,
-            "email": email,
-            "phone": phone,
-            "address": address,
-            "id_document": id_document
-        })
+        check_form(GuestUpdate, form, stored=service.get_guest(guest_id))
+        service.update_guest(guest_id, form)
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:
         guest = service.get_guest(guest_id)
         return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": guest,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

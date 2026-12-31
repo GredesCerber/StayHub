@@ -171,20 +171,27 @@ class BookingService:
         """Публичный хелпер для синхронизации статуса номера (например, после сидирования)."""
         self._refresh_room_state(room_id)
 
-    def _sync_payments_for_status(self, booking: Booking) -> None:
-        """Согласовать связанные платежи при смене статуса брони."""
-        payments = self.payment_service.get_payments_for_booking(booking.id)
-        if not payments:
+    def _sync_payments_for_status(self, booking: Booking, old_status: str) -> None:
+        """Согласовать связанные платежи при смене статуса брони.
+
+        Подтверждение проводит ожидающие платежи, отмена помечает проведённые к возврату,
+        снятие отмены убирает эту пометку. Переход confirmed -> completed платежи не меняет.
+        """
+        if booking.status == old_status:
             return
 
-        if booking.status in {"confirmed", "completed"}:
-            for payment in payments:
-                if payment.status in {"pending", "pending_refund"}:
-                    self.payment_service.update_status(payment.id, "completed")
-        elif booking.status == "cancelled":
-            for payment in payments:
-                if payment.status == "completed":
-                    self.payment_service.update_status(payment.id, "pending_refund")
+        paid_statuses = {"confirmed", "completed"}
+        changes: Dict[str, str] = {}
+        if booking.status == "cancelled":
+            changes["completed"] = "pending_refund"
+        if old_status == "cancelled":
+            changes["pending_refund"] = "completed"
+        if booking.status in paid_statuses and old_status not in paid_statuses:
+            changes["pending"] = "completed"
+
+        for payment in self.payment_service.get_payments_for_booking(booking.id):
+            if payment.status in changes:
+                self.payment_service.update_status(payment.id, changes[payment.status])
     
     def get_booking(self, booking_id: int) -> Booking:
         """Получить бронь по ID с проверкой существования."""
@@ -193,7 +200,7 @@ class BookingService:
             raise NotFoundException("booking", booking_id)
         return booking
     
-    def get_all_bookings(self, skip: int = 0, limit: int = 100) -> List[Booking]:
+    def get_all_bookings(self, skip: int = 0, limit: Optional[int] = 100) -> List[Booking]:
         """Получить все брони с пагинацией."""
         return self.repository.get_all(skip, limit)
     
@@ -340,12 +347,21 @@ class BookingService:
             "status": "pending"
         })
 
+    def change_total(self, booking_id: int, amount: float) -> None:
+        """Изменить итог брони на сумму услуги, не пересчитывая номер по текущей цене."""
+        booking = self.repository.get_by_id(booking_id)
+        if not booking or not amount:
+            return
+
+        booking.total_cost = (booking.total_cost or 0) + amount
+        self.db.commit()
+
     def register_additional_charge(self, booking_id: int, amount: float) -> None:
-        """Учесть доплату: пересчитать бронь и создать ожидающий платеж."""
+        """Учесть доплату: добавить её к итогу брони и создать ожидающий платеж."""
         if amount is None or amount <= 0:
             return
 
-        self.recalculate_cost(booking_id)
+        self.change_total(booking_id, amount)
         self._create_pending_payment(booking_id, amount)
 
     def _ensure_valid_status(self, status: str) -> None:
@@ -391,6 +407,8 @@ class BookingService:
         """Обновить бронь с проверкой доступности."""
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
+        original_status = booking.status
+        original_stay = (booking.room_id, booking.check_in_date, booking.check_out_date)
 
         # None значит "не менять" (см. BaseRepository.update)
         if booking_data.get("status") is not None:
@@ -408,14 +426,18 @@ class BookingService:
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
-        # Обновляем бронь
+        # Обновляем бронь; стоимость считается здесь, а не берётся из запроса
+        booking_data = {key: value for key, value in booking_data.items() if key != "total_cost"}
         booking = self.repository.update(booking, booking_data)
         
-        # Пересчитываем стоимость
-        booking.total_cost = self.calculate_booking_cost(booking)
-        self.db.commit()
-        self.db.refresh(booking)
+        # Пересчитываем стоимость, только если изменились номер или даты:
+        # новая цена номера не должна менять уже оформленную бронь
+        if (booking.room_id, booking.check_in_date, booking.check_out_date) != original_stay:
+            booking.total_cost = self.calculate_booking_cost(booking)
+            self.db.commit()
+            self.db.refresh(booking)
 
+        self._sync_payments_for_status(booking, original_status)
         self._refresh_room_state(original_room_id)
         if booking.room_id != original_room_id:
             self._refresh_room_state(booking.room_id)
@@ -452,9 +474,10 @@ class BookingService:
         self._ensure_valid_status(status)
         
         booking = self.get_booking(booking_id)
+        old_status = booking.status
         self._ensure_can_activate(booking, status)
         updated = self.repository.update(booking, {"status": status})
-        self._sync_payments_for_status(updated)
+        self._sync_payments_for_status(updated, old_status)
         self._refresh_room_state(updated.room_id)
         return updated
     

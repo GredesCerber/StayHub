@@ -96,7 +96,7 @@ class RoomService:
             raise NotFoundException("room", room_id)
         return room
     
-    def get_all_rooms(self, skip: int = 0, limit: int = 100) -> List[Room]:
+    def get_all_rooms(self, skip: int = 0, limit: Optional[int] = 100) -> List[Room]:
         """Получить все номера с пагинацией."""
         return self.repository.get_all(skip, limit)
     

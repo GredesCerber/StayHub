@@ -84,7 +84,8 @@ def update_booking_service(
     booking_service_id: int, 
     booking_service: BookingServiceUpdate,
     repo: BookingServiceRepository = Depends(get_booking_service_repo),
-    service_svc: ServiceService = Depends(get_service_service)
+    service_svc: ServiceService = Depends(get_service_service),
+    booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Обновить услугу в бронировании."""
     bs = repo.get_by_id(booking_service_id)
@@ -98,20 +99,27 @@ def update_booking_service(
     quantity = update_data.get("quantity", bs.quantity)
     service = service_svc.get_service(service_id)
     update_data["subtotal"] = service.price * quantity
+    if update_data.get("booking_id") is not None:
+        booking_svc.get_booking(update_data["booking_id"])
     
-    return repo.update(bs, update_data)
+    booking_svc.change_total(bs.booking_id, -(bs.subtotal or 0))
+    updated = repo.update(bs, update_data)
+    booking_svc.change_total(updated.booking_id, updated.subtotal)
+    return updated
 
 
 @router.delete("/api/{booking_service_id}")
 def delete_booking_service(
     booking_service_id: int, 
-    repo: BookingServiceRepository = Depends(get_booking_service_repo)
+    repo: BookingServiceRepository = Depends(get_booking_service_repo),
+    booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Удалить услугу в бронировании."""
     bs = repo.get_by_id(booking_service_id)
     if bs is None:
         raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
     
+    booking_svc.change_total(bs.booking_id, -(bs.subtotal or 0))
     repo.delete(bs)
     return {"message": t("messages.booking_service_deleted")}
 
@@ -175,7 +183,8 @@ def add_service_to_booking(
 @router.post("/{booking_service_id}/delete")
 def delete_booking_service_web(
     booking_service_id: int, 
-    repo: BookingServiceRepository = Depends(get_booking_service_repo)
+    repo: BookingServiceRepository = Depends(get_booking_service_repo),
+    booking_svc: BookingServiceClass = Depends(get_booking_service)
 ):
     """Удалить услугу из брони через веб."""
     bs = repo.get_by_id(booking_service_id)
@@ -183,6 +192,7 @@ def delete_booking_service_web(
         raise HTTPException(status_code=404, detail=t("errors.booking_service_not_found"))
     
     booking_id = bs.booking_id
+    booking_svc.change_total(booking_id, -(bs.subtotal or 0))
     repo.delete(bs)
     
     return RedirectResponse(url=f"/booking-services/booking/{booking_id}/add", status_code=303)

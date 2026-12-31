@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.service_service import ServiceService
 from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, error_text, redirect_with_error
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
@@ -103,7 +104,7 @@ def services_list(
     if name or active is not None:
         services = service.search_services(name=name, is_active=active)
     else:
-        services = service.get_all_services()
+        services = service.get_all_services(limit=None)
     
     return templates.TemplateResponse(request, "services/list.html", {
         "request": request, 
@@ -126,23 +127,26 @@ def create_service_form(
     name: str = Form(...),
     description: str = Form(None),
     price: float = Form(...),
-    is_active: bool = Form(True),
+    is_active: bool = Form(False),
     service: ServiceService = Depends(get_service_service)
 ):
     """Создать услугу из формы."""
+    form = {
+        "name": name,
+        "description": description,
+        "price": price,
+        "is_active": is_active
+    }
     try:
-        service.create_service({
-            "name": name,
-            "description": description,
-            "price": price,
-            "is_active": is_active
-        })
+        check_form(ServiceCreate, form)
+        service.create_service(form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": None,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -164,24 +168,27 @@ def update_service_form(
     name: str = Form(...),
     description: str = Form(None),
     price: float = Form(...),
-    is_active: bool = Form(True),
+    is_active: bool = Form(False),
     service: ServiceService = Depends(get_service_service)
 ):
     """Обновить услугу из формы."""
+    form = {
+        "name": name,
+        "description": description,
+        "price": price,
+        "is_active": is_active
+    }
     try:
-        service.update_service(service_id, {
-            "name": name,
-            "description": description,
-            "price": price,
-            "is_active": is_active
-        })
+        check_form(ServiceUpdate, form, stored=service.get_service(service_id))
+        service.update_service(service_id, form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
         svc = service.get_service(service_id)
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": svc,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

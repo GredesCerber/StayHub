@@ -18,7 +18,11 @@ install_jinja(templates.env)
 templates.env.globals["current_year"] = lambda: date.today().year
 
 
+def error_text(exc: Exception) -> str:
+    """Текст ошибки для страницы: у HTTPException - detail без кода статуса."""
+    return str(getattr(exc, "detail", None) or exc)
+
+
 def redirect_with_error(path: str, exc: Exception) -> RedirectResponse:
     """Вернуться на страницу списка и показать сообщение об ошибке (PRG-схема)."""
-    message = getattr(exc, "detail", None) or str(exc)
-    return RedirectResponse(url=f"{path}?error={quote(str(message))}", status_code=303)
+    return RedirectResponse(url=f"{path}?error={quote(error_text(exc))}", status_code=303)

@@ -7,6 +7,8 @@ from app.models.room import Room
 
 class RoomRepository(BaseRepository[Room]):
     """Операции с моделью Room."""
+
+    clearable_fields = frozenset({"description"})
     
     def __init__(self, db: Session):
         super().__init__(Room, db)

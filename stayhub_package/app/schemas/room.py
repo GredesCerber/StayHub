@@ -35,8 +35,18 @@ class RoomFilter(BaseModel):
     max_price: Optional[float] = Field(default=None, ge=0)
 
 
-class Room(RoomBase):
-    """Схема ответа с номером."""
+class Room(BaseModel):
+    """Схема ответа с номером.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    room_number: str
+    room_type: str
+    capacity: int
+    price_per_night: float
+    is_available: bool
+    description: Optional[str] = None
     id: int
     status: str = Field(default="available", description="Текущий статус номера")
 

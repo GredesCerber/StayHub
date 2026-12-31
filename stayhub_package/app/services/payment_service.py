@@ -25,7 +25,7 @@ class PaymentService:
             raise NotFoundException("payment", payment_id)
         return payment
     
-    def get_all_payments(self, skip: int = 0, limit: int = 100) -> List[Payment]:
+    def get_all_payments(self, skip: int = 0, limit: Optional[int] = 100) -> List[Payment]:
         """Получить список платежей с пагинацией."""
         return self.repository.get_all(skip, limit)
     
@@ -50,6 +50,13 @@ class PaymentService:
             end_date=end_date
         )
     
+    def _ensure_valid_status(self, status: str) -> None:
+        """HTML-формы не проходят через схему, поэтому статус проверяется здесь."""
+        if status not in PAYMENT_STATUSES:
+            raise ValidationException(
+                t("errors.invalid_status", allowed=", ".join(PAYMENT_STATUSES))
+            )
+
     def create_payment(self, payment_data: dict) -> Payment:
         """Создать платеж с проверкой данных."""
         booking_id = payment_data.get("booking_id")
@@ -70,6 +77,9 @@ class PaymentService:
                 t("errors.invalid_payment_method", allowed=", ".join(PAYMENT_METHODS))
             )
         
+        if "status" in payment_data:
+            self._ensure_valid_status(payment_data["status"])
+        
         # Подставляем дату оплаты, если не указана
         if not payment_data.get("payment_date"):
             payment_data["payment_date"] = date.today()
@@ -79,6 +89,11 @@ class PaymentService:
     def update_payment(self, payment_id: int, payment_data: dict) -> Payment:
         """Обновить платеж с проверками."""
         payment = self.get_payment(payment_id)
+        
+        # Проверяем, что новая бронь существует, если передана
+        booking_id = payment_data.get("booking_id")
+        if booking_id is not None and not self.booking_repository.get_by_id(booking_id):
+            raise NotFoundException("booking", booking_id)
         
         # Проверяем сумму, если передана
         if payment_data.get("amount") is not None and payment_data["amount"] <= 0:
@@ -91,6 +106,9 @@ class PaymentService:
                 t("errors.invalid_payment_method", allowed=", ".join(PAYMENT_METHODS))
             )
         
+        if payment_data.get("status") is not None:
+            self._ensure_valid_status(payment_data["status"])
+        
         return self.repository.update(payment, payment_data)
     
     def delete_payment(self, payment_id: int) -> None:
@@ -100,10 +118,7 @@ class PaymentService:
     
     def update_status(self, payment_id: int, status: str) -> Payment:
         """Обновить статус платежа."""
-        if status not in PAYMENT_STATUSES:
-            raise ValidationException(
-                t("errors.invalid_status", allowed=", ".join(PAYMENT_STATUSES))
-            )
+        self._ensure_valid_status(status)
 
         payment = self.get_payment(payment_id)
         update_payload: Dict[str, object] = {"status": status}

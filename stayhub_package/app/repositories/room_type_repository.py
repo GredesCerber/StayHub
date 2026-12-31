@@ -9,6 +9,8 @@ from app.models.room_type import RoomType
 class RoomTypeRepository(BaseRepository[RoomType]):
     """Операции с типами номеров."""
 
+    clearable_fields = frozenset({"description", "default_capacity", "default_price"})
+
     def __init__(self, db: Session):
         super().__init__(RoomType, db)
 

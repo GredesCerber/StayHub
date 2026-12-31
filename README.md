@@ -22,7 +22,7 @@ It started as a university project on database automation and is kept as a portf
 - **Rooms and room types** - a catalogue of room types with default capacity and price, room list with filters by type and availability, live room status (free, reserved, turnover, occupied).
 - **Guests** - guest records with contacts and documents, search by name or email.
 - **Bookings** - date validation, overlap check against existing bookings, a two-day turnover window between check-out and the next check-in, automatic cost calculation, statuses: pending, confirmed, cancelled, completed.
-- **Services** - paid extras (breakfast, transfer, ...) added to a booking with a quantity; the booking total is recalculated.
+- **Services** - paid extras (breakfast, transfer, ...) added to a booking with a quantity; the booking total changes by their price.
 - **Payments** - cash, card or bank transfer; cancelling a booking marks its payments for refund.
 - **Reports** - dashboard with key numbers, room occupancy, revenue by payment method, bookings by status, most popular services.
 - **REST API** - JSON endpoints for every entity, interactive docs at `/docs`.

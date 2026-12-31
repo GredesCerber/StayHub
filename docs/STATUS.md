@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-22, Claude
+Updated: 2026-12-31, Claude
 
 ## Goal
 Bring StayHub (an old student pet project, last push December 2025) to portfolio level for hh.ru and freelance profiles.
@@ -27,7 +27,7 @@ Found (confirmed in code or reproduced):
 - Pinned stack is old (FastAPI 0.104.1 / Starlette 0.27). It installs today, but every `TemplateResponse("x.html", {"request": ...})` call uses the old signature, which returns 500 on current FastAPI/Starlette; no `pydantic` pin.
 - Hard to test: DB URL `sqlite:///./stayhub.db` hardcoded and tables created at import time; `get_db` defined twice; relative paths to `app/static` and `app/templates`.
 - No tests, no CI, README only in Russian and only inside `stayhub_package/`, no screenshots, no repo description or topics.
-- Known design quirks (documented, not changed): payment accounting is simplified (confirming a booking marks pending payments as completed); room status is recalculated on booking actions, not daily; the turnover rule is "two free days between check-out and the next check-in"; status changes through the edit form / `PUT` skip payment sync, and deleting or editing a booking service does not recalculate the total; some error messages are in English while the UI is Russian.
+- Known design quirks (documented, not changed): payment accounting is simplified (confirming a booking marks pending payments as completed); room status is recalculated on booking actions, not daily; the turnover rule is "two free days between check-out and the next check-in"; status changes through the edit form / `PUT` skip payment sync (changed on 2026-12-31, issue #15), and deleting or editing a booking service does not recalculate the total (changed on 2026-12-31, issue #16: the total changes by the price of the service, payments stay as they are); some error messages are in English while the UI is Russian.
 
 ## Plan (approved by the user: 2026-12-19)
 Goal: a portfolio-ready repo that a recruiter can open, read and run in a few minutes, with green CI.
@@ -51,9 +51,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- none
+- Fixes for the review issues #10-#18, in a draft PR. The full test run passes locally on Python 3.13 (238 tests).
 
 ## Done recently
+- 2026-12-31 In a draft PR, each with regression tests: unticked checkboxes are saved (#10); rejected forms show the reason and keep the input (#11); empty fields no longer show "None" (#12); optional fields can be cleared (#13); response schemas have no input limits, and forms check the same limits as the API, in an edit form only for the changed fields (#14); the booking form and `PUT` sync payments on a status change: confirming settles pending payments, cancelling marks paid ones for refund, leaving `cancelled` takes that mark off, `confirmed` to `completed` changes nothing (#15); the total is recalculated only when the room or the dates change or with the "Recalculate" button, and adding, editing or removing a service changes it by the price of that service (#16); pages show all records (#17); a payment cannot be moved to a missing booking (#18, first item; the filter tests use real parameters); Russian guest names and room types are matched in any case, so the defaults of a Russian room type work again.
 - 2026-12-22 After an independent review of PR #9, fixed with regression tests (164 tests): a rejected booking form crashed on the date 9999-12-31 or a huge guest id; an unknown guest or status could be saved through the forms (and an unknown guest through `PUT`).
 - 2026-12-22 Fixed with regression tests (156 tests): the conflict message named the room id instead of the room number; a rejected booking form (new and edit) lost the entered guest, room and status; the footer year was fixed at 2025 (PR #9).
 - 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (PR #9).
@@ -78,7 +79,9 @@ Risks:
 2. Optional: polish the known limitations listed in the README (payment accounting, daily room status refresh).
 
 ## Open questions
-- none
+- #16: store the nightly price on the booking? A date change and the "Recalculate" button still use the current room price. Needs a new column, and the project has no migrations.
+- #17: newest bookings first and paging? The page order is unchanged; a new order means retaking the screenshots and the demo GIFs (`record_demo.py` expects the new booking in the last row).
+- #18, not done: demo totals leave out the services, so removing a service from a demo booking lowers a total that never had it (fixing them changes the screenshots), the launcher ignores a failed `pip install`, the occupancy range has no limit, SQLite foreign keys are off.
 
 ## Gotchas
 - Re-record the demo after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.64.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.

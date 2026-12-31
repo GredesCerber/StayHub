@@ -5,11 +5,12 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
 router = APIRouter(prefix="/room-types", tags=["room-types"])
-from app.templating import templates
+from app.templating import templates, error_text
 
 
 def get_room_type_service(db: Session = Depends(get_db)) -> RoomTypeService:
@@ -76,6 +77,13 @@ def create_room_type_form(
     default_price: str = Form(None),
     service: RoomTypeService = Depends(get_room_type_service)
 ):
+    form = {
+        "code": code,
+        "name": name,
+        "description": description,
+        "default_capacity": default_capacity,
+        "default_price": default_price
+    }
     try:
         capacity_value = (default_capacity or "").strip()
         price_value = (default_price or "").strip()
@@ -86,13 +94,15 @@ def create_room_type_form(
             "default_capacity": int(capacity_value) if capacity_value else None,
             "default_price": float(price_value.replace(",", ".")) if price_value else None
         }
+        check_form(RoomTypeCreate, data)
         service.create_type(data)
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": None,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -119,6 +129,12 @@ def update_room_type_form(
     default_price: str = Form(None),
     service: RoomTypeService = Depends(get_room_type_service)
 ):
+    form = {
+        "name": name,
+        "description": description,
+        "default_capacity": default_capacity,
+        "default_price": default_price
+    }
     try:
         capacity_value = (default_capacity or "").strip()
         price_value = (default_price or "").strip()
@@ -128,6 +144,7 @@ def update_room_type_form(
             "default_capacity": int(capacity_value) if capacity_value else None,
             "default_price": float(price_value.replace(",", ".")) if price_value else None
         }
+        check_form(RoomTypeUpdate, data, stored=service.get_type(type_id))
         service.update_type(type_id, data)
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:
@@ -135,7 +152,8 @@ def update_room_type_form(
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": room_type,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

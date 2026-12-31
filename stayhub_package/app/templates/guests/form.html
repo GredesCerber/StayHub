@@ -3,6 +3,8 @@
 {% block title %}{{ t('guests.form_title_edit') if guest else t('guests.form_title_new') }} - StayHub{% endblock %}
 
 {% block content %}
+{# Отклонённая форма показывает введённое, а не сохранённое #}
+{% set values = form if form else guest %}
 <div class="row justify-content-center">
     <div class="col-md-8">
         <div class="card">
@@ -10,44 +12,49 @@
                 <h4><i class="bi bi-person"></i> {{ t('guests.form_title_edit') if guest else t('guests.form_heading_new') }}</h4>
             </div>
             <div class="card-body">
+                {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    {{ error }}
+                </div>
+                {% endif %}
                 <form method="POST" action="{{ '/guests/' ~ guest.id ~ '/edit' if guest else '/guests/new' }}">
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="first_name" class="form-label">{{ t('guests.first_name') }} *</label>
                             <input type="text" class="form-control" id="first_name" name="first_name" 
-                                   value="{{ guest.first_name if guest else '' }}" required>
+                                   value="{{ values.first_name if values else '' }}" required>
                         </div>
                         
                         <div class="col-md-6 mb-3">
                             <label for="last_name" class="form-label">{{ t('guests.last_name') }} *</label>
                             <input type="text" class="form-control" id="last_name" name="last_name" 
-                                   value="{{ guest.last_name if guest else '' }}" required>
+                                   value="{{ values.last_name if values else '' }}" required>
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label for="email" class="form-label">{{ t('guests.email') }} *</label>
                         <input type="email" class="form-control" id="email" name="email" 
-                               value="{{ guest.email if guest else '' }}" required>
+                               value="{{ values.email if values else '' }}" required>
                     </div>
                     
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label for="phone" class="form-label">{{ t('guests.phone') }}</label>
                             <input type="tel" class="form-control" id="phone" name="phone" 
-                                   value="{{ guest.phone if guest else '' }}">
+                                   value="{{ values.phone or '' }}">
                         </div>
                         
                         <div class="col-md-6 mb-3">
                             <label for="id_document" class="form-label">{{ t('guests.document') }}</label>
                             <input type="text" class="form-control" id="id_document" name="id_document" 
-                                   value="{{ guest.id_document if guest else '' }}">
+                                   value="{{ values.id_document or '' }}">
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label for="address" class="form-label">{{ t('guests.address') }}</label>
-                        <textarea class="form-control" id="address" name="address" rows="2">{{ guest.address if guest else '' }}</textarea>
+                        <textarea class="form-control" id="address" name="address" rows="2">{{ values.address or '' }}</textarea>
                     </div>
                     
                     <div class="d-flex justify-content-between">

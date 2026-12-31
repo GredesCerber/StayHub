@@ -40,8 +40,16 @@ class PaymentFilter(BaseModel):
     end_date: Optional[date] = None
 
 
-class Payment(PaymentBase):
-    """Схема ответа с данными платежа."""
+class Payment(BaseModel):
+    """Схема ответа с данными платежа.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    booking_id: int
+    amount: float
+    payment_method: str
+    status: str
     id: int
     payment_date: Optional[date] = None
 

@@ -19,7 +19,15 @@ class BookingServiceUpdate(BaseModel):
     subtotal: Optional[float] = None
 
 
-class BookingService(BookingServiceBase):
+class BookingService(BaseModel):
+    """Схема ответа с услугой брони.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    booking_id: int
+    service_id: int
+    quantity: int
     id: int
     subtotal: Optional[float] = None
 

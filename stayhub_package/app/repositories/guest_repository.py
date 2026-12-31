@@ -8,6 +8,8 @@ from app.models.guest import Guest
 
 class GuestRepository(BaseRepository[Guest]):
     """Операции с моделью Guest."""
+
+    clearable_fields = frozenset({"phone", "address", "id_document"})
     
     def __init__(self, db: Session):
         super().__init__(Guest, db)

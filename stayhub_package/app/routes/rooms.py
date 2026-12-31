@@ -5,13 +5,14 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.room_service import RoomService
 from app.core.exceptions import ConflictException
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, error_text, redirect_with_error
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -111,7 +112,7 @@ def rooms_list(
     if normalized_room_type or is_avail is not None:
         rooms = service.search_rooms(room_type=normalized_room_type, is_available=is_avail)
     else:
-        rooms = service.get_all_rooms()
+        rooms = service.get_all_rooms(limit=None)
 
     room_type_options = service.get_room_type_options()
     room_type_map = {}
@@ -158,20 +159,22 @@ def create_room_form(
     room_type: str = Form(...),
     capacity: int = Form(...),
     price_per_night: float = Form(...),
-    is_available: bool = Form(True),
+    is_available: bool = Form(False),
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
     """Создать номер из формы."""
+    form = {
+        "room_number": room_number,
+        "room_type": room_type,
+        "capacity": capacity,
+        "price_per_night": price_per_night,
+        "is_available": is_available,
+        "description": description
+    }
     try:
-        service.create_room({
-            "room_number": room_number,
-            "room_type": room_type,
-            "capacity": capacity,
-            "price_per_night": price_per_night,
-            "is_available": is_available,
-            "description": description
-        })
+        check_form(RoomCreate, form)
+        service.create_room(dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:
         room_type_options = service.get_room_type_options()
@@ -179,7 +182,8 @@ def create_room_form(
             "request": request,
             "room": None,
             "room_types": room_type_options,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -207,20 +211,22 @@ def update_room_form(
     room_type: str = Form(...),
     capacity: int = Form(...),
     price_per_night: float = Form(...),
-    is_available: bool = Form(True),
+    is_available: bool = Form(False),
     description: str = Form(None),
     service: RoomService = Depends(get_room_service)
 ):
     """Обновить номер из формы."""
+    form = {
+        "room_number": room_number,
+        "room_type": room_type,
+        "capacity": capacity,
+        "price_per_night": price_per_night,
+        "is_available": is_available,
+        "description": description
+    }
     try:
-        service.update_room(room_id, {
-            "room_number": room_number,
-            "room_type": room_type,
-            "capacity": capacity,
-            "price_per_night": price_per_night,
-            "is_available": is_available,
-            "description": description
-        })
+        check_form(RoomUpdate, form, stored=service.get_room(room_id))
+        service.update_room(room_id, dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:
         room = service.get_room(room_id)
@@ -229,7 +235,8 @@ def update_room_form(
             "request": request,
             "room": room,
             "room_types": room_type_options,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

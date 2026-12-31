@@ -23,7 +23,7 @@ class ServiceService:
             raise NotFoundException("service", service_id)
         return service
     
-    def get_all_services(self, skip: int = 0, limit: int = 100) -> List[Service]:
+    def get_all_services(self, skip: int = 0, limit: Optional[int] = 100) -> List[Service]:
         """Получить все услуги с пагинацией."""
         return self.repository.get_all(skip, limit)
     
