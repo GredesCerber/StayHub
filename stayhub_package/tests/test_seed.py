@@ -60,6 +60,86 @@ def test_english_demo_data_matches_russian(tmp_path):
     assert re.search(r"[А-Яа-яЁё]", " ".join(str(v) for row in snapshots["ru"]["texts"] for v in row))
 
 
+def _run_seed(db_file):
+    env = {**os.environ, "STAYHUB_DB_URL": f"sqlite:///{db_file.as_posix()}", "PYTHONIOENCODING": "utf-8"}
+    result = subprocess.run([sys.executable, "seed_data.py"], cwd=PROJECT_DIR, env=env,
+                            capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 0, result.stderr
+
+
+def test_demo_totals_are_the_room_and_the_services(tmp_path):
+    """Итоги демо-броней сходятся с расчётом приложения, а платежи - с итогами."""
+    db_file = tmp_path / "totals.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        bookings = conn.execute(
+            "SELECT b.id, b.total_cost, r.price_per_night * (julianday(b.check_out_date) - julianday(b.check_in_date))"
+            " + (SELECT SUM(subtotal) FROM booking_services WHERE booking_id = b.id)"
+            " FROM bookings b JOIN rooms r ON r.id = b.room_id"
+        ).fetchall()
+        services = conn.execute(
+            "SELECT bs.id, bs.subtotal, s.price * bs.quantity"
+            " FROM booking_services bs JOIN services s ON s.id = bs.service_id"
+        ).fetchall()
+        payments = conn.execute("SELECT booking_id, amount, status FROM payments").fetchall()
+
+    assert len(bookings) == 15
+    assert [row for row in bookings if row[1] != row[2]] == []
+    assert [row for row in services if row[1] != row[2]] == []
+    totals = {booking_id: total for booking_id, total, _ in bookings}
+    assert len(payments) == 10
+    for booking_id, amount, status in payments:
+        # ожидающий платёж может быть предоплатой половины
+        assert amount == totals[booking_id] or (status == "pending" and amount == totals[booking_id] / 2)
+
+
+def test_demo_prepayments_are_whole_cents(tmp_path):
+    """Половина нечётной суммы: при своих ценах номеров платежи всё равно округлены до центов."""
+    db_file = tmp_path / "cents.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        for table in ("payments", "booking_services", "bookings"):
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute("UPDATE rooms SET price_per_night = 40.01")
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        amounts = [row[0] for row in conn.execute("SELECT amount FROM payments")]
+    assert len(amounts) == 10
+    assert [amount for amount in amounts if amount != round(amount, 2)] == []
+
+
+def test_seed_after_own_records_leaves_no_broken_links(tmp_path):
+    """Своя запись до заполнения: таблица гостей пропускается, и брони без гостей не создаются."""
+    db_file = tmp_path / "own.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        for table in ("payments", "booking_services", "bookings", "rooms", "services"):
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute("DELETE FROM guests WHERE id > 1")
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert conn.execute("SELECT COUNT(*) FROM guests").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM rooms").fetchone()[0] == 20
+
+
+def test_seed_does_not_add_to_payments_left_without_bookings(tmp_path):
+    """Платежи и услуги удалённых броней: демо-записи не ложатся поверх них."""
+    db_file = tmp_path / "left.db"
+
+    def counts():
+        with sqlite3.connect(db_file) as conn:
+            return [conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                    for table in ("bookings", "booking_services", "payments")]
+
+    _run_seed(db_file)
+    _, services, payments = counts()
+    with sqlite3.connect(db_file) as conn:
+        conn.execute("DELETE FROM bookings")
+    _run_seed(db_file)
+    assert counts() == [0, services, payments]
+
+
 def test_demo_totals_match_the_calculated_cost(tmp_path):
     """Итог демо-брони равен номеру по цене за ночь плюс услуги, оплаченное равно итогу."""
     db_file = tmp_path / "totals.db"

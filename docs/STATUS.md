@@ -54,6 +54,7 @@ Risks:
 - none
 
 ## Done recently
+- 2026-12-31, in a draft PR: the rest of the small findings (#18), with tests. Demo totals are calculated by the app (nights plus services) and demo payments follow them, rounded to cents; demo bookings are skipped when their guests or rooms are not in the database, or when payments or booking services are left over; a zero id is no longer accepted as a room or a service in an edit; the payments page opens with a payment that has no booking; the occupancy range reads the bookings once and is limited to 366 days; the launcher stops when the dependencies cannot be installed and says when the server does not answer, also that port 8000 may be in use. `pytest` on Linux: 289 passed, 2 skipped (the launcher tests run only on Windows).
 - 2026-12-31 Demo totals and payments in `seed_data.py` equal the calculated cost (#18), checked by a test in `tests/test_seed.py`; both demo GIFs and the `bookings`, `dashboard`, `revenue`, `rooms` screenshots retaken in both languages.
 - 2026-12-31 PR #22, interface, with tests in `tests/test_ui.py`: below 768 px table rows are cards, so nothing is hidden to the right; 44 px table buttons on a phone; dark text on cyan and a white menu; accessible names for icon buttons; a 404 page in a browser instead of JSON (the API is unchanged); blue payment buttons; the booking total on the page of its services.
 - 2026-12-31 PR #20, merged after green CI and the user's approval. Full check as a new user (README from scratch, browser, both languages), fixed with regression tests: parallel requests could double-book a room; the turnover window was ignored after a completed stay, and a room vacated today with a later booking looked available; a cancelled booking could not be edited once its dates were taken; `null` dates in `PUT` crashed; amounts were not rounded to cents; a revenue period with one boundary was ignored; renaming a room type left its rooms with the old name. `main` with both PRs: 255 tests.
@@ -71,6 +72,7 @@ Risks:
 - 2026-12-21 Bilingual interface (PR #7, merged after green CI and the user's "да"): every template, flash/validation/API error message, status label and report caption goes through `t()`; EN | RU switch in the navbar; `seed_data.py --lang en`; screenshots retaken in both languages.
 
 ## Decisions
+- 2026-12-31 - SQLite foreign keys stay off: links are checked in the services, which also explain a refusal. Turning them on could break work with an existing database that already holds a broken link.
 - 2026-12-21 - i18n without Babel/gettext: flat JSON dictionaries `app/locales/<lang>/<area>.json`, `t(key, **params)` and `tn(key, count)` (plural forms separated by `|`: 2 in en, 3 in ru) in `app/i18n.py`. Why: about 300 strings, no compile step or extra dependency, a completeness test is a set comparison, and per-area files let several people edit without conflicts (advisor review agreed). Language per request: cookie `stayhub_lang` -> `Accept-Language` -> English, set by a pure ASGI middleware into a ContextVar, so services and Pydantic validators translate their messages too (API `detail` follows the request language). Dates/numbers/money formatted by small hand-written filters (`fmt_date`, `fmt_money`, `fmt_number`); currency stays `$` in both languages.
 - 2026-12-21 - Demo data in both languages (`seed_data.py --lang en|ru`, default `ru`, launcher asks): same rows, numbers and dates, only texts differ, so English screenshots show no Cyrillic. Swagger descriptions stay Russian (out of scope).
 - 2026-12-19 - Plan approved; add an MIT license; keep `AGENTS.md`, `CLAUDE.md` and `docs/STATUS.md` in the public repo (user's decision).
@@ -84,7 +86,6 @@ Risks:
 ## Open questions
 - #16: store the nightly price on the booking? A date change and the "Recalculate" button still use the current room price. Needs a new column, and the project has no migrations.
 - #17: newest bookings first and paging? The page order is unchanged; a new order means retaking the screenshots and the demo GIFs (`record_demo.py` expects the new booking in the last row).
-- #18, not done: the launcher ignores a failed `pip install`, the occupancy range has no limit, SQLite foreign keys are off.
 
 ## Gotchas
 - Re-record the demo after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.64.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.
