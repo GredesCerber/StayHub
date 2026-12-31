@@ -32,5 +32,7 @@
   "rooms.price_placeholder": "Например: 120",
   "rooms.available_for_booking": "Номер доступен для бронирования",
   "rooms.submit_update": "Обновить номер",
-  "rooms.submit_create": "Создать номер"
+  "rooms.submit_create": "Создать номер",
+  "rooms.saved": "Номер {number} сохранён.",
+  "rooms.available_booked_from": "Свободен, бронь с {date}"
 }

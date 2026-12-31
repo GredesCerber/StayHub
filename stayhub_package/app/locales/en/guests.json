@@ -16,5 +16,6 @@
   "guests.first_name": "First name",
   "guests.last_name": "Last name",
   "guests.update_btn": "Update guest",
-  "guests.create_btn": "Create guest"
+  "guests.create_btn": "Create guest",
+  "guests.saved": "Guest saved: {name}."
 }

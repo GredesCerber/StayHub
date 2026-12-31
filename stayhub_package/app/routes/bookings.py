@@ -14,7 +14,7 @@ from app.schemas.booking import (
 )
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
-from app.templating import templates
+from app.templating import redirect_saved, templates
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
@@ -224,14 +224,14 @@ def create_booking_form(
 ):
     """Создать бронь из формы."""
     try:
-        booking_service.create_booking({
+        booking = booking_service.create_booking({
             "guest_id": guest_id,
             "room_id": room_id,
             "check_in_date": check_in_date,
             "check_out_date": check_out_date,
             "status": status
         })
-        return RedirectResponse(url="/bookings", status_code=303)
+        return redirect_saved("/bookings", booking.id)
     except Exception as e:
         booking_service.db.rollback()  # иначе после сбоя запроса сессия непригодна
         rooms = room_service.get_all_rooms(limit=None)
@@ -318,7 +318,7 @@ def update_booking_form(
             "check_out_date": check_out_date,
             "status": status
         })
-        return RedirectResponse(url="/bookings", status_code=303)
+        return redirect_saved("/bookings", booking_id)
     except Exception as e:
         booking_service.db.rollback()
         booking = booking_service.get_booking(booking_id)

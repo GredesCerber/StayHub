@@ -26,6 +26,9 @@
         .dashboard-card:hover {
             transform: translateY(-5px);
         }
+        #saved {
+            scroll-margin-top: 1rem;
+        }
         .stat-icon {
             font-size: 2rem;
             opacity: 0.8;
@@ -77,6 +80,9 @@
             }
             .table-cards tbody tr:nth-of-type(odd) {
                 background-color: rgba(0, 0, 0, 0.05);
+            }
+            .table-cards tbody tr.table-success {
+                background-color: var(--bs-success-bg-subtle);
             }
             .table-cards tbody td {
                 padding: 0;

@@ -32,5 +32,7 @@
   "rooms.price_placeholder": "e.g. 120",
   "rooms.available_for_booking": "Room is available for booking",
   "rooms.submit_update": "Update room",
-  "rooms.submit_create": "Create room"
+  "rooms.submit_create": "Create room",
+  "rooms.saved": "Room {number} saved.",
+  "rooms.available_booked_from": "Available, booked from {date}"
 }

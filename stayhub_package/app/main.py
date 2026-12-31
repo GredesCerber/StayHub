@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
+from datetime import date
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -9,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.database import init_db
 from app.i18n import LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, LanguageMiddleware, normalize_language, safe_next_url, t
 from app.routes import rooms, guests, services, bookings, payments, booking_services, reports, room_types
+from app.services.booking_service import BookingService
 from app.templating import STATIC_DIR, templates
 
 
@@ -57,9 +59,14 @@ async def not_found_page(request: Request, exc: StarletteHTTPException):
 
 
 @app.get("/", response_class=HTMLResponse)
-async def home(request: Request):
-    """Домашняя страница с навигацией по модулям."""
-    return templates.TemplateResponse(request, "base/home.html", {"request": request})
+def home(request: Request, service: BookingService = Depends(bookings.get_booking_service)):
+    """Домашняя страница: заезды и выезды сегодня, затем навигация по модулям."""
+    return templates.TemplateResponse(request, "base/home.html", {
+        "request": request,
+        "today": date.today(),
+        "arrivals": service.get_todays_checkins(),
+        "departures": service.get_todays_checkouts()
+    })
 
 
 @app.get("/lang/{code}", include_in_schema=False)

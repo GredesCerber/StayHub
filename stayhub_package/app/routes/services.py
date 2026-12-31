@@ -11,7 +11,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-from app.templating import templates, error_text, redirect_with_error
+from app.templating import error_text, redirect_saved, redirect_with_error, templates
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
@@ -139,8 +139,8 @@ def create_service_form(
     }
     try:
         check_form(ServiceCreate, form)
-        service.create_service(form)
-        return RedirectResponse(url="/services", status_code=303)
+        created = service.create_service(form)
+        return redirect_saved("/services", created.id)
     except Exception as e:
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
@@ -181,7 +181,7 @@ def update_service_form(
     try:
         check_form(ServiceUpdate, form, stored=service.get_service(service_id))
         service.update_service(service_id, form)
-        return RedirectResponse(url="/services", status_code=303)
+        return redirect_saved("/services", service_id)
     except Exception as e:
         svc = service.get_service(service_id)
         return templates.TemplateResponse(request, "services/form.html", {

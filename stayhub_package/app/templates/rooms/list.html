@@ -1,4 +1,5 @@
 {% extends "base/layout.html" %}
+{% from "base/saved.html" import saved_message %}
 
 {% block title %}{{ t('nav.rooms') }} - StayHub{% endblock %}
 
@@ -14,6 +15,7 @@
 {% endif %}
 
 {% block content %}
+{% set saved_id = request.query_params.get('saved', '')|int(0) %}
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <h2 class="mb-0"><i class="bi bi-door-open"></i> {{ t('nav.rooms') }}</h2>
     <div class="d-flex gap-2">
@@ -29,6 +31,10 @@
 {% if error %}
 <div class="alert alert-warning" role="alert">{{ error }}</div>
 {% endif %}
+
+{% for room in rooms if room.id == saved_id %}
+{{ saved_message(t('rooms.saved', number=room.room_number)) }}
+{% endfor %}
 
 {# Фильтры #}
 <div class="card mb-4">
@@ -90,7 +96,7 @@
                 </thead>
                 <tbody>
                     {% for room in rooms %}
-                    <tr>
+                    <tr{% if room.id == saved_id %} id="saved" class="table-success"{% endif %}>
                         <td data-label="{{ t('rooms.room_number') }}"><strong>{{ room.room_number }}</strong></td>
                         <td data-label="{{ t('rooms.type') }}">
                             {% set type_key = room.room_type|lower %}
@@ -114,7 +120,7 @@
                             <span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat"></i> {{ t('status.room.turnover') }}</span>
                             <div class="small text-muted">{{ t('rooms.turnover_note') }}</div>
                             {% elif status == 'reserved' %}
-                            <span class="badge bg-info text-dark"><i class="bi bi-calendar-event"></i> {{ t('status.room.reserved') }}</span>
+                            <span class="badge bg-info text-dark text-wrap text-start"><i class="bi bi-calendar-event"></i> {{ t('rooms.available_booked_from', date=upcoming.check_in_date|fmt_date) if upcoming else t('status.room.reserved') }}</span>
                             {% if upcoming %}
                             <div class="small text-muted">
                                 {{ t('rooms.next_booking') }}

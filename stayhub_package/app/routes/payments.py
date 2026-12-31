@@ -11,7 +11,7 @@ from app.services.booking_service import BookingService
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
-from app.templating import templates, error_text
+from app.templating import error_text, redirect_saved, templates
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
@@ -153,8 +153,8 @@ def create_payment_form(
         "status": status
     }
     try:
-        payment_service.create_payment(form)
-        return RedirectResponse(url="/payments", status_code=303)
+        payment = payment_service.create_payment(form)
+        return redirect_saved("/payments", payment.id)
     except Exception as e:
         bookings = booking_service.get_active_bookings()
         return templates.TemplateResponse(request, "payments/form.html", {
@@ -203,7 +203,7 @@ def update_payment_form(
     }
     try:
         payment_service.update_payment(payment_id, form)
-        return RedirectResponse(url="/payments", status_code=303)
+        return redirect_saved("/payments", payment_id)
     except Exception as e:
         payment = payment_service.get_payment(payment_id)
         bookings = booking_service.get_all_bookings(limit=None)

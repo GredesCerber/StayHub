@@ -10,5 +10,6 @@
   "services.field_price": "Price ($) *",
   "services.is_active": "Service is active",
   "services.submit_update": "Update service",
-  "services.submit_create": "Create service"
+  "services.submit_create": "Create service",
+  "services.saved": "Service saved: {name}."
 }

@@ -15,5 +15,6 @@
   "room_types.capacity_placeholder": "Например: 2",
   "room_types.default_price_usd": "Базовая цена (USD)",
   "room_types.price_placeholder": "Например: 120",
-  "room_types.description_placeholder": "Ключевые особенности и преимущества"
+  "room_types.description_placeholder": "Ключевые особенности и преимущества",
+  "room_types.saved": "Тип номера сохранён: {name}."
 }

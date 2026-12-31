@@ -15,5 +15,6 @@
   "room_types.capacity_placeholder": "e.g. 2",
   "room_types.default_price_usd": "Base price (USD)",
   "room_types.price_placeholder": "e.g. 120",
-  "room_types.description_placeholder": "Key features and benefits"
+  "room_types.description_placeholder": "Key features and benefits",
+  "room_types.saved": "Room type saved: {name}."
 }

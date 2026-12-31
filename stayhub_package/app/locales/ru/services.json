@@ -10,5 +10,6 @@
   "services.field_price": "Цена ($) *",
   "services.is_active": "Услуга активна",
   "services.submit_update": "Обновить услугу",
-  "services.submit_create": "Создать услугу"
+  "services.submit_create": "Создать услугу",
+  "services.saved": "Услуга сохранена: {name}."
 }
