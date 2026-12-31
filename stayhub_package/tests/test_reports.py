@@ -72,3 +72,26 @@ def test_stay_completed_early_does_not_hold_the_room_from_today(client):
     after = [n - 1 for n in while_active]
     assert _occupied_range(client, TODAY, TODAY + timedelta(days=2)) == after
     assert [_occupied(client, TODAY + timedelta(days=i)) for i in range(3)] == after
+
+
+# Номер, снятый с продажи
+
+@pytest.mark.parametrize("booked", [False, True])
+def test_room_taken_off_sale_is_not_shown_as_available(client, booked):
+    room = _room(client)
+    if booked:
+        _booking(client, room, BASE)
+    changed = client.put(f"/rooms/api/{room}", json={"is_available": False}).json()
+    for url in ("/rooms/", "/reports/occupancy"):
+        row = _row(client.get(url, headers=EN).text, changed["room_number"])
+        assert "Not available" in row, url
+        assert ">Available" not in row and "Available, booked" not in row and "bg-success" not in row, url
+    assert ("Next booking:" in _row(client.get("/rooms/", headers=EN).text, changed["room_number"])) is booked
+
+
+def test_room_in_turnover_is_not_called_off_sale(client):
+    room = _room(client)
+    _finish_today(client, room, "completed")
+    number = client.get(f"/rooms/api/{room}").json()["room_number"]
+    assert "Turnover" in _row(client.get("/rooms/", headers=EN).text, number)
+    assert "Not available" not in _row(client.get("/reports/occupancy", headers=EN).text, number)

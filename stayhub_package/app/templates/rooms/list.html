@@ -120,7 +120,11 @@
                             <span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat"></i> {{ t('status.room.turnover') }}</span>
                             <div class="small text-muted">{{ t('rooms.turnover_note') }}</div>
                             {% elif status == 'reserved' %}
+                            {% if not room.is_available %}
+                            <span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> {{ t('status.room.unavailable') }}</span>
+                            {% else %}
                             <span class="badge bg-info text-dark text-wrap text-start"><i class="bi bi-calendar-event"></i> {{ t('rooms.available_booked_from', date=upcoming.check_in_date|fmt_date) if upcoming else t('status.room.reserved') }}</span>
+                            {% endif %}
                             {% if upcoming %}
                             <div class="small text-muted">
                                 {{ t('rooms.next_booking') }}
@@ -132,6 +136,8 @@
                             {% else %}
                             <div class="small text-muted">{{ t('rooms.free_other_dates') }}</div>
                             {% endif %}
+                            {% elif not room.is_available %}
+                            <span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> {{ t('status.room.unavailable') }}</span>
                             {% else %}
                             <span class="badge bg-success"><i class="bi bi-check-circle"></i> {{ t('status.room.available') }}</span>
                             {% endif %}

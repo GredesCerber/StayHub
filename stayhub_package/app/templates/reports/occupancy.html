@@ -66,6 +66,9 @@
                         <td data-label="{{ t('common.status') }}">
                             {% if rs.is_occupied %}
                             <span class="badge bg-danger">{{ t('status.room.occupied') }}</span>
+                            {% elif not rs.room.is_available and rs.room.status in ('available', 'reserved') %}
+                            {# Занятым и готовящимся номерам доступность снимает сама программа, остальным - человек #}
+                            <span class="badge bg-secondary">{{ t('status.room.unavailable') }}</span>
                             {% else %}
                             <span class="badge bg-success">{{ t('status.room.available') }}</span>
                             {% endif %}
