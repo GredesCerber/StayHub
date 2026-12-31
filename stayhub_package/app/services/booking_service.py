@@ -392,6 +392,7 @@ class BookingService:
         booking = self.get_booking(booking_id)
         original_room_id = booking.room_id
         original_status = booking.status
+        original_stay = (booking.room_id, booking.check_in_date, booking.check_out_date)
 
         # None значит "не менять" (см. BaseRepository.update)
         if booking_data.get("status") is not None:
@@ -409,13 +410,16 @@ class BookingService:
             conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
-        # Обновляем бронь
+        # Обновляем бронь; стоимость считается здесь, а не берётся из запроса
+        booking_data = {key: value for key, value in booking_data.items() if key != "total_cost"}
         booking = self.repository.update(booking, booking_data)
         
-        # Пересчитываем стоимость
-        booking.total_cost = self.calculate_booking_cost(booking)
-        self.db.commit()
-        self.db.refresh(booking)
+        # Пересчитываем стоимость, только если изменились номер или даты:
+        # новая цена номера не должна менять уже оформленную бронь
+        if (booking.room_id, booking.check_in_date, booking.check_out_date) != original_stay:
+            booking.total_cost = self.calculate_booking_cost(booking)
+            self.db.commit()
+            self.db.refresh(booking)
 
         if booking.status != original_status:
             self._sync_payments_for_status(booking)

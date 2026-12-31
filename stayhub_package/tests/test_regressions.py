@@ -703,3 +703,32 @@ def test_editing_booking_without_status_change_keeps_payments(client):
             _form(_guest(client), booking["room_id"], start, status="confirmed"))
     [payment] = client.get("/payments/api", params={"booking_id": booking["id"]}).json()
     assert payment["status"] == "pending"
+
+
+# Стоимость брони меняется только вместе с номером или датами
+
+@pytest.mark.parametrize("via_form", [True, False])
+def test_new_room_price_does_not_change_existing_booking(client, via_form):
+    booking, start = _own_booking(client)
+    room, cost = booking["room_id"], booking["total_cost"]
+    assert client.put(f"/rooms/api/{room}", json={"price_per_night": 80}).status_code == 200
+
+    def change(guest_id, nights, status):
+        data = _form(guest_id, room, start, nights=nights, status=status)
+        if via_form:
+            _submit(client, f"/bookings/{booking['id']}/edit", data)
+        else:
+            r = client.put(f"/bookings/api/{booking['id']}", json=data)
+            assert r.status_code == 200, r.text
+        return client.get(f"/bookings/api/{booking['id']}").json()["total_cost"]
+
+    assert change(booking["guest_id"], 2, "completed") == cost
+    assert change(_guest(client), 2, "confirmed") == cost
+    assert change(booking["guest_id"], 3, "confirmed") == 80 * 3
+
+
+def test_total_cost_in_a_request_is_ignored(client):
+    booking, _ = _own_booking(client)
+    response = client.put(f"/bookings/api/{booking['id']}", json={"total_cost": 1})
+    assert response.status_code == 200, response.text
+    assert response.json()["total_cost"] == booking["total_cost"]
