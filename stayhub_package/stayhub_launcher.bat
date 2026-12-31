@@ -75,7 +75,7 @@ set "WAIT_TRIES=0"
 "%PYTHON_CMD%" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=1)" > nul 2>&1
 if not errorlevel 1 goto server_ready
 set /a WAIT_TRIES+=1
-if %WAIT_TRIES% GEQ 20 goto server_ready
+if %WAIT_TRIES% GEQ 20 goto server_failed
 timeout /t 1 > nul
 goto wait_server
 :server_ready
@@ -83,6 +83,12 @@ start "" http://localhost:8000
 echo Сервер запущен в отдельном окне. Закрыть его можно крестиком или CTRL+C.
 pause
 exit /b 0
+:server_failed
+echo Сервер не ответил за 20 попыток. Причина - в отдельном окне StayHub Server.
+echo Если окно уже закрылось, порт 8000 может быть занят другой программой.
+echo Если он ещё запускается, откройте http://localhost:8000 позже.
+pause
+exit /b 1
 
 :menu_seed
 rem Пункт 2 меню: спросить язык демо-записей и заполнить базу
@@ -159,6 +165,11 @@ if exist "%REQUIREMENTS%" (
     echo Проверяю и устанавливаю зависимости...
     "%PYTHON_CMD%" -m pip install --upgrade pip >nul
     "%PYTHON_CMD%" -m pip install -r "%REQUIREMENTS%"
+    if errorlevel 1 (
+        echo Не удалось установить зависимости. Проверьте интернет и сообщения pip выше.
+        pause
+        exit /b 1
+    )
 )
 exit /b 0
 

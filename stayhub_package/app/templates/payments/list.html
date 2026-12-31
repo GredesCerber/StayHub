@@ -36,8 +36,8 @@
                     <tr{% if payment.id == saved_id %} id="saved" class="table-success"{% endif %}>
                         <td data-label="ID"><strong>#{{ payment.id }}</strong></td>
                         <td data-label="{{ t('payments.col_booking') }}">
-                            {{ t('payments.booking_ref', id=payment.booking.id) }}
-                            ({{ payment.booking.guest.first_name }} {{ payment.booking.guest.last_name }})
+                            {{ t('payments.booking_ref', id=payment.booking_id) }}
+                            {% if payment.booking %}({{ payment.booking.guest.first_name }} {{ payment.booking.guest.last_name }}){% endif %}
                         </td>
                         <td data-label="{{ t('payments.col_amount') }}"><strong>{{ payment.amount|fmt_money }}</strong></td>
                         <td class="text-nowrap" data-label="{{ t('payments.col_date') }}">{{ payment.payment_date|fmt_date }}</td>

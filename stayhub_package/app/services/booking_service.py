@@ -434,7 +434,9 @@ class BookingService:
             self._ensure_guest_exists(booking_data["guest_id"])
         
         # Берём новые значения или оставляем текущие
-        room_id = booking_data.get("room_id") or booking.room_id
+        room_id = booking_data.get("room_id")
+        if room_id is None:
+            room_id = booking.room_id
         check_in = booking_data.get("check_in_date") or booking.check_in_date
         check_out = booking_data.get("check_out_date") or booking.check_out_date
         

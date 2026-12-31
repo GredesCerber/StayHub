@@ -28,6 +28,7 @@
   "errors.conflict_item": "booking #{id} ({dates}) for {guest}",
   "errors.conflict_more": "and {count} more",
   "errors.checkout_after_checkin": "Check-out date must be after the check-in date",
+  "errors.range_too_long": "Choose a period of at most {max} days",
   "errors.checkin_in_past": "Check-in date cannot be in the past",
   "errors.invalid_status": "Invalid status. Use one of: {allowed}",
   "errors.invalid_payment_method": "Invalid payment method. Use one of: {allowed}",
