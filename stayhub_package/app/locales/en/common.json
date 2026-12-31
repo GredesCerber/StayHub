@@ -50,6 +50,7 @@
   "status.room.reserved": "Reserved",
   "status.room.turnover": "Turnover",
   "status.room.maintenance": "Maintenance",
+  "status.room.unavailable": "Not available",
   "status.service.active": "Active",
   "status.service.inactive": "Inactive",
   "payment_method.cash": "Cash",

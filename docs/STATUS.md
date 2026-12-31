@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-31, Claude
+Updated: 2027-01-01, Claude
 
 ## Goal
 Bring StayHub (an old student pet project, last push December 2025) to portfolio level for hh.ru and freelance profiles.
@@ -54,7 +54,8 @@ Risks:
 - none
 
 ## Done recently
-- 2026-12-31 In a draft PR: requests that come at the same time (a double click on delete, two services added, a service changed while the booking is moved, recalculated, created or deleted) no longer lose a service from the booking total or count it twice. These changes take the write lock before reading and save the total in one commit with the row; the second delete answers 404. A booking or an added service is saved in one commit with its pending payment, and a booking is deleted in one commit with its services and payments. The room part of the total is still the price at the time of creating, moving or recalculating, and totals that were wrong before are not corrected by themselves ("Recalculate" does it). Tests in `tests/test_stays_and_totals.py` run the second request at a fixed point of the first one. `pytest` on Linux: 326 passed, 2 skipped.
+- 2027-01-01 Last round of fixes, each with regression tests (`tests/test_reports.py`, `tests/test_stays_and_totals.py`, `tests/test_launcher.py`): a stay can be extended after the previous guest left early; a booking created as confirmed or completed settles its payment, as confirming it later does; the totals of the services report cover all services, and the table says when it is a top 10; past occupancy counts completed stays by their planned nights, also after an early departure; a room taken off sale is shown as "Not available" in the room list and the occupancy report; a pending payment gets the date of the day it is settled; the launcher clears the previous answer before it asks to delete the database (checked only by reading the file on Linux). `pytest` on Linux: 349 passed, 2 skipped.
+- 2026-12-31 PR #26: requests that come at the same time (a double click on delete, two services added, a service changed while the booking is moved, recalculated, created or deleted) no longer lose a service from the booking total or count it twice. These changes take the write lock before reading and save the total in one commit with the row; the second delete answers 404. A booking or an added service is saved in one commit with its pending payment, and a booking is deleted in one commit with its services and payments. The room part of the total is still the price at the time of creating, moving or recalculating, and totals that were wrong before are not corrected by themselves ("Recalculate" does it). Tests in `tests/test_stays_and_totals.py` run the second request at a fixed point of the first one. `pytest` on Linux: 326 passed, 2 skipped.
 - 2026-12-31 PR #24, daily work of the administrator, with tests in `tests/test_ui_daily_work.py`: after saving, the list names the record and marks its row (`?saved=ID`, `redirect_saved()`); the new payment form shows the pending payments of the chosen booking and suggests the rest to pay; a free room with a later booking says "Available, booked from ..."; the home page opens with today's arrivals and departures (departures now include pending bookings). Both demo GIFs and the Russian `rooms` screenshot retaken.
 - 2026-12-31 PR #25: the rest of the small findings (#18), with tests. Demo totals are calculated by the app (nights plus services) and demo payments follow them, rounded to cents; demo bookings are skipped when their guests or rooms are not in the database, or when payments or booking services are left over; a zero id is no longer accepted as a room or a service in an edit; the payments page opens with a payment that has no booking; the occupancy range reads the bookings once and is limited to 366 days; the launcher stops when the dependencies cannot be installed and says when the server does not answer, also that port 8000 may be in use. `pytest` on Linux: 289 passed, 2 skipped (the launcher tests run only on Windows).
 - 2026-12-31 Demo totals and payments in `seed_data.py` equal the calculated cost (#18), checked by a test in `tests/test_seed.py`; both demo GIFs and the `bookings`, `dashboard`, `revenue`, `rooms` screenshots retaken in both languages.
@@ -82,12 +83,15 @@ Risks:
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
 
 ## Next steps
+Nothing is planned for the agent: only new real breakage gets fixed. Waiting for the owner:
 1. Optional, only with the user's "да": a public demo deploy (no auth, so the demo DB should be reset on a schedule).
-2. Optional: polish the known limitations listed in the README (payment accounting, daily room status refresh).
+2. The open questions below. The known limitations listed in the README stay as they are.
 
 ## Open questions
 - #16: store the nightly price on the booking? A date change and the "Recalculate" button still use the current room price. Needs a new column, and the project has no migrations.
 - #17: newest bookings first and paging? The page order is unchanged; a new order means retaking the screenshots and the demo GIFs (`record_demo.py` expects the new booking in the last row).
+- The real check-out date of a guest who leaves early is not stored, only the planned one. On the planned day and the day after, a new booking of the room is still refused and the room shows "Turnover". Changing the check-out date of the finished booking to the real one avoids it. Needs a new column.
+- Should taking a room off sale stop new bookings? Now it is only a mark: bookings are checked by dates, and the next change of a booking in this room clears the mark, because the same field holds the calculated availability. Needs a new column.
 
 ## Gotchas
 - Re-record the demo after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.64.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.

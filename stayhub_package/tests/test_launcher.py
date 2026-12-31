@@ -1,5 +1,6 @@
 """Лаунчер Windows: без установленных зависимостей работа не продолжается."""
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,3 +22,11 @@ def test_failed_install_stops_the_launcher(tmp_path, requirements, seeded):
         env={**os.environ, "PIP_NO_INDEX": "1"}, timeout=180,
     )
     assert (tmp_path / "seeded").exists() == seeded
+
+
+def test_every_question_starts_without_the_previous_answer():
+    """Пустой Enter в set /p оставляет прежнее значение переменной, поэтому перед вопросом она очищается."""
+    lines = LAUNCHER.read_text(encoding="utf-8").splitlines()
+    questions = [(i, match[1]) for i, line in enumerate(lines) if (match := re.search(r'set /p "?(\w+)=', line))]
+    assert {name for _, name in questions} >= {"CHOICE", "SEED_LANG", "CONFIRM"}
+    assert [name for i, name in questions if lines[i - 1].strip() != f'set "{name}="'] == []

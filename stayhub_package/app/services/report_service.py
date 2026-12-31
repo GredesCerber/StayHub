@@ -52,8 +52,9 @@ class RevenueReport:
 
 @dataclass
 class ServiceUsageReport:
-    """Отчёт по использованию услуг."""
+    """Отчёт по использованию услуг: список популярных ограничен, итоги - по всем услугам."""
     most_used_services: List[Dict[str, Any]]
+    service_count: int
     total_service_revenue: float
 
 
@@ -61,6 +62,7 @@ class ReportService:
     """Отчёты и статистика по бронированиям, платежам и услугам."""
 
     MAX_RANGE_DAYS = 366
+    TOP_SERVICES = 10
 
     def __init__(self, db: Session):
         self.db = db
@@ -85,6 +87,12 @@ class ReportService:
             pending_payments=len(self.payment_repository.get_by_status("pending"))
         )
     
+    @staticmethod
+    def _occupying_statuses(day: date) -> List[str]:
+        """Статусы броней, занимающих номер в этот день: завершённая занимала его только в прошлом."""
+        statuses = ["pending", "confirmed"]
+        return statuses + ["completed"] if day < date.today() else statuses
+    
     def get_occupancy_report(self, target_date: Optional[date] = None) -> OccupancyReport:
         """Получить загрузку номеров на выбранную дату."""
         if target_date is None:
@@ -95,13 +103,14 @@ class ReportService:
         occupied_count = 0
         
         for room in rooms:
-            # Проверяем, есть ли у номера активная бронь на дату
+            # Проверяем, есть ли у номера бронь на дату. Завершённых может быть две:
+            # гость выехал раньше срока, и номер занял следующий - показываем его
             bookings = self.db.query(Booking).filter(
                 Booking.room_id == room.id,
                 Booking.check_in_date <= target_date,
                 Booking.check_out_date > target_date,
-                Booking.status.in_(["pending", "confirmed"])
-            ).all()
+                Booking.status.in_(self._occupying_statuses(target_date))
+            ).order_by(Booking.check_in_date.desc()).all()
             
             is_occupied = len(bookings) > 0
             if is_occupied:
@@ -142,15 +151,16 @@ class ReportService:
             Booking.room_id.in_(room_ids),
             Booking.check_in_date <= end_date,
             Booking.check_out_date > start_date,
-            Booking.status.in_(["pending", "confirmed"])
+            Booking.status.in_(self._occupying_statuses(start_date))
         ).all()
 
         occupancy_data = []
         for offset in range(days_count):
             current_date = start_date + timedelta(days=offset)
+            statuses = self._occupying_statuses(current_date)
             occupied = len({
                 booking.room_id for booking in bookings
-                if booking.check_in_date <= current_date < booking.check_out_date
+                if booking.check_in_date <= current_date < booking.check_out_date and booking.status in statuses
             })
             occupancy_data.append({
                 "date": current_date,
@@ -203,12 +213,12 @@ class ReportService:
     
     def get_service_usage_report(self) -> ServiceUsageReport:
         """Получить статистику использования услуг."""
-        most_used = self.booking_service_repository.get_most_used_services(10)
+        used = self.booking_service_repository.get_most_used_services(limit=None)
         
         service_details = []
         total_revenue = 0
         
-        for service_id, usage_count, revenue in most_used:
+        for service_id, usage_count, revenue in used:
             service = self.service_repository.get_by_id(service_id)
             if service:
                 service_details.append({
@@ -219,7 +229,8 @@ class ReportService:
                 total_revenue += revenue or 0
         
         return ServiceUsageReport(
-            most_used_services=service_details,
+            most_used_services=service_details[:self.TOP_SERVICES],
+            service_count=len(service_details),
             total_service_revenue=round(total_revenue, 2)
         )
     

@@ -44,6 +44,7 @@
   "reports.service_revenue": "Доход от услуг",
   "reports.tracked_services": "Отслеживаемые услуги",
   "reports.popular_services": "Популярные услуги",
+  "reports.top_services": "(топ-{count})",
   "reports.col_rank": "Место",
   "reports.col_service": "Услуга",
   "reports.col_usage": "Использований",

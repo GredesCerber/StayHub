@@ -1,5 +1,5 @@
 """Сервис бронирований: бизнес-логика, проверка доступности и расчёт стоимости."""
-from typing import List, Optional, Dict, Any
+from typing import Collection, List, Optional, Dict, Any
 from datetime import date
 from dataclasses import dataclass
 from sqlalchemy import text
@@ -40,6 +40,7 @@ class BookingService:
     DEFAULT_AUTO_PAYMENT_METHOD = "card"
     ROOM_BUFFER_DAYS = 2
     BOOKING_ACTIVE_STATUSES = {"pending", "confirmed"}
+    BOOKING_PAID_STATUSES = {"confirmed", "completed"}
     BOOKING_ROOM_RELEVANT_STATUSES = {"pending", "confirmed", "completed"}
     ROOM_STATUS_AVAILABLE = "available"
     ROOM_STATUS_RESERVED = "reserved"
@@ -70,7 +71,8 @@ class BookingService:
         room_id: int,
         check_in: date,
         check_out: date,
-        exclude_booking_id: Optional[int] = None
+        exclude_booking_id: Optional[int] = None,
+        ignored_ids: Collection[int] = ()
     ) -> Optional[str]:
         """Сформировать понятное описание пересекающихся бронирований."""
         conflicts = self.repository.get_conflicting_bookings(
@@ -78,7 +80,8 @@ class BookingService:
             check_in,
             check_out,
             exclude_booking_id,
-            buffer_days=self.ROOM_BUFFER_DAYS
+            buffer_days=self.ROOM_BUFFER_DAYS,
+            ignored_ids=ignored_ids
         )
         if not conflicts:
             return None
@@ -194,13 +197,12 @@ class BookingService:
         if booking.status == old_status:
             return
 
-        paid_statuses = {"confirmed", "completed"}
         changes: Dict[str, str] = {}
         if booking.status == "cancelled":
             changes["completed"] = "pending_refund"
         if old_status == "cancelled":
             changes["pending_refund"] = "completed"
-        if booking.status in paid_statuses and old_status not in paid_statuses:
+        if booking.status in self.BOOKING_PAID_STATUSES and old_status not in self.BOOKING_PAID_STATUSES:
             changes["pending"] = "completed"
 
         for payment in self.payment_service.get_payments_for_booking(booking.id):
@@ -240,7 +242,8 @@ class BookingService:
         room_id: int,
         check_in: date,
         check_out: date,
-        exclude_booking_id: Optional[int] = None
+        exclude_booking_id: Optional[int] = None,
+        ignored_ids: Collection[int] = ()
     ) -> bool:
         """Проверить доступность номера в заданном диапазоне дат."""
         # Проверяем даты
@@ -262,10 +265,25 @@ class BookingService:
             check_in,
             check_out,
             exclude_booking_id,
-            buffer_days=self.ROOM_BUFFER_DAYS
+            buffer_days=self.ROOM_BUFFER_DAYS,
+            ignored_ids=ignored_ids
         )
         
         return len(conflicts) == 0
+    
+    def _stays_before(self, booking: Booking) -> List[int]:
+        """Завершённые брони, на плановые даты или буфер которых эта бронь уже приходится.
+
+        Их гости выехали раньше срока, и номер отдан этой брони: продлить её они не мешают,
+        даже когда наступил их плановый день выезда.
+        """
+        return [
+            other.id for other in self.repository.get_conflicting_bookings(
+                booking.room_id, booking.check_in_date, booking.check_out_date,
+                booking.id, buffer_days=self.ROOM_BUFFER_DAYS
+            )
+            if other.status == "completed"
+        ]
     
     def get_available_rooms_for_dates(
         self, 
@@ -349,8 +367,8 @@ class BookingService:
             return self.DEFAULT_AUTO_PAYMENT_METHOD
         return PAYMENT_METHODS[0]
 
-    def create_pending_payment(self, booking_id: int, amount: float) -> None:
-        """Создать ожидающий платеж по брони, если сумма положительная.
+    def create_auto_payment(self, booking_id: int, amount: float, status: str = "pending") -> None:
+        """Создать платеж по брони (по умолчанию ожидающий), если сумма положительная.
 
         Вызывать после lock_for_write(). Сохраняет платеж commit, который записывает бронь или услугу.
         """
@@ -362,7 +380,7 @@ class BookingService:
             booking_id=booking_id,
             amount=amount,
             payment_method=self._get_auto_payment_method(),
-            status="pending"
+            status=status
         ))
 
     def change_total(self, booking_id: int, amount: float) -> None:
@@ -411,7 +429,9 @@ class BookingService:
         self.db.add(booking)
         self.db.flush()
         booking.total_cost = self.calculate_booking_cost(booking)
-        self.create_pending_payment(booking.id, booking.total_cost)
+        # Бронь, созданная уже подтверждённой, оплачена так же, как подтверждённая позже
+        is_paid = booking.status in self.BOOKING_PAID_STATUSES
+        self.create_auto_payment(booking.id, booking.total_cost, "completed" if is_paid else "pending")
         self.db.commit()
         self.db.refresh(booking)
 
@@ -449,9 +469,15 @@ class BookingService:
             status in self.BOOKING_ACTIVE_STATUSES
             and booking.status not in self.BOOKING_ACTIVE_STATUSES
         )
-        is_available = self.check_room_availability(room_id, check_in, check_out, booking_id)
+        is_extended = (
+            (room_id, check_in) == (booking.room_id, booking.check_in_date)
+            and booking.status != "cancelled"
+            and not is_reactivated
+        )
+        ignored_ids = self._stays_before(booking) if is_extended else []
+        is_available = self.check_room_availability(room_id, check_in, check_out, booking_id, ignored_ids)
         if (is_reactivated or (is_moved and status != "cancelled")) and not is_available:
-            conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id)
+            conflicts = self._describe_booking_conflicts(room_id, check_in, check_out, booking_id, ignored_ids)
             raise RoomNotAvailableException(self._room_number(room_id), str(check_in), str(check_out), conflicts)
         
         # Обновляем бронь; стоимость считается здесь, а не берётся из запроса

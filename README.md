@@ -132,7 +132,7 @@ Full, interactive list: `/docs`.
 This is a demo project, not a production system:
 
 - no authentication: anyone who opens the app can change data;
-- payment accounting is simplified: confirming a booking marks its pending payments as completed, and editing the services of a booking does not adjust payments;
+- payment accounting is simplified: confirming a booking, or creating it as confirmed, marks its pending payments as completed, and editing the services of a booking does not adjust payments;
 - room status is recalculated on booking changes, not on a daily schedule;
 - no database migrations (tables are created on start); SQLite only;
 - the language of the demo records is chosen when they are loaded; the API docs (Swagger) are not translated: endpoint and field descriptions are in Russian.

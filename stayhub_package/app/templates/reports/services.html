@@ -24,7 +24,7 @@
         <div class="card bg-info text-dark">
             <div class="card-body text-center">
                 <h6 class="card-subtitle mb-2">{{ t('reports.tracked_services') }}</h6>
-                <h2 class="display-4">{{ most_used_services|length }}</h2>
+                <h2 class="display-4">{{ service_count }}</h2>
             </div>
         </div>
     </div>
@@ -33,7 +33,7 @@
 {# Таблица популярных услуг #}
 <div class="card">
     <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-star-fill text-warning"></i> {{ t('reports.popular_services') }}</h5>
+        <h5 class="mb-0"><i class="bi bi-star-fill text-warning"></i> {{ t('reports.popular_services') }} {% if service_count > most_used_services|length %}<small class="text-muted">{{ t('reports.top_services', count=most_used_services|length) }}</small>{% endif %}</h5>
     </div>
     <div class="card-body">
         {% if most_used_services %}
@@ -86,7 +86,7 @@
 {# Заглушка диаграммы использования услуг #}
 <div class="card mt-4">
     <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-pie-chart-fill"></i> {{ t('reports.service_distribution') }}</h5>
+        <h5 class="mb-0"><i class="bi bi-pie-chart-fill"></i> {{ t('reports.service_distribution') }} {% if service_count > most_used_services|length %}<small class="text-muted">{{ t('reports.top_services', count=most_used_services|length) }}</small>{% endif %}</h5>
     </div>
     <div class="card-body">
         {% if most_used_services %}

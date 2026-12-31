@@ -130,6 +130,7 @@ if not exist "%DB_FILE%" (
     pause
     exit /b 0
 )
+set "CONFIRM="
 set /p "CONFIRM=Удалить файл %DB_FILE%? Это действие нельзя отменить (y/n): "
 if /I not "%CONFIRM%"=="Y" (
     echo Очистка отменена.

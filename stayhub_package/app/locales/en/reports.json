@@ -44,6 +44,7 @@
   "reports.service_revenue": "Service revenue",
   "reports.tracked_services": "Tracked services",
   "reports.popular_services": "Popular services",
+  "reports.top_services": "(top {count})",
   "reports.col_rank": "Rank",
   "reports.col_service": "Service",
   "reports.col_usage": "Times used",

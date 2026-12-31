@@ -50,6 +50,7 @@
   "status.room.reserved": "Забронирован",
   "status.room.turnover": "Подготовка",
   "status.room.maintenance": "Обслуживание",
+  "status.room.unavailable": "Недоступен",
   "status.service.active": "Активна",
   "status.service.inactive": "Неактивна",
   "payment_method.cash": "Наличные",
