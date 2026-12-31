@@ -229,21 +229,21 @@ def seed_database(lang: str = "ru"):
         today = date.today()
         if not db.query(Booking).first():
             bookings = [
-            Booking(guest_id=1, room_id=1, check_in_date=today, check_out_date=today + timedelta(days=3), status="confirmed", total_cost=150.0),
-            Booking(guest_id=6, room_id=10, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=5), status="confirmed", total_cost=380.0),
-            Booking(guest_id=7, room_id=17, check_in_date=today + timedelta(days=10), check_out_date=today + timedelta(days=15), status="pending", total_cost=1050.0),
-            Booking(guest_id=8, room_id=11, check_in_date=today - timedelta(days=4), check_out_date=today - timedelta(days=1), status="completed", total_cost=276.0),
-            Booking(guest_id=9, room_id=18, check_in_date=today + timedelta(days=3), check_out_date=today + timedelta(days=6), status="confirmed", total_cost=660.0),
-            Booking(guest_id=10, room_id=12, check_in_date=today, check_out_date=today + timedelta(days=2), status="pending", total_cost=210.0),
-            Booking(guest_id=11, room_id=14, check_in_date=today + timedelta(days=7), check_out_date=today + timedelta(days=11), status="confirmed", total_cost=680.0),
-            Booking(guest_id=12, room_id=13, check_in_date=today - timedelta(days=10), check_out_date=today - timedelta(days=5), status="completed", total_cost=440.0),
-            Booking(guest_id=13, room_id=15, check_in_date=today - timedelta(days=2), check_out_date=today + timedelta(days=2), status="confirmed", total_cost=700.0),
-            Booking(guest_id=14, room_id=16, check_in_date=today + timedelta(days=2), check_out_date=today + timedelta(days=8), status="pending", total_cost=1140.0),
-            Booking(guest_id=15, room_id=19, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=4), status="pending", total_cost=750.0),
-            Booking(guest_id=2, room_id=4, check_in_date=today + timedelta(days=12), check_out_date=today + timedelta(days=14), status="cancelled", total_cost=160.0),
-            Booking(guest_id=3, room_id=20, check_in_date=today + timedelta(days=20), check_out_date=today + timedelta(days=25), status="pending", total_cost=1300.0),
-            Booking(guest_id=4, room_id=7, check_in_date=today - timedelta(days=3), check_out_date=today + timedelta(days=1), status="confirmed", total_cost=220.0),
-            Booking(guest_id=5, room_id=8, check_in_date=today + timedelta(days=5), check_out_date=today + timedelta(days=7), status="pending", total_cost=170.0),
+            Booking(guest_id=1, room_id=1, check_in_date=today, check_out_date=today + timedelta(days=3), status="confirmed", total_cost=240.0),
+            Booking(guest_id=6, room_id=10, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=5), status="confirmed", total_cost=491.0),
+            Booking(guest_id=7, room_id=17, check_in_date=today + timedelta(days=10), check_out_date=today + timedelta(days=15), status="pending", total_cost=1284.0),
+            Booking(guest_id=8, room_id=11, check_in_date=today - timedelta(days=4), check_out_date=today - timedelta(days=1), status="completed", total_cost=385.0),
+            Booking(guest_id=9, room_id=18, check_in_date=today + timedelta(days=3), check_out_date=today + timedelta(days=6), status="confirmed", total_cost=785.0),
+            Booking(guest_id=10, room_id=12, check_in_date=today, check_out_date=today + timedelta(days=2), status="pending", total_cost=255.0),
+            Booking(guest_id=11, room_id=14, check_in_date=today + timedelta(days=7), check_out_date=today + timedelta(days=11), status="confirmed", total_cost=895.0),
+            Booking(guest_id=12, room_id=13, check_in_date=today - timedelta(days=10), check_out_date=today - timedelta(days=5), status="completed", total_cost=566.0),
+            Booking(guest_id=13, room_id=15, check_in_date=today - timedelta(days=2), check_out_date=today + timedelta(days=2), status="confirmed", total_cost=1005.0),
+            Booking(guest_id=14, room_id=16, check_in_date=today + timedelta(days=2), check_out_date=today + timedelta(days=8), status="pending", total_cost=1425.0),
+            Booking(guest_id=15, room_id=19, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=4), status="pending", total_cost=831.0),
+            Booking(guest_id=2, room_id=4, check_in_date=today + timedelta(days=12), check_out_date=today + timedelta(days=14), status="cancelled", total_cost=230.0),
+            Booking(guest_id=3, room_id=20, check_in_date=today + timedelta(days=20), check_out_date=today + timedelta(days=25), status="pending", total_cost=1480.0),
+            Booking(guest_id=4, room_id=7, check_in_date=today - timedelta(days=3), check_out_date=today + timedelta(days=1), status="confirmed", total_cost=332.0),
+            Booking(guest_id=5, room_id=8, check_in_date=today + timedelta(days=5), check_out_date=today + timedelta(days=7), status="pending", total_cost=269.0),
             ]
             db.add_all(bookings)
             db.commit()
@@ -295,16 +295,16 @@ def seed_database(lang: str = "ru"):
         # Заполняем платежи
         if not db.query(Payment).first():
             payments = [
-            Payment(booking_id=1, amount=150.0, payment_date=today, payment_method="card", status="completed"),
-            Payment(booking_id=4, amount=276.0, payment_date=today - timedelta(days=3), payment_method="card", status="completed"),
-            Payment(booking_id=8, amount=440.0, payment_date=today - timedelta(days=6), payment_method="cash", status="completed"),
-            Payment(booking_id=9, amount=700.0, payment_date=today - timedelta(days=1), payment_method="transfer", status="completed"),
-            Payment(booking_id=12, amount=160.0, payment_date=today + timedelta(days=5), payment_method="card", status="refunded"),
-            Payment(booking_id=3, amount=525.0, payment_date=today + timedelta(days=2), payment_method="transfer", status="pending"),
-            Payment(booking_id=5, amount=330.0, payment_date=today + timedelta(days=4), payment_method="card", status="pending"),
-            Payment(booking_id=10, amount=570.0, payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
-            Payment(booking_id=11, amount=750.0, payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
-            Payment(booking_id=15, amount=170.0, payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
+            Payment(booking_id=1, amount=240.0, payment_date=today, payment_method="card", status="completed"),
+            Payment(booking_id=4, amount=385.0, payment_date=today - timedelta(days=3), payment_method="card", status="completed"),
+            Payment(booking_id=8, amount=566.0, payment_date=today - timedelta(days=6), payment_method="cash", status="completed"),
+            Payment(booking_id=9, amount=1005.0, payment_date=today - timedelta(days=1), payment_method="transfer", status="completed"),
+            Payment(booking_id=12, amount=230.0, payment_date=today + timedelta(days=5), payment_method="card", status="refunded"),
+            Payment(booking_id=3, amount=642.0, payment_date=today + timedelta(days=2), payment_method="transfer", status="pending"),
+            Payment(booking_id=5, amount=392.5, payment_date=today + timedelta(days=4), payment_method="card", status="pending"),
+            Payment(booking_id=10, amount=712.5, payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
+            Payment(booking_id=11, amount=831.0, payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
+            Payment(booking_id=15, amount=269.0, payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
             ]
             db.add_all(payments)
             db.commit()
