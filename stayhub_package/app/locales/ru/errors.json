@@ -28,6 +28,7 @@
   "errors.conflict_item": "бронь #{id} ({dates}) для {guest}",
   "errors.conflict_more": "и ещё пересечений: {count}",
   "errors.checkout_after_checkin": "Дата выезда должна быть позже даты заезда",
+  "errors.range_too_long": "Выберите период не длиннее {max} дней",
   "errors.checkin_in_past": "Дата заезда не может быть в прошлом",
   "errors.invalid_status": "Недопустимый статус. Используйте один из: {allowed}",
   "errors.invalid_payment_method": "Недопустимый способ оплаты. Используйте один из: {allowed}",

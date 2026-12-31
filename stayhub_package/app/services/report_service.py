@@ -10,6 +10,8 @@ from app.repositories.booking_repository import BookingRepository
 from app.repositories.payment_repository import PaymentRepository
 from app.repositories.booking_service_repository import BookingServiceRepository
 from app.repositories.service_repository import ServiceRepository
+from app.core.exceptions import ValidationException
+from app.i18n import t
 from app.models.booking import Booking
 from app.models.payment import Payment
 
@@ -57,7 +59,9 @@ class ServiceUsageReport:
 
 class ReportService:
     """Отчёты и статистика по бронированиям, платежам и услугам."""
-    
+
+    MAX_RANGE_DAYS = 366
+
     def __init__(self, db: Session):
         self.db = db
         self.room_repository = RoomRepository(db)
@@ -127,19 +131,33 @@ class ReportService:
         start_date: date, 
         end_date: date
     ) -> List[Dict[str, Any]]:
-        """Получить динамику загрузки за диапазон дат."""
+        """Получить динамику загрузки за диапазон дат (не длиннее MAX_RANGE_DAYS)."""
+        days_count = (end_date - start_date).days + 1
+        if days_count > self.MAX_RANGE_DAYS:
+            raise ValidationException(t("errors.range_too_long", max=self.MAX_RANGE_DAYS))
+
+        # Номера и брони читаются один раз на весь диапазон, а не на каждый день
+        room_ids = {room.id for room in self.room_repository.get_all(limit=None)}
+        bookings = self.db.query(Booking).filter(
+            Booking.room_id.in_(room_ids),
+            Booking.check_in_date <= end_date,
+            Booking.check_out_date > start_date,
+            Booking.status.in_(["pending", "confirmed"])
+        ).all()
+
         occupancy_data = []
-        current_date = start_date
-        
-        while current_date <= end_date:
-            report = self.get_occupancy_report(current_date)
+        for offset in range(days_count):
+            current_date = start_date + timedelta(days=offset)
+            occupied = len({
+                booking.room_id for booking in bookings
+                if booking.check_in_date <= current_date < booking.check_out_date
+            })
             occupancy_data.append({
                 "date": current_date,
-                "occupancy_rate": report.occupancy_rate,
-                "occupied_rooms": report.occupied_rooms,
-                "available_rooms": report.available_rooms
+                "occupancy_rate": round(occupied / len(room_ids) * 100, 2) if room_ids else 0,
+                "occupied_rooms": occupied,
+                "available_rooms": len(room_ids) - occupied
             })
-            current_date += timedelta(days=1)
         
         return occupancy_data
     
