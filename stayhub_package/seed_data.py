@@ -101,6 +101,11 @@ def _apply_english(room_types=None, rooms=None, guests=None, services=None):
             service.name, service.description = name, description
 
 
+def _all_exist(db, model, ids) -> bool:
+    """Есть ли в таблице все записи, на которые ссылаются демо-данные."""
+    return set(ids) <= {row.id for row in db.query(model.id)}
+
+
 def seed_database(lang: str = "ru"):
     if lang not in ("ru", "en"):
         raise ValueError(f"Unsupported demo data language: {lang!r}")
@@ -226,34 +231,42 @@ def seed_database(lang: str = "ru"):
             skipped = True
         
         # Заполняем бронирования
+        # Брони, их услуги и платежи сохраняются вместе: услуги и платежи имеют смысл только для демо-броней
         today = date.today()
+        booking_service = BookingServiceLogic(db)
+        demo_bookings = []
         if not db.query(Booking).first():
             bookings = [
-            Booking(guest_id=1, room_id=1, check_in_date=today, check_out_date=today + timedelta(days=3), status="confirmed", total_cost=150.0),
-            Booking(guest_id=6, room_id=10, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=5), status="confirmed", total_cost=380.0),
-            Booking(guest_id=7, room_id=17, check_in_date=today + timedelta(days=10), check_out_date=today + timedelta(days=15), status="pending", total_cost=1050.0),
-            Booking(guest_id=8, room_id=11, check_in_date=today - timedelta(days=4), check_out_date=today - timedelta(days=1), status="completed", total_cost=276.0),
-            Booking(guest_id=9, room_id=18, check_in_date=today + timedelta(days=3), check_out_date=today + timedelta(days=6), status="confirmed", total_cost=660.0),
-            Booking(guest_id=10, room_id=12, check_in_date=today, check_out_date=today + timedelta(days=2), status="pending", total_cost=210.0),
-            Booking(guest_id=11, room_id=14, check_in_date=today + timedelta(days=7), check_out_date=today + timedelta(days=11), status="confirmed", total_cost=680.0),
-            Booking(guest_id=12, room_id=13, check_in_date=today - timedelta(days=10), check_out_date=today - timedelta(days=5), status="completed", total_cost=440.0),
-            Booking(guest_id=13, room_id=15, check_in_date=today - timedelta(days=2), check_out_date=today + timedelta(days=2), status="confirmed", total_cost=700.0),
-            Booking(guest_id=14, room_id=16, check_in_date=today + timedelta(days=2), check_out_date=today + timedelta(days=8), status="pending", total_cost=1140.0),
-            Booking(guest_id=15, room_id=19, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=4), status="pending", total_cost=750.0),
-            Booking(guest_id=2, room_id=4, check_in_date=today + timedelta(days=12), check_out_date=today + timedelta(days=14), status="cancelled", total_cost=160.0),
-            Booking(guest_id=3, room_id=20, check_in_date=today + timedelta(days=20), check_out_date=today + timedelta(days=25), status="pending", total_cost=1300.0),
-            Booking(guest_id=4, room_id=7, check_in_date=today - timedelta(days=3), check_out_date=today + timedelta(days=1), status="confirmed", total_cost=220.0),
-            Booking(guest_id=5, room_id=8, check_in_date=today + timedelta(days=5), check_out_date=today + timedelta(days=7), status="pending", total_cost=170.0),
+            Booking(guest_id=1, room_id=1, check_in_date=today, check_out_date=today + timedelta(days=3), status="confirmed"),
+            Booking(guest_id=6, room_id=10, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=5), status="confirmed"),
+            Booking(guest_id=7, room_id=17, check_in_date=today + timedelta(days=10), check_out_date=today + timedelta(days=15), status="pending"),
+            Booking(guest_id=8, room_id=11, check_in_date=today - timedelta(days=4), check_out_date=today - timedelta(days=1), status="completed"),
+            Booking(guest_id=9, room_id=18, check_in_date=today + timedelta(days=3), check_out_date=today + timedelta(days=6), status="confirmed"),
+            Booking(guest_id=10, room_id=12, check_in_date=today, check_out_date=today + timedelta(days=2), status="pending"),
+            Booking(guest_id=11, room_id=14, check_in_date=today + timedelta(days=7), check_out_date=today + timedelta(days=11), status="confirmed"),
+            Booking(guest_id=12, room_id=13, check_in_date=today - timedelta(days=10), check_out_date=today - timedelta(days=5), status="completed"),
+            Booking(guest_id=13, room_id=15, check_in_date=today - timedelta(days=2), check_out_date=today + timedelta(days=2), status="confirmed"),
+            Booking(guest_id=14, room_id=16, check_in_date=today + timedelta(days=2), check_out_date=today + timedelta(days=8), status="pending"),
+            Booking(guest_id=15, room_id=19, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=4), status="pending"),
+            Booking(guest_id=2, room_id=4, check_in_date=today + timedelta(days=12), check_out_date=today + timedelta(days=14), status="cancelled"),
+            Booking(guest_id=3, room_id=20, check_in_date=today + timedelta(days=20), check_out_date=today + timedelta(days=25), status="pending"),
+            Booking(guest_id=4, room_id=7, check_in_date=today - timedelta(days=3), check_out_date=today + timedelta(days=1), status="confirmed"),
+            Booking(guest_id=5, room_id=8, check_in_date=today + timedelta(days=5), check_out_date=today + timedelta(days=7), status="pending"),
             ]
-            db.add_all(bookings)
-            db.commit()
-            print("Данные по бронированиям успешно загружены.")
+            if _all_exist(db, Guest, (b.guest_id for b in bookings)) and _all_exist(db, Room, (b.room_id for b in bookings)):
+                db.add_all(bookings)
+                db.flush()
+                demo_bookings = bookings
+                print("Данные по бронированиям успешно загружены.")
+            else:
+                print("Демо-брони пропущены: в базе нет гостей или номеров, для которых они созданы.")
+                skipped = True
         else:
             print("Данные по бронированиям уже существуют — пропускаем вставку.")
             skipped = True
         
         # Заполняем услуги внутри бронирований
-        if not db.query(BookingServiceModel).first():
+        if demo_bookings:
             booking_services = [
                 BookingServiceModel(booking_id=1, service_id=1, quantity=3, subtotal=45.0),
                 BookingServiceModel(booking_id=1, service_id=6, quantity=3, subtotal=30.0),
@@ -285,36 +298,41 @@ def seed_database(lang: str = "ru"):
                 BookingServiceModel(booking_id=15, service_id=9, quantity=1, subtotal=65.0),
                 BookingServiceModel(booking_id=15, service_id=3, quantity=1, subtotal=20.0),
             ]
-            db.add_all(booking_services)
-            db.commit()
-            print("Позиции услуг в бронированиях успешно загружены.")
+            if _all_exist(db, Service, (bs.service_id for bs in booking_services)):
+                db.add_all(booking_services)
+                db.flush()
+                print("Позиции услуг в бронированиях успешно загружены.")
+            else:
+                print("Позиции услуг пропущены: в базе нет услуг, на которые они ссылаются.")
+                skipped = True
+            # Итог считает само приложение: номер за все ночи плюс услуги
+            for booking in demo_bookings:
+                booking.total_cost = booking_service.calculate_booking_cost(booking)
         else:
-            print("Позиции услуг уже существуют — пропускаем вставку.")
-            skipped = True
+            print("Демо-брони не добавлялись — пропускаем их услуги.")
         
         # Заполняем платежи
-        if not db.query(Payment).first():
+        if demo_bookings:
+            totals = {booking.id: booking.total_cost for booking in demo_bookings}
             payments = [
-            Payment(booking_id=1, amount=150.0, payment_date=today, payment_method="card", status="completed"),
-            Payment(booking_id=4, amount=276.0, payment_date=today - timedelta(days=3), payment_method="card", status="completed"),
-            Payment(booking_id=8, amount=440.0, payment_date=today - timedelta(days=6), payment_method="cash", status="completed"),
-            Payment(booking_id=9, amount=700.0, payment_date=today - timedelta(days=1), payment_method="transfer", status="completed"),
-            Payment(booking_id=12, amount=160.0, payment_date=today + timedelta(days=5), payment_method="card", status="refunded"),
-            Payment(booking_id=3, amount=525.0, payment_date=today + timedelta(days=2), payment_method="transfer", status="pending"),
-            Payment(booking_id=5, amount=330.0, payment_date=today + timedelta(days=4), payment_method="card", status="pending"),
-            Payment(booking_id=10, amount=570.0, payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
-            Payment(booking_id=11, amount=750.0, payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
-            Payment(booking_id=15, amount=170.0, payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
+            Payment(booking_id=1, amount=totals[1], payment_date=today, payment_method="card", status="completed"),
+            Payment(booking_id=4, amount=totals[4], payment_date=today - timedelta(days=3), payment_method="card", status="completed"),
+            Payment(booking_id=8, amount=totals[8], payment_date=today - timedelta(days=6), payment_method="cash", status="completed"),
+            Payment(booking_id=9, amount=totals[9], payment_date=today - timedelta(days=1), payment_method="transfer", status="completed"),
+            Payment(booking_id=12, amount=totals[12], payment_date=today + timedelta(days=5), payment_method="card", status="refunded"),
+            Payment(booking_id=3, amount=totals[3] / 2, payment_date=today + timedelta(days=2), payment_method="transfer", status="pending"),
+            Payment(booking_id=5, amount=totals[5] / 2, payment_date=today + timedelta(days=4), payment_method="card", status="pending"),
+            Payment(booking_id=10, amount=totals[10] / 2, payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
+            Payment(booking_id=11, amount=totals[11], payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
+            Payment(booking_id=15, amount=totals[15], payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
             ]
             db.add_all(payments)
             db.commit()
             print("Данные по платежам успешно загружены.")
         else:
-            print("Данные по платежам уже существуют — пропускаем вставку.")
-            skipped = True
+            print("Демо-брони не добавлялись — пропускаем их платежи.")
         
         # Синхронизируем статусы номеров и доступность после вставки броней
-        booking_service = BookingServiceLogic(db)
         for room in db.query(Room).all():
             booking_service.refresh_room_state(room.id)
 

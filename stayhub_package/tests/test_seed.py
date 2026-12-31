@@ -58,3 +58,51 @@ def test_english_demo_data_matches_russian(tmp_path):
     english_text = " ".join(str(v) for row in snapshots["en"]["texts"] for v in row)
     assert not re.search(r"[А-Яа-яЁё]", english_text)
     assert re.search(r"[А-Яа-яЁё]", " ".join(str(v) for row in snapshots["ru"]["texts"] for v in row))
+
+
+def _run_seed(db_file):
+    env = {**os.environ, "STAYHUB_DB_URL": f"sqlite:///{db_file.as_posix()}", "PYTHONIOENCODING": "utf-8"}
+    result = subprocess.run([sys.executable, "seed_data.py"], cwd=PROJECT_DIR, env=env,
+                            capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 0, result.stderr
+
+
+def test_demo_totals_are_the_room_and_the_services(tmp_path):
+    """Итоги демо-броней сходятся с расчётом приложения, а платежи - с итогами."""
+    db_file = tmp_path / "totals.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        bookings = conn.execute(
+            "SELECT b.id, b.total_cost, r.price_per_night * (julianday(b.check_out_date) - julianday(b.check_in_date))"
+            " + (SELECT SUM(subtotal) FROM booking_services WHERE booking_id = b.id)"
+            " FROM bookings b JOIN rooms r ON r.id = b.room_id"
+        ).fetchall()
+        services = conn.execute(
+            "SELECT bs.id, bs.subtotal, s.price * bs.quantity"
+            " FROM booking_services bs JOIN services s ON s.id = bs.service_id"
+        ).fetchall()
+        payments = conn.execute("SELECT booking_id, amount, status FROM payments").fetchall()
+
+    assert len(bookings) == 15
+    assert [row for row in bookings if row[1] != row[2]] == []
+    assert [row for row in services if row[1] != row[2]] == []
+    totals = {booking_id: total for booking_id, total, _ in bookings}
+    assert len(payments) == 10
+    for booking_id, amount, status in payments:
+        # ожидающий платёж может быть предоплатой половины
+        assert amount == totals[booking_id] or (status == "pending" and amount == totals[booking_id] / 2)
+
+
+def test_seed_after_own_records_leaves_no_broken_links(tmp_path):
+    """Своя запись до заполнения: таблица гостей пропускается, и брони без гостей не создаются."""
+    db_file = tmp_path / "own.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        for table in ("payments", "booking_services", "bookings", "rooms", "services"):
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute("DELETE FROM guests WHERE id > 1")
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert conn.execute("SELECT COUNT(*) FROM guests").fetchone()[0] == 1
+        assert conn.execute("SELECT COUNT(*) FROM rooms").fetchone()[0] == 20
