@@ -21,7 +21,17 @@ class RoomTypeUpdate(BaseModel):
     default_price: Optional[float] = Field(default=None, gt=0)
 
 
-class RoomType(RoomTypeBase):
+class RoomType(BaseModel):
+    """Схема ответа с типом номера.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    code: str
+    name: str
+    description: Optional[str] = None
+    default_capacity: Optional[int] = None
+    default_price: Optional[float] = None
     id: int
 
     model_config = ConfigDict(from_attributes=True)

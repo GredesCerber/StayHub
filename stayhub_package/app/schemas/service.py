@@ -30,8 +30,16 @@ class ServiceFilter(BaseModel):
     max_price: Optional[float] = Field(default=None, ge=0)
 
 
-class Service(ServiceBase):
-    """Схема ответа с услугой."""
+class Service(BaseModel):
+    """Схема ответа с услугой.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    name: str
+    description: Optional[str] = None
+    price: float
+    is_active: bool
     id: int
 
     model_config = ConfigDict(from_attributes=True)

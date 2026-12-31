@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.guest_service import GuestService
 from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
@@ -117,6 +118,7 @@ def create_guest_form(
         "id_document": id_document
     }
     try:
+        check_form(GuestCreate, form)
         service.create_guest(form)
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:
@@ -161,6 +163,7 @@ def update_guest_form(
         "id_document": id_document
     }
     try:
+        check_form(GuestUpdate, form)
         service.update_guest(guest_id, form)
         return RedirectResponse(url="/guests", status_code=303)
     except Exception as e:

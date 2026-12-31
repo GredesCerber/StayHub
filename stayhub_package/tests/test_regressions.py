@@ -6,6 +6,12 @@ from datetime import date, timedelta
 
 import pytest
 
+from app.database import SessionLocal
+from app.models.guest import Guest
+from app.models.room import Room
+from app.models.room_type import RoomType
+from app.models.service import Service
+
 # Далёкие даты, чтобы не пересекаться с демо-данными и другими тестами.
 BASE = date.today() + timedelta(days=900)
 _counter = itertools.count(1)
@@ -588,3 +594,77 @@ def test_rejected_form_shows_error_and_keeps_entered_values(client, area, editin
             assert _field(page.text, field) == value
     if area in ("services", "rooms"):  # флажок не был отправлен
         assert not re.search(r'type="checkbox"[^>]*\bchecked\b', page.text)
+
+
+# Ограничения ввода проверяются при сохранении, а не при чтении
+
+def _insert(*rows):
+    """Записать строки мимо проверок (так выглядит база, заполненная прежней версией)."""
+    with SessionLocal() as db:
+        db.add_all(rows)
+        db.commit()
+        return [row.id for row in rows]
+
+
+@pytest.mark.parametrize("url, make", [
+    ("/rooms", lambda n: Room(room_number=f"BIG{n}", room_type="Хостел", capacity=12, price_per_night=20)),
+    ("/guests", lambda n: Guest(first_name="Рег", last_name="Тест", email=f"old{n}@localhost", phone="7" * 25)),
+    ("/services", lambda n: Service(name=f"{n} " + "у" * 120, price=5)),
+    ("/room-types", lambda n: RoomType(code=f"BIG{n}", name=f"Общий {n}", default_capacity=12)),
+])
+def test_record_outside_input_limits_does_not_break_the_api(client, url, make):
+    [record] = _insert(make(_uid()))
+    assert client.get(f"{url}/api").status_code == 200
+    assert _record(client, url, record)["id"] == record
+
+
+@pytest.mark.parametrize("editing", [False, True])
+@pytest.mark.parametrize("area, field, value, en, ru", [
+    ("rooms", "capacity", "12", "The capacity must be at most 10", "Поле «вместимость»: не больше 10"),
+    ("rooms", "room_number", "N" * 11, "The room number must be at most 10 characters long",
+     "Поле «номер комнаты»: не больше 10 символов"),
+    ("guests", "phone", "7" * 21, "The phone must be at most 20 characters long",
+     "Поле «телефон»: не больше 20 символов"),
+    ("guests", "email", "name@localhost", "Invalid email format", "Неверный формат email"),
+    ("services", "name", "n" * 101, "The name must be at most 100 characters long",
+     "Поле «название»: не больше 100 символов"),
+    ("room-types", "default_capacity", "12", "The recommended capacity must be at most 10",
+     "Поле «рекомендуемая вместимость»: не больше 10"),
+])
+def test_forms_apply_the_same_limits_as_the_api(client, area, field, value, en, ru, editing):
+    n = _uid()
+    create, data = {
+        "rooms": (_room, _room_form()),
+        "guests": (_guest, {"first_name": "Рег", "last_name": "Тест", "email": f"limit{n}@example.com"}),
+        "services": (_service, _service_form()),
+        "room-types": (_room_type, {"code": f"LIM{n}", "name": f"Лимит {n}"}),
+    }[area]
+    record = create(client)
+    before = _record(client, f"/{area}", record)
+    url = f"/{area}/{record}/edit" if editing else f"/{area}/new"
+    for lang, expected in (("en", en), ("ru", ru)):
+        page = client.post(url, data={**data, field: value}, headers={"Accept-Language": lang},
+                           follow_redirects=False)
+        assert page.status_code == 200
+        assert expected in html.unescape(page.text)
+        assert _field(page.text, field) == value
+    assert _record(client, f"/{area}", record) == before
+
+
+def test_room_form_still_takes_zero_as_the_type_default(client):
+    room_type = _record(client, "/room-types", _room_type(client, default_capacity=3, default_price=45))
+    _submit(client, "/rooms/new", _room_form(room_type=room_type["name"], capacity="0", price_per_night="0"))
+    created = client.get("/rooms/api", params={"room_type": room_type["name"]}).json()[0]
+    assert (created["capacity"], created["price_per_night"]) == (3, 45)
+
+
+@pytest.mark.parametrize("editing", [False, True])
+def test_payment_form_rejects_unknown_status(client, editing):
+    booking, _ = _own_booking(client)
+    [payment] = client.get("/payments/api", params={"booking_id": booking["id"]}).json()
+    url = f"/payments/{payment['id']}/edit" if editing else "/payments/new"
+    page = client.post(url, follow_redirects=False, data={
+        "booking_id": booking["id"], "amount": "5", "payment_method": "cash", "status": "bogus"})
+    assert page.status_code == 200
+    assert "Invalid status" in page.text
+    assert client.get("/payments/api", params={"booking_id": booking["id"]}).json() == [payment]

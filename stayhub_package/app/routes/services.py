@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.service_service import ServiceService
 from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
@@ -137,6 +138,7 @@ def create_service_form(
         "is_active": is_active
     }
     try:
+        check_form(ServiceCreate, form)
         service.create_service(form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
@@ -177,6 +179,7 @@ def update_service_form(
         "is_active": is_active
     }
     try:
+        check_form(ServiceUpdate, form)
         service.update_service(service_id, form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:

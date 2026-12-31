@@ -50,8 +50,18 @@ class GuestFilter(BaseModel):
     phone: Optional[str] = None
 
 
-class Guest(GuestBase):
-    """Схема ответа с данными гостя."""
+class Guest(BaseModel):
+    """Схема ответа с данными гостя.
+
+    Без ограничений ввода: строгая схема ответа превратила бы одну старую запись
+    в ошибку 500 для всего списка.
+    """
+    first_name: str
+    last_name: str
+    email: str
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    id_document: Optional[str] = None
     id: int
 
     model_config = ConfigDict(from_attributes=True)

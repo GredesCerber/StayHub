@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.room_service import RoomService
 from app.core.exceptions import ConflictException
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
@@ -172,6 +173,7 @@ def create_room_form(
         "description": description
     }
     try:
+        check_form(RoomCreate, form)
         service.create_room(dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:
@@ -223,6 +225,7 @@ def update_room_form(
         "description": description
     }
     try:
+        check_form(RoomUpdate, form)
         service.update_room(room_id, dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 
 from app.core.dependencies import get_db
+from app.core.validators import check_form
 from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
@@ -93,6 +94,7 @@ def create_room_type_form(
             "default_capacity": int(capacity_value) if capacity_value else None,
             "default_price": float(price_value.replace(",", ".")) if price_value else None
         }
+        check_form(RoomTypeCreate, data)
         service.create_type(data)
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:
@@ -142,6 +144,7 @@ def update_room_type_form(
             "default_capacity": int(capacity_value) if capacity_value else None,
             "default_price": float(price_value.replace(",", ".")) if price_value else None
         }
+        check_form(RoomTypeUpdate, data)
         service.update_type(type_id, data)
         return RedirectResponse(url="/room-types", status_code=303)
     except Exception as e:
