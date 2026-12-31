@@ -798,3 +798,48 @@ def test_pages_show_more_than_100_records(client):
     assert client.get("/reports/api/occupancy").json()["total_rooms"] == summary["total_rooms"]
     # В API постраничный вывод остаётся прежним.
     assert len(client.get("/bookings/api").json()) == 100
+
+
+# Платежи меняются только на том переходе статуса, который их касается
+
+def _payments(client, booking_id):
+    """Статусы платежей брони по сумме."""
+    rows = client.get("/payments/api", params={"booking_id": booking_id}).json()
+    return {payment["amount"]: payment["status"] for payment in rows}
+
+
+def _set_status(client, booking, start, status, via):
+    if via == "form":
+        _submit(client, f"/bookings/{booking['id']}/edit",
+                _form(booking["guest_id"], booking["room_id"], start, status=status))
+    elif via == "put":
+        r = client.put(f"/bookings/api/{booking['id']}", json={"status": status})
+        assert r.status_code == 200, r.text
+    else:
+        r = client.post(f"/bookings/api/{booking['id']}/status", params={"status": status})
+        assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize("via", ["form", "put", "status"])
+def test_completing_a_confirmed_booking_keeps_its_payments(client, via):
+    booking, start = _own_booking(client)
+    _set_status(client, booking, start, "confirmed", via)
+    for amount, status in ((30, "pending_refund"), (20, "pending")):
+        r = client.post("/payments/api", json={
+            "booking_id": booking["id"], "amount": amount, "payment_method": "cash", "status": status})
+        assert r.status_code == 201, r.text
+    before = {booking["total_cost"]: "completed", 30: "pending_refund", 20: "pending"}
+    assert _payments(client, booking["id"]) == before
+    _set_status(client, booking, start, "completed", via)
+    assert _payments(client, booking["id"]) == before
+
+
+@pytest.mark.parametrize("via", ["form", "put", "status"])
+@pytest.mark.parametrize("status", ["pending", "confirmed", "completed"])
+def test_restoring_a_cancelled_booking_restores_paid_payments(client, via, status):
+    booking, start = _own_booking(client)
+    _set_status(client, booking, start, "confirmed", via)
+    _set_status(client, booking, start, "cancelled", via)
+    assert _payments(client, booking["id"]) == {booking["total_cost"]: "pending_refund"}
+    _set_status(client, booking, start, status, via)
+    assert _payments(client, booking["id"]) == {booking["total_cost"]: "completed"}
