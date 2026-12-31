@@ -56,5 +56,6 @@
   "bookings.no_services": "No services added yet.",
   "bookings.confirm_delete_service": "Delete this service?",
   "bookings.back_to_bookings": "Back to bookings",
-  "bookings.recalculate": "Recalculate cost"
+  "bookings.recalculate": "Recalculate cost",
+  "bookings.saved": "Booking #{id} saved: {guest}, room {number}, {check_in} – {check_out}."
 }

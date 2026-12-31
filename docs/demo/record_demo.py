@@ -184,9 +184,10 @@ def scenario(actor, lang):
     actor.pause(0.3)
     actor.create_booking(FIRST_GUEST_ID, today + timedelta(days=14), today + timedelta(days=18))
 
-    # The new booking is the last row; the cursor rests on its computed cost.
+    # The message names the saved booking. The new booking is the last row;
+    # the cursor rests on its computed cost.
     new_row = page.locator("tbody tr").last
-    actor.pause(0.3)
+    actor.pause(1.3)
     actor.scroll_to(new_row.bounding_box()["y"] - VIEWPORT["height"] / 2)
     actor.move(new_row.locator("td").nth(6))
     actor.pause(2.0)

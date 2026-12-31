@@ -16,5 +16,6 @@
   "guests.first_name": "Имя",
   "guests.last_name": "Фамилия",
   "guests.update_btn": "Обновить гостя",
-  "guests.create_btn": "Создать гостя"
+  "guests.create_btn": "Создать гостя",
+  "guests.saved": "Гость сохранён: {name}."
 }

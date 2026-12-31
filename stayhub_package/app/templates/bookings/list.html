@@ -1,14 +1,20 @@
 {% extends "base/layout.html" %}
+{% from "base/saved.html" import saved_message %}
 
 {% block title %}{{ t('bookings.title') }} - StayHub{% endblock %}
 
 {% block content %}
+{% set saved_id = request.query_params.get('saved', '')|int(0) %}
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h2><i class="bi bi-calendar-check"></i> {{ t('bookings.title') }}</h2>
     <a href="/bookings/new" class="btn btn-info">
         <i class="bi bi-plus-circle"></i> {{ t('bookings.new') }}
     </a>
 </div>
+
+{% for booking in bookings if booking.id == saved_id %}
+{{ saved_message(t('bookings.saved', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=booking.room.room_number, check_in=booking.check_in_date|fmt_date, check_out=booking.check_out_date|fmt_date)) }}
+{% endfor %}
 
 {# Фильтры #}
 <div class="card mb-4">
@@ -62,7 +68,7 @@
                 </thead>
                 <tbody>
                     {% for booking in bookings %}
-                    <tr>
+                    <tr{% if booking.id == saved_id %} id="saved" class="table-success"{% endif %}>
                         <td data-label="ID"><strong>#{{ booking.id }}</strong></td>
                         <td data-label="{{ t('bookings.col_guest') }}">
                             <i class="bi bi-person"></i> 

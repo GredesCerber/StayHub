@@ -56,5 +56,6 @@
   "bookings.no_services": "Услуги ещё не добавлены.",
   "bookings.confirm_delete_service": "Удалить услугу?",
   "bookings.back_to_bookings": "Вернуться к броням",
-  "bookings.recalculate": "Пересчитать стоимость"
+  "bookings.recalculate": "Пересчитать стоимость",
+  "bookings.saved": "Бронь #{id} сохранена: {guest}, номер {number}, {check_in} – {check_out}."
 }

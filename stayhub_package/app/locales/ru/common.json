@@ -54,5 +54,6 @@
   "status.service.inactive": "Неактивна",
   "payment_method.cash": "Наличные",
   "payment_method.card": "Карта",
-  "payment_method.transfer": "Перевод"
+  "payment_method.transfer": "Перевод",
+  "common.show_in_list": "Показать в списке"
 }

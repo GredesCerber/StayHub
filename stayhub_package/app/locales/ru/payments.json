@@ -18,5 +18,8 @@
   "payments.field_method": "Способ оплаты *",
   "payments.method_bank_transfer": "Банковский перевод",
   "payments.field_status": "Статус *",
-  "payments.submit_update": "Обновить платеж"
+  "payments.submit_update": "Обновить платеж",
+  "payments.saved": "Платеж #{id} сохранён: {amount} по брони #{booking}.",
+  "payments.waiting": "По этой брони уже ждёт оплаты:",
+  "payments.waiting_hint": "Если гость вносит эту сумму, откройте платеж и поставьте статус «{status}». Новый платеж добавляйте, только если это ещё одна оплата."
 }

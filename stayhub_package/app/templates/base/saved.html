@@ -1,0 +1,8 @@
+{# Итог сохранения над списком. Номер записи приходит в адресе (?saved=16), сама запись - из списка,
+   поэтому обновление страницы ничего не сохраняет второй раз #}
+{% macro saved_message(text) %}
+<div class="alert alert-success d-flex flex-wrap justify-content-between gap-2" role="status">
+    <span><i class="bi bi-check-circle"></i> {{ text }}</span>
+    <a href="#saved" class="alert-link">{{ t('common.show_in_list') }}</a>
+</div>
+{% endmacro %}

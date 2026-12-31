@@ -12,7 +12,7 @@ from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
-from app.templating import templates, error_text, redirect_with_error
+from app.templating import error_text, redirect_saved, redirect_with_error, templates
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -174,8 +174,8 @@ def create_room_form(
     }
     try:
         check_form(RoomCreate, form)
-        service.create_room(dict(form))
-        return RedirectResponse(url="/rooms", status_code=303)
+        room = service.create_room(dict(form))
+        return redirect_saved("/rooms", room.id)
     except Exception as e:
         room_type_options = service.get_room_type_options()
         return templates.TemplateResponse(request, "rooms/form.html", {
@@ -227,7 +227,7 @@ def update_room_form(
     try:
         check_form(RoomUpdate, form, stored=service.get_room(room_id))
         service.update_room(room_id, dict(form))
-        return RedirectResponse(url="/rooms", status_code=303)
+        return redirect_saved("/rooms", room_id)
     except Exception as e:
         room = service.get_room(room_id)
         room_type_options = service.get_room_type_options()

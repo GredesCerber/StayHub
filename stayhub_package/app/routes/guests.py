@@ -11,7 +11,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
 
 router = APIRouter(prefix="/guests", tags=["guests"])
-from app.templating import templates, error_text, redirect_with_error
+from app.templating import error_text, redirect_saved, redirect_with_error, templates
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
@@ -119,8 +119,8 @@ def create_guest_form(
     }
     try:
         check_form(GuestCreate, form)
-        service.create_guest(form)
-        return RedirectResponse(url="/guests", status_code=303)
+        guest = service.create_guest(form)
+        return redirect_saved("/guests", guest.id)
     except Exception as e:
         return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
@@ -165,7 +165,7 @@ def update_guest_form(
     try:
         check_form(GuestUpdate, form, stored=service.get_guest(guest_id))
         service.update_guest(guest_id, form)
-        return RedirectResponse(url="/guests", status_code=303)
+        return redirect_saved("/guests", guest_id)
     except Exception as e:
         guest = service.get_guest(guest_id)
         return templates.TemplateResponse(request, "guests/form.html", {

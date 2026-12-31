@@ -87,7 +87,7 @@ class BookingRepository(BaseRepository[Booking]):
         today = date.today()
         return self.db.query(Booking).filter(
             Booking.check_out_date == today,
-            Booking.status.in_(["confirmed"])
+            Booking.status.in_(["pending", "confirmed"])
         ).all()
     
     def get_upcoming_bookings(self, limit: int = 10) -> List[Booking]:

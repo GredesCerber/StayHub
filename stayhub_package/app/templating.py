@@ -26,3 +26,8 @@ def error_text(exc: Exception) -> str:
 def redirect_with_error(path: str, exc: Exception) -> RedirectResponse:
     """Вернуться на страницу списка и показать сообщение об ошибке (PRG-схема)."""
     return RedirectResponse(url=f"{path}?error={quote(error_text(exc))}", status_code=303)
+
+
+def redirect_saved(path: str, record_id: int) -> RedirectResponse:
+    """Вернуться к списку, где сохранённая запись названа и подсвечена (PRG-схема)."""
+    return RedirectResponse(url=f"{path}?saved={record_id}", status_code=303)

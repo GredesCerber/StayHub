@@ -10,7 +10,7 @@ from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
 router = APIRouter(prefix="/room-types", tags=["room-types"])
-from app.templating import templates, error_text
+from app.templating import error_text, redirect_saved, templates
 
 
 def get_room_type_service(db: Session = Depends(get_db)) -> RoomTypeService:
@@ -95,8 +95,8 @@ def create_room_type_form(
             "default_price": float(price_value.replace(",", ".")) if price_value else None
         }
         check_form(RoomTypeCreate, data)
-        service.create_type(data)
-        return RedirectResponse(url="/room-types", status_code=303)
+        room_type = service.create_type(data)
+        return redirect_saved("/room-types", room_type.id)
     except Exception as e:
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
@@ -146,7 +146,7 @@ def update_room_type_form(
         }
         check_form(RoomTypeUpdate, data, stored=service.get_type(type_id))
         service.update_type(type_id, data)
-        return RedirectResponse(url="/room-types", status_code=303)
+        return redirect_saved("/room-types", type_id)
     except Exception as e:
         room_type = service.get_type(type_id)
         return templates.TemplateResponse(request, "room_types/form.html", {
