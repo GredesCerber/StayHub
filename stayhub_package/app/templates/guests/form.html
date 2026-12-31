@@ -35,19 +35,19 @@
                         <div class="col-md-6 mb-3">
                             <label for="phone" class="form-label">{{ t('guests.phone') }}</label>
                             <input type="tel" class="form-control" id="phone" name="phone" 
-                                   value="{{ guest.phone if guest else '' }}">
+                                   value="{{ guest.phone or '' }}">
                         </div>
                         
                         <div class="col-md-6 mb-3">
                             <label for="id_document" class="form-label">{{ t('guests.document') }}</label>
                             <input type="text" class="form-control" id="id_document" name="id_document" 
-                                   value="{{ guest.id_document if guest else '' }}">
+                                   value="{{ guest.id_document or '' }}">
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label for="address" class="form-label">{{ t('guests.address') }}</label>
-                        <textarea class="form-control" id="address" name="address" rows="2">{{ guest.address if guest else '' }}</textarea>
+                        <textarea class="form-control" id="address" name="address" rows="2">{{ guest.address or '' }}</textarea>
                     </div>
                     
                     <div class="d-flex justify-content-between">

@@ -456,3 +456,30 @@ def test_room_form_saves_checkbox(client, ticked):
 def test_api_still_creates_active_records_by_default(client):
     assert client.get(f"/services/api/{_service(client)}").json()["is_active"] is True
     assert client.get(f"/rooms/api/{_room(client)}").json()["is_available"] is True
+
+
+# Пустые необязательные поля в формах правки
+
+def _field(page_text, field_id):
+    """Значение поля ввода или текстовой области на странице."""
+    area = re.search(rf'<textarea[^>]*id="{field_id}"[^>]*>(.*?)</textarea>', page_text, re.S)
+    return html.unescape(area.group(1) if area else _input_value(page_text, field_id))
+
+
+def _room_type(client, **fields):
+    n = _uid()
+    r = client.post("/room-types/api", json={"code": f"REG{n}", "name": f"Рег-тип {n}", **fields})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+@pytest.mark.parametrize("url, create, fields", [
+    ("/guests", _guest, ["phone", "id_document", "address"]),
+    ("/rooms", _room, ["description"]),
+    ("/services", _service, ["description"]),
+    ("/room-types", _room_type, ["description", "default_capacity", "default_price"]),
+])
+def test_edit_form_shows_empty_optional_fields_as_empty(client, url, create, fields):
+    page = client.get(f"{url}/{create(client)}/edit")
+    assert page.status_code == 200
+    assert {field: _field(page.text, field) for field in fields} == dict.fromkeys(fields, "")

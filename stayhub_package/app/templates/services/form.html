@@ -19,7 +19,7 @@
                     
                     <div class="mb-3">
                         <label for="description" class="form-label">{{ t('common.description') }}</label>
-                        <textarea class="form-control" id="description" name="description" rows="3">{{ service.description if service else '' }}</textarea>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ service.description or '' }}</textarea>
                     </div>
                     
                     <div class="mb-3">
