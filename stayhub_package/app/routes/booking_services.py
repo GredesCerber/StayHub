@@ -95,7 +95,9 @@ def update_booking_service(
     update_data = booking_service.model_dump(exclude_unset=True)
     
     # Пересчитать сумму, если изменилось количество или услуга
-    service_id = update_data.get("service_id") or bs.service_id
+    service_id = update_data.get("service_id")
+    if service_id is None:
+        service_id = bs.service_id
     quantity = update_data.get("quantity") or bs.quantity
     service = service_svc.get_service(service_id)
     update_data["subtotal"] = service.price * quantity

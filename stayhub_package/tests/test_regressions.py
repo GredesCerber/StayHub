@@ -756,6 +756,29 @@ def test_payment_cannot_be_moved_to_missing_booking(client):
     assert moved.json()["booking_id"] == other["id"]
 
 
+def test_zero_is_not_an_existing_room_or_service(client):
+    booking = _booking(client, _room(client), BASE + timedelta(days=420)).json()
+    url = f"/bookings/{booking['id']}/edit"
+    data = {key: booking[key] for key in ("guest_id", "check_in_date", "check_out_date", "status")}
+    page = client.post(url, data={**data, "room_id": 0}, follow_redirects=False, headers={"Accept-Language": "en"})
+    assert page.status_code == 200
+    assert "Room with ID 0 was not found" in page.text
+    assert client.get(f"/bookings/api/{booking['id']}").json()["room_id"] == booking["room_id"]
+
+    added = client.post("/booking-services/api", json={
+        "booking_id": booking["id"], "service_id": _service(client), "quantity": 1}).json()
+    assert client.put(f"/booking-services/api/{added['id']}", json={"service_id": 0}).status_code == 404
+    assert client.get(f"/booking-services/api/{added['id']}").json() == added
+
+
+def test_payments_page_opens_with_a_payment_without_booking(client):
+    # Такая запись могла остаться в базе от прежних версий.
+    [payment] = _insert(Payment(booking_id=999999, amount=10, payment_method="card", status="refunded"))
+    page = client.get("/payments/")
+    assert page.status_code == 200
+    assert f'href="/payments/{payment}/edit"' in page.text
+
+
 # Русские названия и имена находятся в любом регистре
 
 def test_russian_names_are_found_in_any_case(client):
