@@ -483,3 +483,53 @@ def test_edit_form_shows_empty_optional_fields_as_empty(client, url, create, fie
     page = client.get(f"{url}/{create(client)}/edit")
     assert page.status_code == 200
     assert {field: _field(page.text, field) for field in fields} == dict.fromkeys(fields, "")
+
+
+# Необязательные поля можно очистить
+
+def _record(client, url, record_id):
+    if url == "/room-types":  # у типов номеров нет GET по id
+        return next(row for row in client.get(f"{url}/api").json() if row["id"] == record_id)
+    return client.get(f"{url}/api/{record_id}").json()
+
+
+@pytest.mark.parametrize("url, create, filled", [
+    ("/guests", _guest, {"phone": "+7701", "id_document": "N123", "address": "Алматы"}),
+    ("/rooms", _room, {"description": "Вид на горы"}),
+    ("/services", _service, {"description": "Завтрак"}),
+    ("/room-types", _room_type, {"description": "Тип", "default_capacity": 2, "default_price": 40}),
+])
+def test_optional_fields_can_be_cleared(client, url, create, filled):
+    record = create(client)
+    empty = dict.fromkeys(filled)
+
+    def stored():
+        row = _record(client, url, record)
+        return {field: row[field] for field in filled}
+
+    assert client.put(f"{url}/api/{record}", json=filled).status_code == 200
+    assert stored() == filled
+    # Поле, которого нет в запросе, не меняется.
+    assert client.put(f"{url}/api/{record}", json={}).status_code == 200
+    assert stored() == filled
+    assert client.put(f"{url}/api/{record}", json=empty).status_code == 200
+    assert stored() == empty
+
+    # То же через форму: стёртые поля приходят пустыми строками.
+    client.put(f"{url}/api/{record}", json=filled)
+    form = {key: str(value) for key, value in _record(client, url, record).items()
+            if key not in ("id", "code", "status")}
+    _submit(client, f"{url}/{record}/edit", {**form, **dict.fromkeys(filled, "")})
+    assert stored() == empty
+
+
+def test_null_does_not_erase_required_fields(client):
+    guest, room = _guest(client), _room(client)
+    before = client.get(f"/guests/api/{guest}").json()
+    response = client.put(f"/guests/api/{guest}", json={"first_name": None, "email": None})
+    assert response.status_code == 200, response.text
+    assert response.json() == before
+    response = client.put(f"/rooms/api/{room}", json={"is_available": None, "price_per_night": None})
+    assert response.status_code == 200, response.text
+    assert response.json()["is_available"] is True
+    assert response.json()["price_per_night"] == 50

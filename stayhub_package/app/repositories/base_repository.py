@@ -8,6 +8,10 @@ ModelType = TypeVar("ModelType", bound=Base)
 
 class BaseRepository(Generic[ModelType]):
     """Обобщённый репозиторий с типовыми CRUD-операциями."""
+
+    # Необязательные поля, которые update() может очистить: None записывается как NULL.
+    # Для остальных полей None значит "не менять".
+    clearable_fields: frozenset[str] = frozenset()
     
     def __init__(self, model: Type[ModelType], db: Session):
         self.model = model
@@ -36,7 +40,7 @@ class BaseRepository(Generic[ModelType]):
     def update(self, db_obj: ModelType, obj_data: dict) -> ModelType:
         """Обновить существующую запись."""
         for key, value in obj_data.items():
-            if value is not None:
+            if value is not None or key in self.clearable_fields:
                 setattr(db_obj, key, value)
         self.db.commit()
         self.db.refresh(db_obj)

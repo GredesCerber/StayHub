@@ -7,6 +7,8 @@ from app.models.service import Service
 
 class ServiceRepository(BaseRepository[Service]):
     """Операции с моделью Service."""
+
+    clearable_fields = frozenset({"description"})
     
     def __init__(self, db: Session):
         super().__init__(Service, db)
