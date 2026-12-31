@@ -123,6 +123,23 @@ def test_seed_after_own_records_leaves_no_broken_links(tmp_path):
         assert conn.execute("SELECT COUNT(*) FROM rooms").fetchone()[0] == 20
 
 
+def test_seed_does_not_add_to_payments_left_without_bookings(tmp_path):
+    """Платежи и услуги удалённых броней: демо-записи не ложатся поверх них."""
+    db_file = tmp_path / "left.db"
+
+    def counts():
+        with sqlite3.connect(db_file) as conn:
+            return [conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                    for table in ("bookings", "booking_services", "payments")]
+
+    _run_seed(db_file)
+    _, services, payments = counts()
+    with sqlite3.connect(db_file) as conn:
+        conn.execute("DELETE FROM bookings")
+    _run_seed(db_file)
+    assert counts() == [0, services, payments]
+
+
 def test_demo_totals_match_the_calculated_cost(tmp_path):
     """Итог демо-брони равен номеру по цене за ночь плюс услуги, оплаченное равно итогу."""
     db_file = tmp_path / "totals.db"

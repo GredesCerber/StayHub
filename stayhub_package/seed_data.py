@@ -235,7 +235,8 @@ def seed_database(lang: str = "ru"):
         today = date.today()
         booking_service = BookingServiceLogic(db)
         demo_bookings = []
-        if not db.query(Booking).first():
+        # Платежи или услуги без броней остаются в старых базах: демо-записи легли бы поверх них
+        if not any(db.query(model).first() for model in (Booking, BookingServiceModel, Payment)):
             bookings = [
             Booking(guest_id=1, room_id=1, check_in_date=today, check_out_date=today + timedelta(days=3), status="confirmed"),
             Booking(guest_id=6, room_id=10, check_in_date=today + timedelta(days=1), check_out_date=today + timedelta(days=5), status="confirmed"),
@@ -262,7 +263,7 @@ def seed_database(lang: str = "ru"):
                 print("Демо-брони пропущены: в базе нет гостей или номеров, для которых они созданы.")
                 skipped = True
         else:
-            print("Данные по бронированиям уже существуют — пропускаем вставку.")
+            print("Брони, их услуги или платежи уже существуют — пропускаем вставку.")
             skipped = True
         
         # Заполняем услуги внутри бронирований
