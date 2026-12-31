@@ -121,3 +121,27 @@ def test_seed_after_own_records_leaves_no_broken_links(tmp_path):
         assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
         assert conn.execute("SELECT COUNT(*) FROM guests").fetchone()[0] == 1
         assert conn.execute("SELECT COUNT(*) FROM rooms").fetchone()[0] == 20
+
+
+def test_demo_totals_match_the_calculated_cost(tmp_path):
+    """Итог демо-брони равен номеру по цене за ночь плюс услуги, оплаченное равно итогу."""
+    db_file = tmp_path / "totals.db"
+    env = {**os.environ, "STAYHUB_DB_URL": f"sqlite:///{db_file.as_posix()}",
+           "PYTHONIOENCODING": "utf-8"}
+    result = subprocess.run(
+        [sys.executable, "seed_data.py"], cwd=PROJECT_DIR, env=env,
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    assert result.returncode == 0, result.stderr
+    with sqlite3.connect(db_file) as conn:
+        stored = dict(conn.execute("SELECT id, total_cost FROM bookings"))
+        calculated = dict(conn.execute("""
+            SELECT b.id, ROUND(r.price_per_night * (julianday(b.check_out_date) - julianday(b.check_in_date)), 2)
+                         + (SELECT COALESCE(SUM(s.price * bs.quantity), 0)
+                            FROM booking_services bs JOIN services s ON s.id = bs.service_id
+                            WHERE bs.booking_id = b.id)
+            FROM bookings b JOIN rooms r ON r.id = b.room_id"""))
+        paid = conn.execute("SELECT booking_id, amount FROM payments WHERE status IN ('completed', 'refunded')").fetchall()
+    assert stored == calculated
+    assert paid
+    assert all(amount == stored[booking_id] for booking_id, amount in paid)

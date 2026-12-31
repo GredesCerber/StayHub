@@ -241,7 +241,9 @@ def record(lang, work_dir):
     try:
         wait_for_server(server, url)
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(args=[f"--lang={LOCALES[lang]}"])
+            # Date fields follow --lang on Windows and LANGUAGE on Linux.
+            browser = playwright.chromium.launch(args=[f"--lang={LOCALES[lang]}"],
+                                                 env=dict(os.environ, LANGUAGE=lang))
             context = browser.new_context(base_url=url, viewport=VIEWPORT, locale=LOCALES[lang])
             context.add_init_script(CURSOR_JS)
             page = context.new_page()
