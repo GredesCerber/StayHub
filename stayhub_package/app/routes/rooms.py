@@ -11,7 +11,7 @@ from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, error_text, redirect_with_error
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -163,15 +163,16 @@ def create_room_form(
     service: RoomService = Depends(get_room_service)
 ):
     """Создать номер из формы."""
+    form = {
+        "room_number": room_number,
+        "room_type": room_type,
+        "capacity": capacity,
+        "price_per_night": price_per_night,
+        "is_available": is_available,
+        "description": description
+    }
     try:
-        service.create_room({
-            "room_number": room_number,
-            "room_type": room_type,
-            "capacity": capacity,
-            "price_per_night": price_per_night,
-            "is_available": is_available,
-            "description": description
-        })
+        service.create_room(dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:
         room_type_options = service.get_room_type_options()
@@ -179,7 +180,8 @@ def create_room_form(
             "request": request,
             "room": None,
             "room_types": room_type_options,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -212,15 +214,16 @@ def update_room_form(
     service: RoomService = Depends(get_room_service)
 ):
     """Обновить номер из формы."""
+    form = {
+        "room_number": room_number,
+        "room_type": room_type,
+        "capacity": capacity,
+        "price_per_night": price_per_night,
+        "is_available": is_available,
+        "description": description
+    }
     try:
-        service.update_room(room_id, {
-            "room_number": room_number,
-            "room_type": room_type,
-            "capacity": capacity,
-            "price_per_night": price_per_night,
-            "is_available": is_available,
-            "description": description
-        })
+        service.update_room(room_id, dict(form))
         return RedirectResponse(url="/rooms", status_code=303)
     except Exception as e:
         room = service.get_room(room_id)
@@ -229,7 +232,8 @@ def update_room_form(
             "request": request,
             "room": room,
             "room_types": room_type_options,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

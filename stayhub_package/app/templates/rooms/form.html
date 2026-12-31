@@ -2,7 +2,9 @@
 
 {% block title %}{{ t('rooms.title_edit') if room else t('rooms.title_new') }} - StayHub{% endblock %}
 
-{% set selected_type = room.room_type if room else '' %}
+{# Отклонённая форма показывает введённое, а не сохранённое #}
+{% set values = form if form else room %}
+{% set selected_type = values.room_type if values else '' %}
 {% set all_room_types = room_types if room_types is defined else [] %}
 {% set ns = namespace(is_custom_type=False) %}
 {% if not all_room_types %}
@@ -33,7 +35,7 @@
                     <div class="mb-3">
                         <label for="room_number" class="form-label">{{ t('rooms.room_number') }} *</label>
                         <input type="text" class="form-control" id="room_number" name="room_number" 
-                               value="{{ room.room_number if room else '' }}" required>
+                               value="{{ values.room_number if values else '' }}" required>
                     </div>
                     
                     <div class="mb-3">
@@ -64,20 +66,20 @@
                         <div class="col-md-6 mb-3">
                             <label for="capacity" class="form-label">{{ t('rooms.capacity') }} *</label>
                             <input type="number" class="form-control" id="capacity" name="capacity" 
-                                   value="{{ room.capacity if room else '' }}" min="1" required placeholder="{{ t('rooms.capacity_placeholder') }}">
+                                   value="{{ values.capacity if values else '' }}" min="1" required placeholder="{{ t('rooms.capacity_placeholder') }}">
                         </div>
                         
                         <div class="col-md-6 mb-3">
                             <label for="price_per_night" class="form-label">{{ t('rooms.price_label') }} *</label>
                             <input type="number" class="form-control" id="price_per_night" name="price_per_night" 
-                                   value="{{ room.price_per_night if room else '' }}" step="0.01" min="0" required placeholder="{{ t('rooms.price_placeholder') }}">
+                                   value="{{ values.price_per_night if values else '' }}" step="0.01" min="0" required placeholder="{{ t('rooms.price_placeholder') }}">
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="is_available" name="is_available" 
-                                   {{ 'checked' if not room or room.is_available }} value="true">
+                                   {{ 'checked' if not values or values.is_available }} value="true">
                             <label class="form-check-label" for="is_available">
                                 {{ t('rooms.available_for_booking') }}
                             </label>
@@ -86,7 +88,7 @@
                     
                     <div class="mb-3">
                         <label for="description" class="form-label">{{ t('common.description') }}</label>
-                        <textarea class="form-control" id="description" name="description" rows="3">{{ room.description or '' }}</textarea>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ values.description or '' }}</textarea>
                     </div>
                     
                     <div class="d-flex justify-content-between">

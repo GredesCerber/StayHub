@@ -11,7 +11,7 @@ from app.services.booking_service import BookingService
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
-from app.templating import templates
+from app.templating import templates, error_text
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
@@ -146,13 +146,14 @@ def create_payment_form(
     booking_service: BookingService = Depends(get_booking_service)
 ):
     """Создать платёж из формы."""
+    form = {
+        "booking_id": booking_id,
+        "amount": amount,
+        "payment_method": payment_method,
+        "status": status
+    }
     try:
-        payment_service.create_payment({
-            "booking_id": booking_id,
-            "amount": amount,
-            "payment_method": payment_method,
-            "status": status
-        })
+        payment_service.create_payment(form)
         return RedirectResponse(url="/payments", status_code=303)
     except Exception as e:
         bookings = booking_service.get_active_bookings()
@@ -160,7 +161,8 @@ def create_payment_form(
             "request": request, 
             "payment": None, 
             "bookings": bookings,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -193,13 +195,14 @@ def update_payment_form(
     booking_service: BookingService = Depends(get_booking_service)
 ):
     """Обновить платёж из формы."""
+    form = {
+        "booking_id": booking_id,
+        "amount": amount,
+        "payment_method": payment_method,
+        "status": status
+    }
     try:
-        payment_service.update_payment(payment_id, {
-            "booking_id": booking_id,
-            "amount": amount,
-            "payment_method": payment_method,
-            "status": status
-        })
+        payment_service.update_payment(payment_id, form)
         return RedirectResponse(url="/payments", status_code=303)
     except Exception as e:
         payment = payment_service.get_payment(payment_id)
@@ -208,7 +211,8 @@ def update_payment_form(
             "request": request, 
             "payment": payment, 
             "bookings": bookings,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

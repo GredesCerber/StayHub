@@ -10,7 +10,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-from app.templating import templates, redirect_with_error
+from app.templating import templates, error_text, redirect_with_error
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
@@ -130,19 +130,21 @@ def create_service_form(
     service: ServiceService = Depends(get_service_service)
 ):
     """Создать услугу из формы."""
+    form = {
+        "name": name,
+        "description": description,
+        "price": price,
+        "is_active": is_active
+    }
     try:
-        service.create_service({
-            "name": name,
-            "description": description,
-            "price": price,
-            "is_active": is_active
-        })
+        service.create_service(form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": None,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -168,20 +170,22 @@ def update_service_form(
     service: ServiceService = Depends(get_service_service)
 ):
     """Обновить услугу из формы."""
+    form = {
+        "name": name,
+        "description": description,
+        "price": price,
+        "is_active": is_active
+    }
     try:
-        service.update_service(service_id, {
-            "name": name,
-            "description": description,
-            "price": price,
-            "is_active": is_active
-        })
+        service.update_service(service_id, form)
         return RedirectResponse(url="/services", status_code=303)
     except Exception as e:
         svc = service.get_service(service_id)
         return templates.TemplateResponse(request, "services/form.html", {
             "request": request, 
             "service": svc,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 

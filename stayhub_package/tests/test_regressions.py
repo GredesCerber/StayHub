@@ -533,3 +533,58 @@ def test_null_does_not_erase_required_fields(client):
     assert response.status_code == 200, response.text
     assert response.json()["is_available"] is True
     assert response.json()["price_per_night"] == 50
+
+
+# Отклонённые формы показывают причину и сохраняют введённое
+
+def _rejected_forms(client):
+    """Раздел -> id записи для правки, данные формы, текст ошибки на en и ru."""
+    guest = client.get(f"/guests/api/{_guest(client)}").json()
+    service = client.get(f"/services/api/{_service(client)}").json()
+    room = client.get(f"/rooms/api/{_room(client)}").json()
+    room_type = _record(client, "/room-types", _room_type(client))
+    booking, _ = _own_booking(client)
+    payment = client.get("/payments/api", params={"booking_id": booking["id"]}).json()[0]
+    return {
+        "guests": (_guest(client), {"first_name": "Новое", "last_name": "Имя", "email": guest["email"],
+                                    "phone": "+7702", "id_document": "N-9", "address": "Астана"},
+                   "already exists", "уже существует"),
+        "services": (_service(client), {"name": service["name"], "description": "Новое", "price": "12.5"},
+                     "already exists", "уже существует"),
+        "payments": (payment["id"], {"booking_id": str(booking["id"]), "amount": "0.0",
+                                     "payment_method": "transfer", "status": "refunded"},
+                     "must be positive", "должна быть положительной"),
+        "rooms": (_room(client), {"room_number": room["room_number"], "room_type": "Новый", "capacity": "3",
+                                  "price_per_night": "70.5", "description": "Новое"},
+                  "already exists", "уже существует"),
+        "room-types": (_room_type(client), {"code": f"REJ{_uid()}", "name": room_type["name"],
+                                            "description": "Новое", "default_capacity": "3",
+                                            "default_price": "70.5"},
+                       "already exists", "уже существует"),
+    }
+
+
+@pytest.mark.parametrize("editing", [False, True])
+@pytest.mark.parametrize("area", ["guests", "services", "payments", "rooms", "room-types"])
+def test_rejected_form_shows_error_and_keeps_entered_values(client, area, editing):
+    record, data, en, ru = _rejected_forms(client)[area]
+    url = f"/{area}/{record}/edit" if editing else f"/{area}/new"
+    for lang, expected in (("en", en), ("ru", ru)):
+        page = client.post(url, data=data, headers={"Accept-Language": lang}, follow_redirects=False)
+        assert page.status_code == 200
+        alert = re.search(r'<div class="alert alert-danger"[^>]*>(.*?)</div>', page.text, re.S)
+        message = html.unescape(alert.group(1)).strip()
+        assert expected in message
+        assert not re.match(r"\d{3}:", message)
+
+    selects = {"booking_id", "payment_method", "status"}
+    hidden = {"room_type"}  # в форме номера тип хранится в скрытом поле room_type_value
+    for field, value in data.items():
+        if field in selects:
+            assert _selected(page.text, field) == [value]
+        elif field in hidden:
+            assert f'id="room_type_value" value="{value}"' in page.text
+        elif not (editing and field == "code"):  # код при правке не меняется
+            assert _field(page.text, field) == value
+    if area in ("services", "rooms"):  # флажок не был отправлен
+        assert not re.search(r'type="checkbox"[^>]*\bchecked\b', page.text)

@@ -9,7 +9,7 @@ from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
 router = APIRouter(prefix="/room-types", tags=["room-types"])
-from app.templating import templates
+from app.templating import templates, error_text
 
 
 def get_room_type_service(db: Session = Depends(get_db)) -> RoomTypeService:
@@ -76,6 +76,13 @@ def create_room_type_form(
     default_price: str = Form(None),
     service: RoomTypeService = Depends(get_room_type_service)
 ):
+    form = {
+        "code": code,
+        "name": name,
+        "description": description,
+        "default_capacity": default_capacity,
+        "default_price": default_price
+    }
     try:
         capacity_value = (default_capacity or "").strip()
         price_value = (default_price or "").strip()
@@ -92,7 +99,8 @@ def create_room_type_form(
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": None,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
@@ -119,6 +127,12 @@ def update_room_type_form(
     default_price: str = Form(None),
     service: RoomTypeService = Depends(get_room_type_service)
 ):
+    form = {
+        "name": name,
+        "description": description,
+        "default_capacity": default_capacity,
+        "default_price": default_price
+    }
     try:
         capacity_value = (default_capacity or "").strip()
         price_value = (default_price or "").strip()
@@ -135,7 +149,8 @@ def update_room_type_form(
         return templates.TemplateResponse(request, "room_types/form.html", {
             "request": request,
             "room_type": room_type,
-            "error": str(e)
+            "form": form,
+            "error": error_text(e)
         })
 
 
