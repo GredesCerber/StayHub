@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-22, Claude
+Updated: 2026-12-31, Claude
 
 ## Goal
 Bring StayHub (an old student pet project, last push December 2025) to portfolio level for hh.ru and freelance profiles.
@@ -54,6 +54,7 @@ Risks:
 - none
 
 ## Done recently
+- 2026-12-31 Full check as a new user (README from scratch, browser on desktop and phone sizes, both languages). Fixed with regression tests (191 tests): parallel requests could double-book a room; the turnover window was ignored after a completed stay; a cancelled booking could not be edited once its dates were taken; totals had float tails; rejected guest, service and payment forms gave no reason; forms could not deactivate a service or clear a field, and editing an occupied room marked it available; records accepted by forms (a 12-bed dorm) broke the API lists; Russian search and duplicate checks were case-sensitive; renaming a room type lost its rooms; pages stopped at 100 records.
 - 2026-12-22 After an independent review of PR #9, fixed with regression tests (164 tests): a rejected booking form crashed on the date 9999-12-31 or a huge guest id; an unknown guest or status could be saved through the forms (and an unknown guest through `PUT`).
 - 2026-12-22 Fixed with regression tests (156 tests): the conflict message named the room id instead of the room number; a rejected booking form (new and edit) lost the entered guest, room and status; the footer year was fixed at 2025 (PR #9).
 - 2026-12-22 Demo GIFs `docs/demo/demo-en.gif` / `demo-ru.gif` at the top of the READMEs, recorded by `docs/demo/record_demo.py` (PR #9).
