@@ -18,6 +18,8 @@
   "field.capacity": "capacity",
   "field.description": "description",
   "field.default_capacity": "recommended capacity",
+  "errors.page_not_found": "Page not found",
+  "errors.go_home": "Go to the home page",
   "errors.not_found": "{resource} with ID {id} was not found",
   "errors.duplicate": "{resource} with {field} '{value}' already exists",
   "errors.room_not_available": "Room {room} is not available from {check_in} to {check_out}",

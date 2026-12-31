@@ -12,6 +12,7 @@
   "nav.revenue": "Revenue",
   "nav.bookings_report": "Bookings",
   "nav.services_usage": "Service usage",
+  "nav.menu": "Menu",
   "nav.language": "Language",
   "footer.text": "© {year} StayHub - hotel management system",
   "common.edit": "Edit",

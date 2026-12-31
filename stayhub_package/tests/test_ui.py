@@ -1,0 +1,49 @@
+"""Интерфейс: подписи карточек на телефоне, страница ошибки, подписи иконок."""
+import re
+
+import pytest
+
+BROWSER = {"Accept": "text/html,application/xhtml+xml", "Accept-Language": "ru"}
+
+
+@pytest.mark.parametrize("url", [
+    "/rooms", "/guests", "/bookings", "/payments", "/services", "/room-types",
+    "/reports/occupancy", "/reports/bookings", "/reports/services",
+])
+def test_every_table_cell_names_its_column(client, url):
+    """На телефоне шапка таблицы скрыта, поэтому подпись колонки есть в каждой ячейке."""
+    page = client.get(url, headers=BROWSER).text
+    table = re.search(r'<table class="[^"]*table-cards.*?</table>', page, re.S).group(0)
+    head, body = table.split("</thead>")
+    names = [re.sub(r"<[^>]+>", "", th).strip() for th in re.findall(r"<th>(.*?)</th>", head, re.S)]
+    rows = re.findall(r"<tr>(.*?)</tr>", body, re.S)
+    assert rows
+    for row in rows:
+        assert re.findall(r'<td[^>]*data-label="([^"]*)"', row) == names
+
+
+@pytest.mark.parametrize("url, text", [
+    ("/bookings/9999/edit", "Бронирование с идентификатором 9999"),
+    ("/no-such-page", "Страница не найдена"),
+])
+def test_missing_page_is_readable_in_a_browser(client, url, text):
+    page = client.get(url, headers=BROWSER)
+    assert page.status_code == 404
+    assert page.headers["content-type"].startswith("text/html")
+    assert text in page.text and 'href="/"' in page.text
+
+
+def test_api_still_answers_404_with_json(client):
+    for headers in (BROWSER, {}):
+        missing = client.get("/bookings/api/9999", headers=headers)
+        assert missing.status_code == 404
+        assert "9999" in missing.json()["detail"]
+    assert client.get("/bookings/9999/edit").json()["detail"]
+
+
+@pytest.mark.parametrize("url", ["/guests", "/booking-services/booking/1/add"])
+def test_icon_buttons_have_names(client, url):
+    page = client.get(url, headers=BROWSER).text
+    buttons = re.findall(r'<(?:a|button)[^>]*class="btn btn-sm btn-outline-(?:primary|danger)[^>]*>', page)
+    assert buttons
+    assert all('title="' in button for button in buttons)

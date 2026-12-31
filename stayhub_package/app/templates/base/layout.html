@@ -30,6 +30,95 @@
             font-size: 2rem;
             opacity: 0.8;
         }
+        {# Контраст: меню и голубая контурная кнопка читаются на своём фоне #}
+        .navbar-dark .navbar-nav {
+            --bs-nav-link-color: #fff;
+            --bs-nav-link-hover-color: #fff;
+        }
+        .navbar-nav .nav-link:hover {
+            text-decoration: underline;
+        }
+        .btn-outline-info {
+            --bs-btn-color: #087990;
+        }
+        {# Телефон: строка таблицы становится карточкой, чтобы даты, статус и кнопки были видны без прокрутки вбок #}
+        @media (max-width: 767.98px) {
+            .table-cards,
+            .table-cards tbody {
+                display: block;
+            }
+            .table-cards:not(.table-cards-sort) thead,
+            .table-cards-sort th:last-child {
+                display: none;
+            }
+            .table-cards-sort thead {
+                display: block;
+            }
+            .table-cards-sort thead tr {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0 1rem;
+            }
+            .table-cards-sort th {
+                border: 0;
+                padding: 0;
+                background: none;
+            }
+            .table-cards-sort th a {
+                display: inline-block;
+                padding: 0.625rem 0;
+            }
+            .table-cards tbody tr {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.25rem 0.75rem;
+                padding: 0.5rem;
+                border-bottom: 1px solid var(--bs-border-color);
+            }
+            .table-cards tbody tr:nth-of-type(odd) {
+                background-color: rgba(0, 0, 0, 0.05);
+            }
+            .table-cards tbody td {
+                padding: 0;
+                border: 0;
+                background: none;
+                box-shadow: none;
+                overflow-wrap: anywhere;
+            }
+            .table-cards td[data-label]::before {
+                content: attr(data-label);
+                display: block;
+                font-size: 0.75rem;
+                font-weight: 400;
+                line-height: 1.2;
+                color: #565e64;
+            }
+            {# Кнопки понятны без подписи, описание уходит под остальные поля #}
+            .table-cards td.cell-actions::before {
+                display: none;
+            }
+            .table-cards td.cell-actions {
+                align-self: center;
+            }
+            .table-cards td.cell-note {
+                order: 1;
+            }
+            .table-cards .cell-wide,
+            .table-cards td[colspan] {
+                grid-column: 1 / -1;
+            }
+            .table .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 44px;
+                min-height: 44px;
+                border-radius: var(--bs-btn-border-radius) !important;
+            }
+            .table .btn-group {
+                gap: 0.5rem;
+            }
+        }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
@@ -39,7 +128,7 @@
             <a class="navbar-brand" href="/">
                 <i class="bi bi-building"></i> StayHub
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{{ t('nav.menu') }}">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">

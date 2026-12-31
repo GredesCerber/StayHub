@@ -18,6 +18,8 @@
   "field.capacity": "вместимость",
   "field.description": "описание",
   "field.default_capacity": "рекомендуемая вместимость",
+  "errors.page_not_found": "Страница не найдена",
+  "errors.go_home": "На главную",
   "errors.not_found": "{resource} с идентификатором {id} не найден(а)",
   "errors.duplicate": "{resource}: значение поля «{field}» = '{value}' уже существует",
   "errors.room_not_available": "Номер {room} недоступен с {check_in} по {check_out}",

@@ -14,7 +14,7 @@
     <div class="col-md-3">
         <div class="card border-warning">
             <div class="card-body text-center">
-                <h2 class="text-warning">{{ pending }}</h2>
+                <h2 class="text-warning-emphasis">{{ pending }}</h2>
                 <p class="mb-0">{{ t('status.booking.pending') }}</p>
             </div>
         </div>
@@ -66,7 +66,7 @@
     <div class="card-body">
         {% if upcoming_bookings %}
         <div class="table-responsive">
-            <table class="table table-striped">
+            <table class="table table-striped table-cards">
                 <thead>
                     <tr>
                         <th>{{ t('reports.col_booking_id') }}</th>
@@ -80,12 +80,12 @@
                 <tbody>
                     {% for booking in upcoming_bookings %}
                     <tr>
-                        <td><strong>#{{ booking.id }}</strong></td>
-                        <td>{{ booking.guest.first_name }} {{ booking.guest.last_name }}</td>
-                        <td>{{ t('reports.room_number', number=booking.room.room_number) }}</td>
-                        <td class="text-nowrap">{{ booking.check_in_date|fmt_date }}</td>
-                        <td class="text-nowrap">{{ booking.check_out_date|fmt_date }}</td>
-                        <td>
+                        <td data-label="{{ t('reports.col_booking_id') }}"><strong>#{{ booking.id }}</strong></td>
+                        <td data-label="{{ t('reports.col_guest') }}">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</td>
+                        <td data-label="{{ t('reports.col_room') }}">{{ t('reports.room_number', number=booking.room.room_number) }}</td>
+                        <td class="text-nowrap" data-label="{{ t('reports.col_check_in') }}">{{ booking.check_in_date|fmt_date }}</td>
+                        <td class="text-nowrap" data-label="{{ t('reports.col_check_out') }}">{{ booking.check_out_date|fmt_date }}</td>
+                        <td data-label="{{ t('common.status') }}">
                             <span class="badge bg-{{ 'success' if booking.status == 'confirmed' else 'warning text-dark' }}">
                                 {% if booking.status in ('confirmed', 'pending') %}{{ t('status.booking.' ~ booking.status) }}{% else %}{{ booking.status|capitalize }}{% endif %}
                             </span>

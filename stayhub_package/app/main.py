@@ -1,11 +1,13 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.database import init_db
-from app.i18n import LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, LanguageMiddleware, normalize_language, safe_next_url
+from app.i18n import LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, LanguageMiddleware, normalize_language, safe_next_url, t
 from app.routes import rooms, guests, services, bookings, payments, booking_services, reports, room_types
 from app.templating import STATIC_DIR, templates
 
@@ -39,6 +41,17 @@ app.include_router(payments.router)
 app.include_router(booking_services.router)
 app.include_router(reports.router)
 app.include_router(room_types.router)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def not_found_page(request: Request, exc: StarletteHTTPException):
+    """Человеку в браузере показать страницу вместо JSON; API и остальные ошибки без изменений."""
+    wants_page = "text/html" in request.headers.get("accept", "") and "/api" not in request.url.path
+    if exc.status_code != 404 or not wants_page:
+        return await http_exception_handler(request, exc)
+    # "Not Found" - стандартный текст Starlette для неизвестного адреса
+    message = t("errors.page_not_found") if exc.detail == "Not Found" else exc.detail
+    return templates.TemplateResponse(request, "base/not_found.html", {"message": message}, status_code=404)
 
 
 @app.get("/", response_class=HTMLResponse)
