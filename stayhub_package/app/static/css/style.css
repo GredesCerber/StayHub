@@ -358,6 +358,7 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
     .board .head-type { border-left: 0; }
     .cell .bar { font-size: 0.9375rem; }
     .bar .label { position: sticky; left: 76px; }  /* имя не уезжает вместе с началом длинной брони */
+    .bar .first { display: none; }  /* одна фамилия короче полосы, и ей есть куда сдвинуться */
     .board .months td { position: sticky; left: 0; z-index: 2; }
     /* Тип номера виден не только краской: своя строка над номерами */
     .board .type-row { display: table-row; }
