@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/ui.html" import report_tabs, figure, payment_method, payment_status %}
+{% from "base/ui.html" import report_tabs, figure, payment_method, payment_status, revenue_vs_usual %}
 {% from "reports/charts.html" import bar_list %}
 
 {% block title %}{{ t('reports.revenue_report') }} - StayHub{% endblock %}
@@ -12,6 +12,8 @@
     {{ figure(total_revenue|fmt_money, t('reports.revenue_total_completed'), lead=True) }}
     {{ figure(payment_count, t('reports.payment_count')) }}
 </div>
+
+{{ revenue_vs_usual(comparison) }}
 
 <div class="report-grid">
     {% if monthly_revenue %}

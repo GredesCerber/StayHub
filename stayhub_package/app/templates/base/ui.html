@@ -28,12 +28,18 @@
 <li><a href="{{ href }}"{% if active %} aria-current="true"{% endif %}><span class="filter-name">{% if color is not none %}<span class="type-dot rt-{{ color }}"></span>{% endif %}{{ name }}</span> <span class="filter-count">{{ count }}</span></a></li>
 {%- endmacro %}
 
+{# Заголовок столбца, по которому сортируют: sorting - ListSort из маршрута #}
+{% macro sort_th(sorting, field, label, classes='') -%}
+{% set head = sorting.header(field) %}
+<th{% if classes %} class="{{ classes }}"{% endif %}{% if head.aria %} aria-sort="{{ head.aria }}"{% endif %}><a class="table-sort-link" href="{{ head.href }}"{% if head.active %} aria-current="true"{% endif %}>{{ label }}{% if head.active %} <i class="bi {{ 'bi-arrow-down' if head.direction == 'desc' else 'bi-arrow-up' }}" aria-hidden="true"></i>{% endif %}</a></th>
+{%- endmacro %}
+
 {# Правка и удаление в строке списка; text - вопрос перед удалением #}
 {% macro row_actions(url, text) -%}
 <div class="row-actions">
     {{ caller() if caller }}
     <a href="{{ url }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}" aria-label="{{ t('common.edit') }}"><i class="bi bi-pencil"></i></a>
-    <form method="post" action="{{ url }}/delete" onsubmit="return confirm({{ text|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}"><i class="bi bi-trash"></i></button></form>
+    <form method="post" action="{{ url }}/delete" onsubmit="return (window.softConfirm || function (e, m) { return confirm(m); })(event, {{ text|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}"><i class="bi bi-trash"></i></button></form>
 </div>
 {%- endmacro %}
 
@@ -58,5 +64,22 @@
 
 {# Удаление со страницы записи; форма отдельная, потому что формы нельзя вкладывать #}
 {% macro delete_form(url, text) -%}
-<form class="delete-form" method="post" action="{{ url }}/delete" onsubmit="return confirm({{ text|tojson|forceescape }})"><button type="submit" class="btn btn-outline-danger">{{ t('common.delete') }}</button></form>
+<form class="delete-form" method="post" action="{{ url }}/delete" onsubmit="return (window.softConfirm || function (e, m) { return confirm(m); })(event, {{ text|tojson|forceescape }})"><button type="submit" class="btn btn-outline-danger">{{ t('common.delete') }}</button></form>
+{%- endmacro %}
+
+{# Доход рядом с обычным: comparison - RevenueComparison из ReportService; база сравнения всегда названа #}
+{% macro revenue_vs_usual(comparison, link=False) -%}
+{% if comparison %}
+{% set c = comparison.current %}
+<div class="vs-usual vs-{{ comparison.verdict }}" role="note" aria-label="{{ t('reports.vs_title') }}">
+    <p class="vs-verdict">{{ {'more': t('reports.vs_more'), 'less': t('reports.vs_less'), 'usual': t('reports.vs_usual'), 'thin': t('reports.vs_thin')}[comparison.verdict] }}</p>
+    <p>{{ t('reports.vs_current', range=fmt_range(c.start, c.end), amount=c.total|fmt_money) }}
+    {% if comparison.verdict == 'thin' %}
+    {{ t('reports.vs_thin_basis', count=3) }}
+    {% else %}
+    {{ t('reports.vs_basis', low=comparison.low|fmt_money, high=comparison.high|fmt_money, range=fmt_range(comparison.previous[-1].start, comparison.previous[0].end)) }}
+    {% endif %}
+    {% if link %}<a href="/reports/revenue">{{ t('reports.vs_details') }}</a>{% endif %}</p>
+</div>
+{% endif %}
 {%- endmacro %}

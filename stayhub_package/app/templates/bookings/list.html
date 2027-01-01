@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/saved.html" import saved_message %}
-{% from "base/ui.html" import room_no, booking_status, filter_link, row_actions %}
+{% from "base/ui.html" import room_no, booking_status, filter_link, row_actions, sort_th %}
 
 {% block title %}{{ t('bookings.title') }} - StayHub{% endblock %}
 
@@ -39,16 +39,16 @@
     </div>
 
     <div>
-        <table class="table table-hover table-cards rows-compact">
+        <table class="table table-hover table-cards table-cards-sort rows-compact">
             <thead>
                 <tr>
-                    <th>{{ t('bookings.col_room') }}</th>
-                    <th>{{ t('bookings.col_guest') }}</th>
+                    {{ sort_th(sorting, 'room', t('bookings.col_room')) }}
+                    {{ sort_th(sorting, 'guest', t('bookings.col_guest')) }}
                     <th class="col-minor">{{ t('bookings.by_type') }}</th>
-                    <th>{{ t('bookings.col_dates') }}</th>
-                    <th class="num col-minor">{{ t('bookings.col_nights') }}</th>
-                    <th class="num">{{ t('bookings.col_cost') }}</th>
-                    <th>{{ t('common.status') }}</th>
+                    {{ sort_th(sorting, 'dates', t('bookings.col_dates')) }}
+                    {{ sort_th(sorting, 'nights', t('bookings.col_nights'), 'num col-minor') }}
+                    {{ sort_th(sorting, 'cost', t('bookings.col_cost'), 'num') }}
+                    {{ sort_th(sorting, 'status', t('common.status')) }}
                     <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
                 </tr>
             </thead>

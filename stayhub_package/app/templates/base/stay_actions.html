@@ -21,7 +21,7 @@
     t('home.settles', amount=settled|fmt_money) if settled else '',
     t('home.still_due', amount=left|fmt_money) if left > 0 else '',
 ]|select|join(' ') %}
-<form method="post" action="/bookings/{{ stay.booking.id }}/status"{% if effect %} onsubmit="return confirm({{ (t(question, guest=guest) ~ ' ' ~ effect)|tojson|forceescape }})"{% endif %}>
+<form method="post" action="/bookings/{{ stay.booking.id }}/status"{% if effect %} onsubmit="return (window.softConfirm || function (e, m) { return confirm(m); })(event, {{ (t(question, guest=guest) ~ ' ' ~ effect)|tojson|forceescape }})"{% endif %}>
     <input type="hidden" name="status" value="{{ status }}">
     <input type="hidden" name="next" value="{{ next }}">
     <button type="submit" class="btn btn-sm btn-primary">{{ t(label) }}</button>

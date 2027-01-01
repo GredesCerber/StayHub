@@ -10,7 +10,7 @@ from app.services.room_service import RoomService, door_order
 from app.services.guest_service import GuestService
 from app.services.desk_service import describe_stay
 from app.core.exceptions import NotFoundException, StayHubException
-from app.filters import ListFilter
+from app.filters import ListFilter, ListSort
 from app.i18n import safe_next_url
 from app.schemas.booking import (
     BookingCreate, BookingUpdate, Booking as BookingSchema,
@@ -178,23 +178,35 @@ def bookings_list(
         bookings = service.search_bookings(guest_id=guest_id, room_id=room_id)
     else:
         bookings = service.get_all_bookings(limit=None)
-    bookings = sorted(bookings, key=lambda booking: booking.check_in_date, reverse=True)
     found = ListFilter(
         request, bookings,
         status=lambda booking: booking.status,
         room_type=lambda booking: booking.room.room_type,
     )
     type_names = sorted({booking.room.room_type for booking in bookings}, key=str.lower)
+    # По умолчанию - новые заезды сверху, как было; заголовки столбцов меняют порядок
+    sorting = ListSort(request, {
+        "dates": lambda booking: (booking.check_in_date, booking.check_out_date, booking.id),
+        "room": lambda booking: (door_order(booking.room), booking.check_in_date),
+        "guest": lambda booking: (f"{booking.guest.first_name} {booking.guest.last_name}".casefold() if booking.guest else "", booking.check_in_date),
+        "nights": lambda booking: ((booking.check_out_date - booking.check_in_date).days, booking.check_in_date),
+        "cost": lambda booking: (booking.total_cost or 0, booking.check_in_date),
+        "status": lambda booking: (BOOKING_STATUS_ORDER.get(booking.status, 9), booking.check_in_date),
+    }, default="dates", direction="desc")
 
     return templates.TemplateResponse(request, "bookings/list.html", {
         "request": request, 
-        "bookings": found.rows(),
+        "bookings": sorting.apply(found.rows()),
+        "sorting": sorting,
         "status_filters": found.links("status", ["pending", "confirmed", "completed", "cancelled"]),
         "type_filters": found.links("room_type", type_names),
         "room_colors": room_colors,
         "filter_guest_id": guest_id,
         "filter_room_id": room_id
     })
+
+
+BOOKING_STATUS_ORDER = {"pending": 0, "confirmed": 1, "completed": 2, "cancelled": 3}
 
 
 def _query_date(value: Optional[str]) -> Optional[date]:

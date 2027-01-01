@@ -47,6 +47,7 @@ def reports_dashboard(
         "occupancy_line": charts.occupancy_line(days, today),
         "month_columns": charts.month_columns(revenue.monthly_revenue, today),
         "types_today": charts.occupancy_by_type(service.get_occupancy_report(today).room_details),
+        "comparison": service.get_revenue_comparison(today=today),
         "room_colors": room_colors
     })
 
@@ -91,7 +92,8 @@ def revenue_report(
         "payment_count": report.payment_count,
         "monthly_revenue": [(date.fromisoformat(f"{month}-01"), amount) for month, amount in report.monthly_revenue.items()],
         "start_date": start_date,
-        "end_date": end_date
+        "end_date": end_date,
+        "comparison": service.get_revenue_comparison(start_date, end_date)
     })
 
 

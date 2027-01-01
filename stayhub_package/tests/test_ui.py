@@ -138,7 +138,7 @@ def test_room_type_keeps_its_color_when_a_new_type_appears(client):
 def test_record_can_be_deleted_from_its_page(client, url):
     """На телефоне в плотном списке кнопок нет, поэтому удаление есть на странице записи."""
     page = client.get(url, headers=BROWSER).text
-    form = re.search(r'<form class="delete-form" method="post" action="([^"]*)" onsubmit="return confirm', page)
+    form = re.search(r'<form class="delete-form" method="post" action="([^"]*)" onsubmit="return ', page)
     assert form.group(1) == url.replace("/edit", "/delete")
 
 
