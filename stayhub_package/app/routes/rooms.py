@@ -4,10 +4,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, get_room_colors
 from app.core.validators import check_form
-from app.services.room_service import RoomService
+from app.services.room_service import RoomService, door_order
 from app.core.exceptions import ConflictException
+from app.filters import ListFilter
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 from app.repositories.booking_repository import BookingRepository
 
@@ -98,21 +99,17 @@ def rooms_list(
     is_available: Optional[str] = None,
     error: Optional[str] = None,
     service: RoomService = Depends(get_room_service),
-    booking_repo: BookingRepository = Depends(get_booking_repo)
+    booking_repo: BookingRepository = Depends(get_booking_repo),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Список номеров с фильтрами."""
-    is_avail = None
-    if is_available == "true":
-        is_avail = True
-    elif is_available == "false":
-        is_avail = False
-
-    normalized_room_type = room_type.strip() if room_type else None
-    
-    if normalized_room_type or is_avail is not None:
-        rooms = service.search_rooms(room_type=normalized_room_type, is_available=is_avail)
-    else:
-        rooms = service.get_all_rooms(limit=None)
+    all_rooms = sorted(service.get_all_rooms(limit=None), key=door_order)
+    found = ListFilter(
+        request, all_rooms,
+        room_type=lambda room: room.room_type,
+        is_available=lambda room: "true" if room.is_available else "false",
+    )
+    rooms = found.rows()
 
     room_type_options = service.get_room_type_options()
     room_type_map = {}
@@ -121,6 +118,10 @@ def rooms_list(
             room_type_map[room_type.name.lower()] = room_type
         if getattr(room_type, "code", None):
             room_type_map[room_type.code.lower()] = room_type
+
+    # В фильтре - справочник и типы, которые ввели в номер вручную
+    type_names = [room_type.name for room_type in room_type_options]
+    type_names += sorted({room.room_type for room in all_rooms if room.room_type.lower() not in room_type_map})
 
     # Подтянем ближайшую активную бронь для каждого номера, чтобы показывать детали резерва
     upcoming_map = {}
@@ -132,9 +133,9 @@ def rooms_list(
     return templates.TemplateResponse(request, "rooms/list.html", {
         "request": request,
         "rooms": rooms,
-        "filter_room_type": normalized_room_type,
-        "filter_is_available": is_available,
-        "room_types": room_type_options,
+        "type_filters": found.links("room_type", type_names),
+        "availability_filters": found.links("is_available", ["true", "false"]),
+        "room_colors": room_colors,
         "room_type_map": room_type_map,
         "upcoming_map": upcoming_map,
         "error": error

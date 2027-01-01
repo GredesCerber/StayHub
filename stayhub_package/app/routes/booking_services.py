@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, get_room_colors
 from app.core.exceptions import ValidationException
 from app.repositories.booking_service_repository import BookingServiceRepository
 from app.services.booking_service import BookingService as BookingServiceClass
@@ -139,7 +139,8 @@ def add_service_to_booking_form(
     error: Optional[str] = None,
     booking_svc: BookingServiceClass = Depends(get_booking_service),
     service_svc: ServiceService = Depends(get_service_service),
-    repo: BookingServiceRepository = Depends(get_booking_service_repo)
+    repo: BookingServiceRepository = Depends(get_booking_service_repo),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Форма добавления услуг к бронированию."""
     booking = booking_svc.get_booking(booking_id)
@@ -149,6 +150,7 @@ def add_service_to_booking_form(
     return templates.TemplateResponse(request, "bookings/services.html", {
         "request": request, 
         "booking": booking,
+        "room_colors": room_colors,
         "services": services,
         "booking_services": booking_services,
         "error": error

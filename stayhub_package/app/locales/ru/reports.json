@@ -7,13 +7,10 @@
   "reports.total_bookings": "Всего броней",
   "reports.active_bookings": "Активных броней",
   "reports.todays_checkins": "Заселений сегодня",
-  "reports.occupancy_card": "Загрузка номеров",
-  "reports.open_report": "Открыть отчёт",
   "reports.revenue_report": "Отчёт по доходам",
   "reports.bookings_report": "Отчёт по бронированиям",
   "reports.occupancy_title": "Отчёт по загрузке",
   "reports.occupancy_heading": "Отчёт по загрузке номеров",
-  "reports.back_to_dashboard": "Назад к панели",
   "reports.occupancy_rate": "Коэффициент загрузки",
   "reports.room_status": "Статус номеров",
   "reports.col_room": "Номер",
@@ -38,7 +35,6 @@
   "reports.col_check_out": "Выезд",
   "reports.upcoming_bookings": "Ближайшие бронирования",
   "reports.no_upcoming_bookings": "Ближайшие бронирования отсутствуют.",
-  "reports.room_number": "Номер {number}",
   "reports.services_title": "Отчёт по услугам",
   "reports.services_heading": "Отчёт по использованию услуг",
   "reports.service_revenue": "Доход от услуг",
@@ -53,5 +49,6 @@
   "reports.usage_times": "{count} раз|{count} раза|{count} раз",
   "reports.no_service_data": "Данные по услугам отсутствуют.",
   "reports.service_distribution": "Распределение по услугам",
-  "reports.revenue_amount": "Доход: {amount}"
+  "reports.overview": "Сводка",
+  "reports.sections": "Отчёты"
 }

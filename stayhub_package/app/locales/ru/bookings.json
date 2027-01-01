@@ -1,15 +1,8 @@
 {
   "bookings.title": "Бронирования",
   "bookings.new": "Новая бронь",
-  "bookings.filters": "Фильтры",
-  "bookings.all_statuses": "Все статусы",
-  "bookings.apply": "Применить",
-  "bookings.list_title": "Список броней",
-  "bookings.count": "{count} бронь|{count} брони|{count} броней",
   "bookings.col_guest": "Гость",
   "bookings.col_room": "Номер",
-  "bookings.col_check_in": "Заезд",
-  "bookings.col_check_out": "Выезд",
   "bookings.col_nights": "Ночей",
   "bookings.col_cost": "Стоимость",
   "bookings.nights": "{count} ночь|{count} ночи|{count} ночей",
@@ -36,7 +29,6 @@
   "bookings.details": "Детали брони",
   "bookings.booking_id": "ID брони:",
   "bookings.guest_label": "Гость:",
-  "bookings.room_label": "Номер:",
   "bookings.check_in_label": "Заезд:",
   "bookings.check_out_label": "Выезд:",
   "bookings.total_label": "Стоимость брони:",
@@ -57,5 +49,12 @@
   "bookings.confirm_delete_service": "Удалить услугу?",
   "bookings.back_to_bookings": "Вернуться к броням",
   "bookings.recalculate": "Пересчитать стоимость",
-  "bookings.saved": "Бронь #{id} сохранена: {guest}, номер {number}, {check_in} – {check_out}."
+  "bookings.saved": "Бронь #{id} сохранена: {guest}, номер {number}, {check_in} – {check_out}.",
+  "bookings.all": "Все",
+  "bookings.by_type": "Тип номера",
+  "bookings.col_dates": "Даты",
+  "bookings.edit_heading": "Бронь #{id}",
+  "bookings.one_guest": "Брони одного гостя",
+  "bookings.one_room": "Брони одного номера",
+  "bookings.show_all": "Показать все брони"
 }

@@ -1,4 +1,5 @@
 """Сервис работы с номерами (бизнес-логика)."""
+import re
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from app.repositories.room_repository import RoomRepository
@@ -7,6 +8,12 @@ from app.repositories.room_type_repository import RoomTypeRepository
 from app.i18n import t
 from app.core.exceptions import NotFoundException, DuplicateException, ValidationException, ConflictException
 from app.repositories.booking_repository import BookingRepository
+
+
+def door_order(room: Room) -> list:
+    """Ключ порядка «как на дверях»: 2, 10, 101, 101А."""
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part.lower())
+            for part in re.split(r"(\d+)", room.room_number or "") if part]
 
 
 class RoomService:

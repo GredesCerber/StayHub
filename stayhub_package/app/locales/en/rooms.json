@@ -1,13 +1,8 @@
 {
   "rooms.manage_types": "Manage room types",
   "rooms.add": "Add room",
-  "rooms.filters": "Filters",
   "rooms.room_type": "Room type",
   "rooms.all_types": "All types",
-  "rooms.availability": "Availability",
-  "rooms.apply": "Apply",
-  "rooms.list": "Room list",
-  "rooms.count": "{count} room|{count} rooms",
   "rooms.room_number": "Room number",
   "rooms.type": "Type",
   "rooms.capacity": "Capacity",
@@ -34,5 +29,7 @@
   "rooms.submit_update": "Update room",
   "rooms.submit_create": "Create room",
   "rooms.saved": "Room {number} saved.",
-  "rooms.available_booked_from": "Available, booked from {date}"
+  "rooms.available_booked_from": "Available, booked from {date}",
+  "rooms.free_now": "Available now",
+  "rooms.not_free_now": "Not available now"
 }

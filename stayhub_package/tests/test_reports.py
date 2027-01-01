@@ -16,7 +16,7 @@ TODAY = date.today()
 # Услуги
 
 def _tracked(page):
-    return int(re.search(r"Tracked services</h6>\s*<h2[^>]*>(\d+)</h2>", page).group(1))
+    return int(re.search(r"<strong>(\d+)</strong>Tracked services<", page).group(1))
 
 
 def test_service_report_totals_cover_all_services(client):

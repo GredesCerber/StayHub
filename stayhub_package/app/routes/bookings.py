@@ -4,10 +4,11 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date, timedelta
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, get_room_colors
 from app.services.booking_service import BookingService
-from app.services.room_service import RoomService
+from app.services.room_service import RoomService, door_order
 from app.services.guest_service import GuestService
+from app.filters import ListFilter
 from app.schemas.booking import (
     BookingCreate, BookingUpdate, Booking as BookingSchema,
     AvailabilityResponse, CostBreakdown
@@ -165,22 +166,28 @@ def bookings_list(
     status: Optional[str] = None,
     guest_id: Optional[int] = None,
     room_id: Optional[int] = None,
-    service: BookingService = Depends(get_booking_service)
+    room_type: Optional[str] = None,
+    service: BookingService = Depends(get_booking_service),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Страница списка броней с фильтрами."""
-    if any([status, guest_id, room_id]):
-        bookings = service.search_bookings(
-            status=status, 
-            guest_id=guest_id, 
-            room_id=room_id
-        )
+    if guest_id or room_id:
+        bookings = service.search_bookings(guest_id=guest_id, room_id=room_id)
     else:
         bookings = service.get_all_bookings(limit=None)
-    
+    found = ListFilter(
+        request, bookings,
+        status=lambda booking: booking.status,
+        room_type=lambda booking: booking.room.room_type,
+    )
+    type_names = sorted({booking.room.room_type for booking in bookings}, key=str.lower)
+
     return templates.TemplateResponse(request, "bookings/list.html", {
         "request": request, 
-        "bookings": bookings,
-        "filter_status": status,
+        "bookings": found.rows(),
+        "status_filters": found.links("status", ["pending", "confirmed", "completed", "cancelled"]),
+        "type_filters": found.links("room_type", type_names),
+        "room_colors": room_colors,
         "filter_guest_id": guest_id,
         "filter_room_id": room_id
     })
@@ -193,7 +200,7 @@ def new_booking_form(
     guest_service: GuestService = Depends(get_guest_service)
 ):
     """Страница формы новой брони."""
-    rooms = room_service.get_all_rooms(limit=None)
+    rooms = sorted(room_service.get_all_rooms(limit=None), key=door_order)
     guests = guest_service.get_all_guests(limit=None)
     today_value = date.today()
     default_check_in = today_value.isoformat()
@@ -234,7 +241,7 @@ def create_booking_form(
         return redirect_saved("/bookings", booking.id)
     except Exception as e:
         booking_service.db.rollback()  # иначе после сбоя запроса сессия непригодна
-        rooms = room_service.get_all_rooms(limit=None)
+        rooms = sorted(room_service.get_all_rooms(limit=None), key=door_order)
         guests = guest_service.get_all_guests(limit=None)
         today_value = date.today()
         min_check_in = today_value.isoformat()
@@ -274,7 +281,7 @@ def edit_booking_form(
 ):
     """Страница редактирования брони."""
     booking = booking_service.get_booking(booking_id)
-    rooms = room_service.get_all_rooms(limit=None)
+    rooms = sorted(room_service.get_all_rooms(limit=None), key=door_order)
     guests = guest_service.get_all_guests(limit=None)
     today_value = date.today()
     min_check_in = today_value.isoformat()
@@ -322,7 +329,7 @@ def update_booking_form(
     except Exception as e:
         booking_service.db.rollback()
         booking = booking_service.get_booking(booking_id)
-        rooms = room_service.get_all_rooms(limit=None)
+        rooms = sorted(room_service.get_all_rooms(limit=None), key=door_order)
         guests = guest_service.get_all_guests(limit=None)
         today_value = date.today()
         min_check_in = today_value.isoformat()

@@ -7,6 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.dependencies import get_room_colors
 from app.database import init_db
 from app.i18n import LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, LanguageMiddleware, normalize_language, safe_next_url, t
 from app.routes import rooms, guests, services, bookings, payments, booking_services, reports, room_types
@@ -59,13 +60,18 @@ async def not_found_page(request: Request, exc: StarletteHTTPException):
 
 
 @app.get("/", response_class=HTMLResponse)
-def home(request: Request, service: BookingService = Depends(bookings.get_booking_service)):
-    """Домашняя страница: заезды и выезды сегодня, затем навигация по модулям."""
+def home(
+    request: Request,
+    service: BookingService = Depends(bookings.get_booking_service),
+    room_colors: dict = Depends(get_room_colors),
+):
+    """Домашняя страница: заезды и выезды сегодня."""
     return templates.TemplateResponse(request, "base/home.html", {
         "request": request,
         "today": date.today(),
         "arrivals": service.get_todays_checkins(),
-        "departures": service.get_todays_checkouts()
+        "departures": service.get_todays_checkouts(),
+        "room_colors": room_colors
     })
 
 

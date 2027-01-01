@@ -9,7 +9,6 @@
   "room_types.add_new": "Добавьте новый тип",
   "room_types.title_edit": "Редактирование типа №{id}",
   "room_types.title_new": "Новый тип номера",
-  "room_types.to_list": "К списку типов",
   "room_types.code_placeholder": "Например: DELUXE",
   "room_types.code_help": "Используется как уникальный идентификатор, автоматически приводится к верхнему регистру и не изменяется после создания.",
   "room_types.capacity_placeholder": "Например: 2",

@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 from datetime import date, timedelta
 from typing import Optional
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, get_room_colors
 from app.services.report_service import ReportService
+from app.services.room_service import door_order
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 from app.templating import templates
@@ -42,18 +43,20 @@ def reports_dashboard(
 def occupancy_report(
     request: Request,
     target_date: Optional[date] = None,
-    service: ReportService = Depends(get_report_service)
+    service: ReportService = Depends(get_report_service),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Отчёт по заполняемости номеров."""
     report = service.get_occupancy_report(target_date)
     
     return templates.TemplateResponse(request, "reports/occupancy.html", {
         "request": request,
-        "room_status": report.room_details,
+        "room_status": sorted(report.room_details, key=lambda details: door_order(details["room"])),
         "occupancy_rate": report.occupancy_rate,
         "occupied_count": report.occupied_rooms,
         "total_rooms": report.total_rooms,
-        "target_date": target_date or date.today()
+        "target_date": target_date or date.today(),
+        "room_colors": room_colors
     })
 
 
@@ -82,7 +85,8 @@ def revenue_report(
 @router.get("/bookings", response_class=HTMLResponse)
 def bookings_report(
     request: Request,
-    service: ReportService = Depends(get_report_service)
+    service: ReportService = Depends(get_report_service),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Отчёт по бронированиям."""
     stats = service.get_booking_statistics()
@@ -96,7 +100,8 @@ def bookings_report(
         "upcoming_bookings": stats["upcoming"],
         "total_bookings": stats["total"],
         "todays_checkins": stats["todays_checkins"],
-        "todays_checkouts": stats["todays_checkouts"]
+        "todays_checkouts": stats["todays_checkouts"],
+        "room_colors": room_colors
     })
 
 

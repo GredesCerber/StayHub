@@ -21,5 +21,7 @@
   "payments.submit_update": "Update payment",
   "payments.saved": "Payment #{id} saved: {amount} for booking #{booking}.",
   "payments.waiting": "This booking already has a pending payment:",
-  "payments.waiting_hint": "If the guest is paying this amount, open it and set the status to \"{status}\". Add a new payment only if it is a separate one."
+  "payments.waiting_hint": "If the guest is paying this amount, open it and set the status to \"{status}\". Add a new payment only if it is a separate one.",
+  "payments.by_method": "Payment method",
+  "payments.col_paid_by": "Guest"
 }

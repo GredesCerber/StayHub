@@ -1,15 +1,16 @@
 {% extends "base/layout.html" %}
 {% from "base/saved.html" import saved_message %}
+{% from "base/ui.html" import row_actions %}
 
 {% block title %}{{ t('nav.room_types') }} - StayHub{% endblock %}
 
 {% block content %}
 {% set saved_id = request.query_params.get('saved', '')|int(0) %}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h2><i class="bi bi-tags"></i> {{ t('nav.room_types') }}</h2>
-    <div class="d-flex gap-2">
-        <a class="btn btn-secondary" href="/rooms"><i class="bi bi-door-open"></i> {{ t('room_types.to_rooms') }}</a>
-        <a class="btn btn-primary" href="/room-types/new"><i class="bi bi-plus-circle"></i> {{ t('room_types.add') }}</a>
+<div class="page-head">
+    <h1>{{ t('nav.room_types') }}</h1>
+    <div class="actions">
+        <a class="btn btn-primary" href="/room-types/new">{{ t('room_types.add') }}</a>
+        <a class="btn btn-outline-secondary" href="/rooms">{{ t('room_types.to_rooms') }}</a>
     </div>
 </div>
 
@@ -17,55 +18,34 @@
 {{ saved_message(t('room_types.saved', name=rtype.name)) }}
 {% endfor %}
 
-<div class="card">
-    <div class="card-body">
-        {% if error %}
-        <div class="alert alert-warning" role="alert">
-            {{ error }}
-        </div>
-        {% endif %}
-        <div class="table-responsive">
-            <table class="table table-striped table-hover table-cards">
-                <thead>
-                    <tr>
-                        <th>{{ t('room_types.code') }}</th>
-                        <th>{{ t('common.name') }}</th>
-                        <th>{{ t('room_types.default_capacity') }}</th>
-                        <th>{{ t('room_types.default_price') }}</th>
-                        <th>{{ t('common.description') }}</th>
-                        <th>{{ t('common.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for rtype in types %}
-                    <tr{% if rtype.id == saved_id %} id="saved" class="table-success"{% endif %}>
-                        <td data-label="{{ t('room_types.code') }}"><span class="badge bg-secondary">{{ rtype.code }}</span></td>
-                        <td data-label="{{ t('common.name') }}">{{ rtype.name }}</td>
-                        <td data-label="{{ t('room_types.default_capacity') }}">{{ rtype.default_capacity or '—' }}</td>
-                        <td data-label="{{ t('room_types.default_price') }}">
-                            {% if rtype.default_price %}
-                                {{ rtype.default_price|fmt_money }}
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                        <td class="cell-wide" data-label="{{ t('common.description') }}">{{ rtype.description or '—' }}</td>
-                        <td class="cell-actions" data-label="{{ t('common.actions') }}">
-                            <a href="/room-types/{{ rtype.id }}/edit" class="btn btn-sm btn-outline-primary btn-action" title="{{ t('common.edit') }}" aria-label="{{ t('common.edit') }}"><i class="bi bi-pencil"></i></a>
-                            <form method="post" action="/room-types/{{ rtype.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('room_types.confirm_delete', name=rtype.name)|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger btn-action" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}"><i class="bi bi-trash"></i></button></form>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">
-                            <i class="bi bi-inbox display-6 d-block mb-2"></i>
-                            {{ t('room_types.empty') }} <a href="/room-types/new">{{ t('room_types.add_new') }}</a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+{% if error %}
+<div class="alert alert-warning" role="alert">{{ error }}</div>
+{% endif %}
+
+<table class="table table-hover table-cards">
+    <thead>
+        <tr>
+            <th>{{ t('common.name') }}</th>
+            <th class="col-minor">{{ t('room_types.code') }}</th>
+            <th class="num">{{ t('room_types.default_capacity') }}</th>
+            <th class="num">{{ t('room_types.default_price') }}</th>
+            <th>{{ t('common.description') }}</th>
+            <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for rtype in types %}
+        <tr{% if rtype.id == saved_id %} id="saved" class="table-success"{% endif %}>
+            <td class="cell-wide cell-plain text-nowrap" data-label="{{ t('common.name') }}"><span class="type-dot rt-{{ room_color(rtype.name, room_colors) }}"></span><a class="who" href="/room-types/{{ rtype.id }}/edit">{{ rtype.name }}</a></td>
+            <td class="col-minor text-muted" data-label="{{ t('room_types.code') }}">{{ rtype.code }}</td>
+            <td class="num" data-label="{{ t('room_types.default_capacity') }}">{{ rtype.default_capacity or '—' }}</td>
+            <td class="num fw-bold" data-label="{{ t('room_types.default_price') }}">{% if rtype.default_price %}{{ rtype.default_price|fmt_money }}{% else %}—{% endif %}</td>
+            <td class="cell-wide cell-note text-muted" data-label="{{ t('common.description') }}">{{ rtype.description or '—' }}</td>
+            <td class="cell-actions" data-label="{{ t('common.actions') }}">{{ row_actions('/room-types/' ~ rtype.id, t('room_types.confirm_delete', name=rtype.name)) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty">{{ t('room_types.empty') }} <a href="/room-types/new">{{ t('room_types.add_new') }}</a></td></tr>
+        {% endfor %}
+    </tbody>
+</table>
 {% endblock %}

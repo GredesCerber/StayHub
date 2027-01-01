@@ -7,13 +7,10 @@
   "reports.total_bookings": "Total bookings",
   "reports.active_bookings": "Active bookings",
   "reports.todays_checkins": "Check-ins today",
-  "reports.occupancy_card": "Room occupancy",
-  "reports.open_report": "Open report",
   "reports.revenue_report": "Revenue report",
   "reports.bookings_report": "Bookings report",
   "reports.occupancy_title": "Occupancy report",
   "reports.occupancy_heading": "Room occupancy report",
-  "reports.back_to_dashboard": "Back to dashboard",
   "reports.occupancy_rate": "Occupancy rate",
   "reports.room_status": "Room status",
   "reports.col_room": "Room",
@@ -38,7 +35,6 @@
   "reports.col_check_out": "Check-out",
   "reports.upcoming_bookings": "Upcoming bookings",
   "reports.no_upcoming_bookings": "No upcoming bookings.",
-  "reports.room_number": "Room {number}",
   "reports.services_title": "Services report",
   "reports.services_heading": "Service usage report",
   "reports.service_revenue": "Service revenue",
@@ -53,5 +49,6 @@
   "reports.usage_times": "{count} time|{count} times",
   "reports.no_service_data": "No service data.",
   "reports.service_distribution": "Service distribution",
-  "reports.revenue_amount": "Revenue: {amount}"
+  "reports.overview": "Overview",
+  "reports.sections": "Reports"
 }

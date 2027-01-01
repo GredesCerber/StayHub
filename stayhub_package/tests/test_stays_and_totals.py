@@ -465,5 +465,5 @@ def test_renaming_a_room_type_keeps_its_rooms(client):
 def test_service_preview_is_hidden_until_a_service_is_chosen(client):
     """.d-flex в Bootstrap - display: flex !important, он отменяет атрибут hidden."""
     page = client.get("/booking-services/booking/1/add").text
-    preview = re.search(r'<div[^>]*id="service-total-preview"[^>]*>', page).group(0)
+    preview = re.search(r'<p[^>]*id="service-total-preview"[^>]*>', page).group(0)
     assert " hidden" in preview and "d-flex" not in preview

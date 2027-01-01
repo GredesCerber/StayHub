@@ -1,131 +1,37 @@
 {% extends "base/layout.html" %}
+{% from "base/ui.html" import room_no, booking_status %}
 
 {% block title %}StayHub - {{ t('app.tagline') }}{% endblock %}
 
 {% block content %}
 {# Сначала дела дня: инструмент открывается с работы, а не с приветствия #}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h2 class="mb-0"><i class="bi bi-sun"></i> {{ t('home.today', date=today|fmt_date) }}</h2>
-    <a href="/bookings/new" class="btn btn-info">
-        <i class="bi bi-plus-circle"></i> {{ t('bookings.new') }}
-    </a>
+<div class="page-head">
+    <h1>{{ today|fmt_long_day }}</h1>
+    <a href="/bookings/new" class="btn btn-primary">{{ t('bookings.new') }}</a>
 </div>
-<div class="row g-3 mb-4">
-    {% for title, icon, stays, empty in [
-        (t('home.arrivals'), 'bi-box-arrow-in-right text-success', arrivals, t('home.no_arrivals')),
-        (t('home.departures'), 'bi-box-arrow-right text-danger', departures, t('home.no_departures')),
+
+<div class="day-lists">
+    {% for id, title, stays, empty in [
+        ('arrivals', t('home.arrivals'), arrivals, t('home.no_arrivals')),
+        ('departures', t('home.departures'), departures, t('home.no_departures')),
     ] %}
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <span><i class="bi {{ icon }}"></i> {{ title }}</span>
-                <span class="badge bg-info text-dark">{{ stays|length }}</span>
-            </div>
-            <ul class="list-group list-group-flush">
-                {% for booking in stays[:5] %}
-                <li class="list-group-item">
-                    <a href="/bookings/{{ booking.id }}/edit" class="fw-bold text-break">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
-                    {% if booking.status == 'pending' %}
-                    <span class="badge bg-warning text-dark"><i class="bi bi-clock"></i> {{ t('status.booking.pending') }}</span>
-                    {% endif %}
-                    <div class="text-muted">{{ t('home.stay', number=booking.room.room_number, check_in=booking.check_in_date|fmt_date, check_out=booking.check_out_date|fmt_date) }}</div>
-                </li>
-                {% else %}
-                <li class="list-group-item text-muted">{{ empty }}</li>
-                {% endfor %}
-                {% if stays|length > 5 %}
-                <li class="list-group-item"><a href="/bookings">{{ tn('home.more', stays|length - 5) }}</a></li>
-                {% endif %}
-            </ul>
-        </div>
-    </div>
+    <section id="{{ id }}">
+        <h2 class="section-title">{{ title }} <span class="count">{{ stays|length }}</span></h2>
+        {% if stays %}
+        <ul class="day-list">
+            {% for booking in stays %}
+            <li>
+                {{ room_no(booking.room, room_colors) }}
+                <a class="who" href="/bookings/{{ booking.id }}/edit">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
+                <span class="text-muted">{{ fmt_range(booking.check_in_date, booking.check_out_date) }}</span>
+                {{ booking_status(booking.status) }}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted">{{ empty }}</p>
+        {% endif %}
+    </section>
     {% endfor %}
-</div>
-
-<div class="jumbotron bg-primary text-white p-4 rounded mb-4">
-    <h1><i class="bi bi-building"></i> {{ t('home.welcome') }}</h1>
-    <p class="lead">{{ t('home.lead') }}</p>
-    <a class="btn btn-light" href="/reports" role="button">
-        <i class="bi bi-bar-chart"></i> {{ t('home.go_dashboard') }}
-    </a>
-</div>
-
-<div class="row g-4">
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-primary">
-            <div class="card-body text-center">
-                <i class="bi bi-door-open stat-icon text-primary"></i>
-                <h5 class="card-title mt-3">{{ t('nav.rooms') }}</h5>
-                <p class="card-text">{{ t('home.rooms_text') }}</p>
-                <a href="/rooms" class="btn btn-primary">{{ t('home.rooms_btn') }}</a>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-secondary">
-            <div class="card-body text-center">
-                <i class="bi bi-tags stat-icon text-secondary"></i>
-                <h5 class="card-title mt-3">{{ t('nav.room_types') }}</h5>
-                <p class="card-text">{{ t('home.room_types_text') }}</p>
-                <a href="/room-types" class="btn btn-outline-secondary">{{ t('home.room_types_btn') }}</a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-success">
-            <div class="card-body text-center">
-                <i class="bi bi-people stat-icon text-success"></i>
-                <h5 class="card-title mt-3">{{ t('nav.guests') }}</h5>
-                <p class="card-text">{{ t('home.guests_text') }}</p>
-                <a href="/guests" class="btn btn-success">{{ t('home.guests_btn') }}</a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-info">
-            <div class="card-body text-center">
-                <i class="bi bi-calendar-check stat-icon text-info"></i>
-                <h5 class="card-title mt-3">{{ t('nav.bookings') }}</h5>
-                <p class="card-text">{{ t('home.bookings_text') }}</p>
-                <a href="/bookings" class="btn btn-info">{{ t('home.bookings_btn') }}</a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-warning">
-            <div class="card-body text-center">
-                <i class="bi bi-gear stat-icon text-warning"></i>
-                <h5 class="card-title mt-3">{{ t('nav.services') }}</h5>
-                <p class="card-text">{{ t('home.services_text') }}</p>
-                <a href="/services" class="btn btn-warning">{{ t('home.services_btn') }}</a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-danger">
-            <div class="card-body text-center">
-                <i class="bi bi-credit-card stat-icon text-danger"></i>
-                <h5 class="card-title mt-3">{{ t('nav.payments') }}</h5>
-                <p class="card-text">{{ t('home.payments_text') }}</p>
-                <a href="/payments" class="btn btn-danger">{{ t('home.payments_btn') }}</a>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card dashboard-card h-100 border-secondary">
-            <div class="card-body text-center">
-                <i class="bi bi-bar-chart stat-icon text-secondary"></i>
-                <h5 class="card-title mt-3">{{ t('nav.reports') }}</h5>
-                <p class="card-text">{{ t('home.reports_text') }}</p>
-                <a href="/reports" class="btn btn-secondary">{{ t('home.reports_btn') }}</a>
-            </div>
-        </div>
-    </div>
 </div>
 {% endblock %}

@@ -1,91 +1,57 @@
 {% extends "base/layout.html" %}
+{% from "base/ui.html" import report_tabs, figure, room_no %}
 
 {% block title %}{{ t('reports.occupancy_title') }} - StayHub{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-building"></i> {{ t('reports.occupancy_heading') }}</h2>
-    <a href="/reports" class="btn btn-secondary">
-        <i class="bi bi-arrow-left"></i> {{ t('reports.back_to_dashboard') }}
-    </a>
+<div class="page-head"><h1>{{ t('reports.occupancy_heading') }}</h1></div>
+{{ report_tabs('occupancy') }}
+
+<div class="figures">
+    {{ figure(occupancy_rate|fmt_number(1) ~ '%', t('reports.occupancy_rate'), lead=True) }}
+    {{ figure(occupied_count, t('status.room.occupied')) }}
+    {{ figure(total_rooms, t('reports.total_rooms')) }}
 </div>
 
-<div class="row g-4 mb-4">
-    <div class="col-md-4">
-        <div class="card bg-primary text-white">
-            <div class="card-body text-center">
-                <h2>{{ total_rooms }}</h2>
-                <p class="mb-0">{{ t('reports.total_rooms') }}</p>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card bg-danger text-white">
-            <div class="card-body text-center">
-                <h2>{{ occupied_count }}</h2>
-                <p class="mb-0">{{ t('status.room.occupied') }}</p>
-            </div>
-        </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card bg-success text-white">
-            <div class="card-body text-center">
-                <h2>{{ occupancy_rate|fmt_number(1) }}%</h2>
-                <p class="mb-0">{{ t('reports.occupancy_rate') }}</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <h5 class="mb-0">{{ t('reports.room_status') }}</h5>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-striped table-cards">
-                <thead>
-                    <tr>
-                        <th>{{ t('reports.col_room') }}</th>
-                        <th>{{ t('reports.col_type') }}</th>
-                        <th>{{ t('reports.col_capacity') }}</th>
-                        <th>{{ t('reports.col_price_night') }}</th>
-                        <th>{{ t('common.status') }}</th>
-                        <th>{{ t('reports.col_current_guest') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for rs in room_status %}
-                    <tr>
-                        <td data-label="{{ t('reports.col_room') }}"><strong>{{ rs.room.room_number }}</strong></td>
-                        <td data-label="{{ t('reports.col_type') }}">{{ rs.room.room_type }}</td>
-                        <td data-label="{{ t('reports.col_capacity') }}">{{ rs.room.capacity }}</td>
-                        <td data-label="{{ t('reports.col_price_night') }}">{{ rs.room.price_per_night|fmt_money }}</td>
-                        <td data-label="{{ t('common.status') }}">
-                            {% if rs.is_occupied %}
-                            <span class="badge bg-danger">{{ t('status.room.occupied') }}</span>
-                            {% elif not rs.room.is_available and rs.room.status in ('available', 'reserved') %}
-                            {# Занятым и готовящимся номерам доступность снимает сама программа, остальным - человек #}
-                            <span class="badge bg-secondary">{{ t('status.room.unavailable') }}</span>
-                            {% else %}
-                            <span class="badge bg-success">{{ t('status.room.available') }}</span>
-                            {% endif %}
-                        </td>
-                        <td data-label="{{ t('reports.col_current_guest') }}">
-                            {% if rs.current_booking %}
-                            {{ rs.current_booking.guest.first_name }} {{ rs.current_booking.guest.last_name }}
-                            <br><small class="text-muted">{{ t('reports.until_date', date=rs.current_booking.check_out_date|fmt_date) }}</small>
-                            {% else %}
-                            -
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+<h2 class="section-title">{{ t('reports.room_status') }}</h2>
+<table class="table table-cards">
+    <thead>
+        <tr>
+            <th>{{ t('reports.col_room') }}</th>
+            <th>{{ t('reports.col_type') }}</th>
+            <th class="num">{{ t('reports.col_capacity') }}</th>
+            <th class="num">{{ t('reports.col_price_night') }}</th>
+            <th>{{ t('common.status') }}</th>
+            <th>{{ t('reports.col_current_guest') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for rs in room_status %}
+        <tr>
+            <td class="cell-plain" data-label="{{ t('reports.col_room') }}">{{ room_no(rs.room, room_colors) }}</td>
+            <td class="cell-plain" data-label="{{ t('reports.col_type') }}">{{ rs.room.room_type }}</td>
+            <td class="num" data-label="{{ t('reports.col_capacity') }}">{{ rs.room.capacity }}</td>
+            <td class="num" data-label="{{ t('reports.col_price_night') }}">{{ rs.room.price_per_night|fmt_money }}</td>
+            <td data-label="{{ t('common.status') }}">
+                {% if rs.is_occupied %}
+                <span class="status status-occupied">{{ t('status.room.occupied') }}</span>
+                {% elif not rs.room.is_available and rs.room.status in ('available', 'reserved') %}
+                {# Занятым и готовящимся номерам доступность снимает сама программа, остальным - человек #}
+                <span class="status status-unavailable">{{ t('status.room.unavailable') }}</span>
+                {% else %}
+                <span class="status status-available">{{ t('status.room.available') }}</span>
+                {% endif %}
+            </td>
+            <td data-label="{{ t('reports.col_current_guest') }}">
+                {% if rs.current_booking %}
+                <strong>{{ rs.current_booking.guest.first_name }} {{ rs.current_booking.guest.last_name }}</strong>
+                <span class="text-muted text-nowrap">{{ t('reports.until_date', date=rs.current_booking.check_out_date|fmt_date) }}</span>
+                {% else %}
+                -
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 {% endblock %}

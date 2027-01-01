@@ -7,7 +7,6 @@
   "nav.services": "Услуги",
   "nav.payments": "Платежи",
   "nav.reports": "Отчёты",
-  "nav.dashboard": "Панель мониторинга",
   "nav.occupancy": "Загрузка",
   "nav.revenue": "Доходы",
   "nav.bookings_report": "Бронирования",
@@ -56,5 +55,17 @@
   "payment_method.cash": "Наличные",
   "payment_method.card": "Карта",
   "payment_method.transfer": "Перевод",
-  "common.show_in_list": "Показать в списке"
+  "common.show_in_list": "Показать в списке",
+  "nav.home": "Стойка",
+  "nav.skip": "Перейти к содержимому",
+  "nav.find_guest": "Найти гостя",
+  "nav.find": "Найти",
+  "date.months_short": "янв,фев,мар,апр,мая,июн,июл,авг,сен,окт,ноя,дек",
+  "date.months": "января,февраля,марта,апреля,мая,июня,июля,августа,сентября,октября,ноября,декабря",
+  "date.weekdays_short": "пн,вт,ср,чт,пт,сб,вс",
+  "date.weekdays": "Понедельник,Вторник,Среда,Четверг,Пятница,Суббота,Воскресенье",
+  "date.long_day": "{weekday}, {day} {month}",
+  "date.short_day": "{day} {month}",
+  "date.range_in_month": "{start} – {end} {month}",
+  "date.with_year": "{day} {year}"
 }

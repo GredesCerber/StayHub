@@ -1,26 +1,6 @@
 {
-  "home.welcome": "Welcome to StayHub",
-  "home.lead": "A hotel and hostel management system that automates bookings, guests, rooms, services and payments.",
-  "home.go_dashboard": "Open dashboard",
-  "home.rooms_text": "Manage rooms, set prices and track availability.",
-  "home.rooms_btn": "Go to rooms",
-  "home.room_types_text": "Create your own room categories and prefill suggested prices and capacity.",
-  "home.room_types_btn": "Configure types",
-  "home.guests_text": "Register guests and manage their details and stay history.",
-  "home.guests_btn": "Go to guests",
-  "home.bookings_text": "Create and follow up bookings and guest check-ins.",
-  "home.bookings_btn": "Go to bookings",
-  "home.services_text": "Set up additional services and their prices.",
-  "home.services_btn": "Go to services",
-  "home.payments_text": "Process payments and track financial operations.",
-  "home.payments_btn": "Go to payments",
-  "home.reports_text": "View occupancy, revenue and booking statistics.",
-  "home.reports_btn": "Go to reports",
-  "home.today": "Today, {date}",
   "home.arrivals": "Arrivals",
   "home.departures": "Departures",
   "home.no_arrivals": "No arrivals today.",
-  "home.no_departures": "No departures today.",
-  "home.stay": "Room {number}, {check_in} – {check_out}",
-  "home.more": "{count} more booking|{count} more bookings"
+  "home.no_departures": "No departures today."
 }
