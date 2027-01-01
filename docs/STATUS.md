@@ -34,6 +34,7 @@ Goal: a portfolio-ready repo that a recruiter can open, read and run in a few mi
 
 In scope: the bug fixes listed above (except the "design quirks"), testability, tests, CI, dependency update, bilingual README with screenshots, repo description and topics, a clean-machine run check.
 Out of scope: new features, authentication, payment accounting redesign, a migration framework (Alembic), restructuring the `stayhub_package/` folder layout, a public demo deploy (separate "да").
+Reopened by the user on 2027-01-01 for exactly three things: a new look, a room-by-day booking grid with report charts, and a prepared (not published) browser demo. Everything else in this line stays out of scope.
 
 Steps (each is one branch and PR, merged after its checks pass):
 1. `docs/project-handoff` - `AGENTS.md`, `CLAUDE.md`, this `STATUS.md`.
@@ -51,9 +52,13 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- none
+- Four draft pull requests, one on top of another, waiting for the owner's "да"; merge in this order: PR #28 (look), PR #29 (grid, floors, front desk, charts), PR #30 (browser demo), PR #31 (README). After a merge, point the next one at `main`.
 
 ## Done recently
+- 2027-01-01 README in both languages in a new order (what it can do, how it looks, try it, what is inside, limits, the rest folded), a banner, new GIFs and screenshots. Pictures are taken by `docs/demo/take_pictures.py`.
+- 2027-01-01 Browser demo in `demo/`: the unmodified app on Pyodide, static files for GitHub Pages under `/StayHub/`. Every visitor has their own made-up data in their own browser, a note about it, a reset and a language choice. Checked by `demo/check.mjs` in Chromium (ten visitor paths, among them a new release for someone who has been there before, a reset with two tabs, a failed download, no network); not tried in Firefox, Safari, on a real phone or on GitHub Pages itself. Not published.
+- 2027-01-01 Front desk as the home page: arrivals, departures and tomorrow, with payment, confirmation and check-out one click away; the booking grid (`/?view=board`) and the floors (`/?view=floors`); charts in the reports, drawn as SVG by the templates. Rules are not copied: the grid asks `BookingService` for the turnover window. Tests: `tests/test_ui_desk.py` and the report tests.
+- 2027-01-01 New look on every page: white page, black bold type, an orange header, one colour per room type.
 - 2027-01-01 Last round of fixes, each with regression tests (`tests/test_reports.py`, `tests/test_stays_and_totals.py`, `tests/test_launcher.py`): a stay can be extended after the previous guest left early; a booking created as confirmed or completed settles its payment, as confirming it later does; the totals of the services report cover all services, and the table says when it is a top 10; past occupancy counts completed stays by their planned nights, also after an early departure; a room taken off sale is shown as "Not available" in the room list and the occupancy report; a pending payment gets the date of the day it is settled; the launcher clears the previous answer before it asks to delete the database (checked only by reading the file on Linux). `pytest` on Linux: 349 passed, 2 skipped.
 - 2026-12-31 PR #26: requests that come at the same time (a double click on delete, two services added, a service changed while the booking is moved, recalculated, created or deleted) no longer lose a service from the booking total or count it twice. These changes take the write lock before reading and save the total in one commit with the row; the second delete answers 404. A booking or an added service is saved in one commit with its pending payment, and a booking is deleted in one commit with its services and payments. The room part of the total is still the price at the time of creating, moving or recalculating, and totals that were wrong before are not corrected by themselves ("Recalculate" does it). Tests in `tests/test_stays_and_totals.py` run the second request at a fixed point of the first one. `pytest` on Linux: 326 passed, 2 skipped.
 - 2026-12-31 PR #24, daily work of the administrator, with tests in `tests/test_ui_daily_work.py`: after saving, the list names the record and marks its row (`?saved=ID`, `redirect_saved()`); the new payment form shows the pending payments of the chosen booking and suggests the rest to pay; a free room with a later booking says "Available, booked from ..."; the home page opens with today's arrivals and departures (departures now include pending bookings). Both demo GIFs and the Russian `rooms` screenshot retaken.
@@ -84,18 +89,20 @@ Risks:
 
 ## Next steps
 Nothing is planned for the agent: only new real breakage gets fixed. Waiting for the owner:
-1. Optional, only with the user's "да": a public demo deploy (no auth, so the demo DB should be reset on a schedule).
+1. Optional, only with the user's "да": publish the browser demo. The owner sets Settings -> Pages -> Source to "GitHub Actions"; then the `demo` workflow is started by hand on `main`; then the published page is checked and the demo button goes into the top of both READMEs.
 2. The open questions below. The known limitations listed in the README stay as they are.
 
 ## Open questions
 - #16: store the nightly price on the booking? A date change and the "Recalculate" button still use the current room price. Needs a new column, and the project has no migrations.
-- #17: newest bookings first and paging? The page order is unchanged; a new order means retaking the screenshots and the demo GIFs (`record_demo.py` expects the new booking in the last row).
+- #17: paging? Lists now show the newest first (bookings by check-in date, payments by date); all records are still on one page.
+- There is no check-in mark: a guest counts as staying from the day of arrival. Needs a new column or status.
 - The real check-out date of a guest who leaves early is not stored, only the planned one. On the planned day and the day after, a new booking of the room is still refused and the room shows "Turnover". Changing the check-out date of the finished booking to the real one avoids it. Needs a new column.
-- Should taking a room off sale stop new bookings? Now it is only a mark: bookings are checked by dates, and the next change of a booking in this room clears the mark, because the same field holds the calculated availability. Needs a new column.
+- Should taking a room off sale stop new bookings? Now it is only a mark (the grid does not offer such a room, the booking form accepts it with a note): bookings are checked by dates, and the next change of a booking in this room clears the mark, because the same field holds the calculated availability. Needs a new column.
 
 ## Gotchas
-- Re-record the demo after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.64.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.
+- Retake the screenshots and the banner: `python docs/demo/take_pictures.py` (the same needs, without ffmpeg). `docs/screenshots/*/api-docs.jpeg` is taken by hand.
+- Re-record the demo GIF after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.63.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.
 - Run the app and tests from `stayhub_package/`.
 - Without `STAYHUB_DB_URL` the app and `seed_data.py` use `./stayhub.db` in the current directory.
-- Screenshots in `docs/screenshots/en/` (English UI, `--lang en` data) and `docs/screenshots/ru/` (Russian UI and data) are 1280x800 at 2x, JPEG; retake both sets if the UI changes.
+- Screenshots in `docs/screenshots/en/` (English UI, `--lang en` data) and `docs/screenshots/ru/` (Russian UI and data) are 1280 wide (`phone-*` 390) at 2x, JPEG; retake both sets if the UI changes.
 - New UI text: add the key to both `app/locales/en/<area>.json` and `ru/<area>.json`; never call `t()` at import time (the string would freeze in English); JS strings via `{{ t(...)|tojson }}` (`|forceescape` inside HTML attributes). Tests run with `i18n.STRICT = True`, so a missing key fails the page test.
