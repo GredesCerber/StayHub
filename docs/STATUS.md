@@ -53,9 +53,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- 2027-01-01 Branch `feat/rooms-find-sort-motion`, draft PR: the four feedback items above. Merging and republishing the demo wait for the user's "да".
+- none
 
 ## Done recently
+- 2027-01-01 PR #34, merged after green CI and the user's "да", demo republished the same day (checked on the public demo in Chromium: Rooms search, today filters, sort headers, inline confirmation): the four feedback items - Rooms search, "Arriving today" / "Leaving today" filters matching the front desk, column sorting on Rooms and Bookings, calmer feedback with the confirmation next to the button, and revenue compared with usual. Tests: `tests/test_rooms_find.py`, `tests/test_revenue_compare.py`. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 The browser demo is published with the owner's "да": https://gredescerber.github.io/StayHub/ (GitHub Pages, source "GitHub Actions"). Checked there in Chromium, desktop and phone width: first visit to an inner page, booking, refused overlap, reload, reset, both languages. Both READMEs got the demo button (`docs/demo/button.html`).
 - 2027-01-01 PR #31: README in both languages in a new order (what it can do, how it looks, try it, what is inside, limits, the rest folded), a banner, new GIFs and screenshots. Pictures are taken by `docs/demo/take_pictures.py`.
 - 2027-01-01 PR #30: browser demo in `demo/`: the unmodified app on Pyodide, static files for GitHub Pages under `/StayHub/`. Every visitor has their own made-up data in their own browser, a note about it, a reset and a language choice. Checked by `demo/check.mjs` in Chromium (ten visitor paths, among them a new release for someone who has been there before, a reset with two tabs, a failed download, no network); not tried in Firefox, Safari or on a real phone.
