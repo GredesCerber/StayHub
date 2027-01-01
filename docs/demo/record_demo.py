@@ -23,6 +23,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -38,17 +39,16 @@ except ImportError:
 DEMO_DIR = Path(__file__).resolve().parent
 APP_DIR = DEMO_DIR.parents[1] / "stayhub_package"
 
-VIEWPORT = {"width": 1200, "height": 760}  # the Russian bookings table fits from here
+VIEWPORT = {"width": 1280, "height": 800}
 GIF_WIDTH = 960
 MOVE_STEPS = 6
 MOVE_FRAME = 0.06       # seconds per cursor or scroll frame
 LOCALES = {"en": "en-US", "ru": "ru-RU"}
 
 # Records of seed_data.py; the ids are the same in both languages.
-ROOM_TYPE = {"en": "Premium suite", "ru": "Люкс премиум"}
 ROOM_ID = "2"            # room 102, no bookings in the demo data
-FIRST_GUEST_ID = "2"
-SECOND_GUEST_ID = "4"
+FIRST_GUEST = {"en": "volkov", "ru": "волков"}
+SECOND_GUEST = {"en": "morozov", "ru": "морозов"}
 
 # A drawn cursor: screenshots do not contain the system one.
 CURSOR_JS = """
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const x = +sessionStorage.cursorX, y = +sessionStorage.cursorY;
     const ring = document.createElement('div');
     Object.assign(ring.style, {position: 'fixed', left: (x - 18) + 'px', top: (y - 18) + 'px',
-      width: '36px', height: '36px', borderRadius: '50%', border: '3px solid #fd7e14',
+      width: '36px', height: '36px', borderRadius: '50%', border: '3px solid #ff5a1f',
       zIndex: 2147483646, pointerEvents: 'none'});
     ring.id = 'demo-ripple';
     document.body.appendChild(ring);
@@ -157,54 +157,55 @@ class Actor:
         field.fill(value.isoformat())
         self.shot(0.3)
 
-    def create_booking(self, guest_id, check_in, check_out):
-        self.click('a[href="/bookings/new"]')
-        self.pause(0.3)
-        self.select("#guest_id", value=guest_id)
-        self.select("#room_id", value=ROOM_ID)
-        self.fill_date("#check_in_date", check_in)
-        self.fill_date("#check_out_date", check_out)
-        self.click('form[action="/bookings/new"] button[type="submit"]')
+    def type(self, selector, text):
+        field = self.page.locator(selector)
+        self.move(field, at_x=0.3)
+        self.ripple()
+        field.click()
+        for end in range(1, len(text) + 1):
+            field.fill(text[:end])
+            self.shot(0.09)
+        self.shot(0.4)
 
 
 def scenario(actor, lang):
     page = actor.page
     other_lang = "ru" if lang == "en" else "en"
-    today = date.today()
+    # Three to six days ahead is inside the two weeks shown by the grid on any weekday.
+    check_in = date.today() + timedelta(days=3)
 
-    actor.pause(1.8)  # reports dashboard
+    actor.pause(2.0)  # the front desk: today's work and the booking grid
 
-    actor.click('a.nav-link[href="/rooms"]')
-    actor.pause(0.3)
-    actor.select("#room_type", label=ROOM_TYPE[lang])
-    actor.click('form[action="/rooms"] button[type="submit"]')
-    actor.pause(1.4)
-
-    actor.click('a.nav-link[href="/bookings"]')
-    actor.pause(0.3)
-    actor.create_booking(FIRST_GUEST_ID, today + timedelta(days=14), today + timedelta(days=18))
-
-    # The message names the saved booking. The new booking is the last row;
-    # the cursor rests on its computed cost.
-    new_row = page.locator("tbody tr").last
-    actor.pause(1.3)
-    actor.scroll_to(new_row.bounding_box()["y"] - VIEWPORT["height"] / 2)
-    actor.move(new_row.locator("td").nth(6))
-    actor.pause(2.0)
+    # A click on a free day opens a booking with the room and the date filled in.
+    actor.click(f'a.book[href*="room_id={ROOM_ID}&check_in={check_in}"]')
+    actor.pause(0.6)
+    actor.type("#guest_search", FIRST_GUEST[lang])
+    actor.fill_date("#check_out_date", check_in + timedelta(days=3))
+    actor.pause(0.8)  # the price is counted at once
+    actor.click('main form .btn-primary[type="submit"]')
+    bar = page.locator(f'tr:has(a[href="/rooms/{ROOM_ID}/edit"]) .bar').first
+    actor.move(bar)
+    actor.pause(2.4)
 
     # Same room, overlapping dates: the conflict message.
     actor.scroll_to(0)
-    actor.create_booking(SECOND_GUEST_ID, today + timedelta(days=16), today + timedelta(days=20))
+    actor.click('.page-head a[href^="/bookings/new"]')
+    actor.type("#guest_search", SECOND_GUEST[lang])
+    actor.select("#room_id", value=ROOM_ID)
+    actor.fill_date("#check_in_date", check_in + timedelta(days=1))
+    actor.fill_date("#check_out_date", check_in + timedelta(days=5))
+    actor.click('main form .btn-primary[type="submit"]')
     page.locator(".alert-danger").wait_for()
     actor.scroll_to(0)
     actor.pause(3.0)
 
-    actor.click("a.nav-link.dropdown-toggle", navigates=False)
-    actor.pause(0.3)
-    actor.click('a.dropdown-item[href="/reports"]')
-    actor.pause(0.3)
-    actor.click(f'#language-switcher a[hreflang="{other_lang}"]')
+    actor.click('a.nav-link[href="/"]')
+    actor.click('a[href="/?view=floors#rooms"]')
+    actor.pause(2.2)
+    actor.click('a.nav-link[href="/reports"]')
     actor.pause(1.8)
+    actor.click(f'#language-switcher a[hreflang="{other_lang}"]')
+    actor.pause(2.0)
 
 
 def free_port():
@@ -226,8 +227,9 @@ def wait_for_server(server, url):
     sys.exit("The server did not answer in 30 seconds.")
 
 
-def record(lang, work_dir):
-    """Record one language; return the frames as (file name, seconds) pairs."""
+@contextmanager
+def app_server(lang, work_dir):
+    """Run the app on its own demo data; yields its address."""
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONIOENCODING="utf-8",
                STAYHUB_DB_URL=f"sqlite:///{(work_dir / 'demo.db').as_posix()}")
     subprocess.run([sys.executable, "seed_data.py", "--lang", lang], cwd=APP_DIR, env=env,
@@ -241,21 +243,30 @@ def record(lang, work_dir):
     )
     try:
         wait_for_server(server, url)
-        with sync_playwright() as playwright:
-            # Date fields follow --lang on Windows and LANGUAGE on Linux.
-            browser = playwright.chromium.launch(args=[f"--lang={LOCALES[lang]}"],
-                                                 env=dict(os.environ, LANGUAGE=lang))
-            context = browser.new_context(base_url=url, viewport=VIEWPORT, locale=LOCALES[lang])
-            context.add_init_script(CURSOR_JS)
-            page = context.new_page()
-            actor = Actor(page, work_dir)
-            page.goto("/reports")
-            actor.settle()
-            scenario(actor, lang)
-            browser.close()
+        yield url
     finally:
         server.terminate()
         server.wait(timeout=10)
+
+
+def launch(playwright, lang):
+    """Date fields follow --lang on Windows and LANGUAGE on Linux."""
+    return playwright.chromium.launch(args=[f"--lang={LOCALES[lang]}"], env=dict(os.environ, LANGUAGE=lang))
+
+
+def record(lang, work_dir):
+    """Record one language; return the frames as (file name, seconds) pairs."""
+    with app_server(lang, work_dir) as url, sync_playwright() as playwright:
+        browser = launch(playwright, lang)
+        context = browser.new_context(base_url=url, viewport=VIEWPORT, locale=LOCALES[lang])
+        context.add_init_script(CURSOR_JS)
+        page = context.new_page()
+        page.set_default_timeout(10_000)
+        actor = Actor(page, work_dir)
+        page.goto("/")
+        actor.settle()
+        scenario(actor, lang)
+        browser.close()
     return actor.frames
 
 
