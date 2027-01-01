@@ -51,6 +51,15 @@ const open = async (context, path, where = site) => {
 const inside = page => page.frameLocator('#app');
 const see = (page, text) => inside(page).getByText(text).first().waitFor();
 const title = (page, text) => inside(page).getByRole('heading', { level: 1, name: text }).waitFor();
+// Общие стили приходят с CDN: без них страница выглядит иначе, и мерить её нельзя
+const styled = page => inside(page).locator('body').evaluate(async () => {
+    const until = Date.now() + 15000;
+    const missing = () => [...document.querySelectorAll('link[rel=stylesheet]')].filter(link => !link.sheet).map(link => link.href);
+    while (missing().length) {
+        if (Date.now() > until) throw new Error(`не загрузились стили: ${missing()}`);
+        await new Promise(resolve => setTimeout(resolve, 100));
+    }
+});
 const at = (page, path) => page.waitForURL(url => url.href.startsWith(site + path), { waitUntil: 'commit' });
 
 const book = async (page, room, from, to) => {
@@ -134,6 +143,7 @@ const checks = {
         await title(page, 'Бронирования');
         assert.equal(await inside(page).getByText('#65').count(), 0);
         if (shots) await page.screenshot({ path: `${shots}/phone.png` });
+        await styled(page);
         const wider = await page.evaluate(() => [document, document.getElementById('app').contentDocument].map(place => place.documentElement.scrollWidth - place.documentElement.clientWidth));
         assert.deepEqual(wider, [0, 0]);
         await page.goto(`${site}?view=floors`);
@@ -185,6 +195,26 @@ const checks = {
         await title(second, 'Номера');
         await first.getByRole('button', { name: 'Попробовать ещё раз' }).click();
         await see(first, 'Заезды');
+        return context;
+    },
+    async 'сбой в обеих вкладках: после успеха в одной вторая не остаётся пустой'() {
+        const context = await visitor();
+        await context.route('**/site.zip', async route => {
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            await route.abort();
+        });
+        const first = await open(context, '');
+        const second = await open(context, 'rooms');
+        const retry = page => page.getByRole('button', { name: 'Попробовать ещё раз' });
+        await retry(first).waitFor();
+        await retry(second).waitFor();
+        await context.unroute('**/site.zip');
+        await retry(first).click();
+        await see(first, 'Заезды');
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        assert.equal(await retry(second).isVisible(), true);
+        await retry(second).click();
+        await title(second, 'Номера');
         return context;
     },
     async 'без сети после второго захода: стили на месте; ссылка на описание API'() {
