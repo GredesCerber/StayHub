@@ -24,10 +24,10 @@
 - **Front desk**: today's arrivals and departures and tomorrow's guests on one page. Taking a payment, confirming a booking and checking a guest out start right there.
 - **Booking grid and floors**: rooms by day with bookings, the two-day turnover window and rooms off sale. A click on a free day starts a booking. The other view shows every room today, floor by floor.
 - **Bookings**: date validation, overlap check against existing bookings, a two-day turnover window between check-out and the next check-in, automatic cost calculation, statuses: pending, confirmed, cancelled, completed.
-- **Services and payments**: paid extras (breakfast, transfer, ...) change the booking total. Cash, card or bank transfer; cancelling a booking marks its payments for refund.
+- **Services and payments**: paid extras (breakfast, transfer, ...) change the booking total. Cash, card or bank transfer; cancelling a booking marks the payments already made for refund.
 - **Guests, rooms and room types**: guest search by name, phone or email; a catalogue of room types with default capacity and price.
 - **Reports**: occupancy by day, two weeks back and two ahead, revenue by month and by payment method, the most popular services.
-- **Two languages**: the whole interface, dates, amounts and error messages in English and Russian, switched in the header.
+- **Two languages**: the whole interface, dates, amounts and error messages in English and Russian, switched in the header. The first visit follows the browser language, later ones your choice.
 
 ## How it looks
 
@@ -57,10 +57,12 @@ Pick **2** first to get demo data (it asks for the language of the demo records,
 
 ## What is interesting inside
 
+Python, FastAPI, SQLAlchemy and SQLite, with pages rendered on the server. Everything the pages keep is also available through a JSON API with Swagger docs at `/docs`.
+
 - **Two people cannot book the same room at once.** The check and the save happen under one database write lock, so of two simultaneous requests the second sees the first and is refused: [`booking_service.py`](stayhub_package/app/services/booking_service.py), [the test with six requests at the same moment](stayhub_package/tests/test_stays_and_totals.py).
 - **The grid and the booking form agree.** The screen takes the turnover rule from the service that accepts bookings, and a test compares the offered days with the accepted ones: [`desk_service.py`](stayhub_package/app/services/desk_service.py), [`test_ui_desk.py`](stayhub_package/tests/test_ui_desk.py).
 - **Charts without a chart library.** Python calculates the points, the templates draw SVG, and every chart can also be read as a table: [`charts.py`](stayhub_package/app/charts.py), [`charts.html`](stayhub_package/app/templates/reports/charts.html).
-- **Translations that cannot go missing.** Plain JSON dictionaries, and the tests fail on a missing key, a wrong plural or text that bypasses them: [`i18n.py`](stayhub_package/app/i18n.py), [`test_i18n.py`](stayhub_package/tests/test_i18n.py).
+- **Translations that cannot go missing.** Plain JSON dictionaries, and the tests fail on a missing key, a missing plural form or Russian text left in a template: [`i18n.py`](stayhub_package/app/i18n.py), [`test_i18n.py`](stayhub_package/tests/test_i18n.py).
 - **The same program runs without a server.** A browser build starts the unmodified application on Python inside the page; it is ready but not published yet: [`demo/`](demo).
 
 ## Limits
@@ -69,7 +71,7 @@ This is a demo project, not a production system:
 
 - no authentication: anyone who opens the app can change data;
 - payment accounting is simplified: confirming a booking, or creating it as confirmed, marks its pending payments as completed, and adding a service makes a pending payment, but changing or removing a service does not adjust payments;
-- the stored room status (the API and the "free now" filter) is recalculated on booking changes, not on a daily schedule; the screens count the state of a room for today themselves;
+- the stored room status (the API, the "Available now" filter of the rooms and the "Available rooms" figure in the reports) is recalculated on booking changes, not on a daily schedule; the front desk, the grid and the floors work it out for today;
 - a room taken off sale is not offered by the grid, but the booking form still accepts it, with a note;
 - no database migrations (tables are created on start); SQLite only;
 - the language of the demo records is chosen when they are loaded; the API docs (Swagger) are not translated: endpoint and field descriptions are in Russian;
@@ -139,9 +141,9 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests run against a temporary database: every page and main API endpoint, booking rules (overlaps, turnover window, availability), regressions for fixed bugs, seeding an empty database, and translations: every page renders in both languages, both dictionaries have the same keys, every key used in code exists, templates contain no hard-coded text, and the language switch works. CI runs them on Ubuntu and Windows with Python 3.12 and the newest Python.
+The tests run against a temporary database: every page and main API endpoint, booking rules (overlaps, turnover window, availability), regressions for fixed bugs, seeding an empty database, and translations: every page renders in both languages, both dictionaries have the same keys, every key used in code exists, templates contain no Russian text outside the dictionaries, and the language switch works. CI runs them on Ubuntu and Windows with Python 3.12 and the newest Python.
 
-The browser demo has its own: `python -m pytest demo/tests`, and `node demo/check.mjs` walks through the built demo in Chromium.
+The browser demo has its own: `python -m pytest demo/tests`, and `node demo/check.mjs` walks through the built demo in Chromium (it needs Node.js and `npm install --prefix demo playwright`).
 
 </details>
 
