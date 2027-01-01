@@ -23,7 +23,7 @@
 {% endfor %}
 
 <form method="get" class="list-search" role="search">
-    <input type="search" name="q" value="{{ search_query }}" class="form-control" aria-label="{{ t('rooms.search_placeholder') }}" placeholder="{{ t('rooms.search_placeholder') }}">
+    <input type="search" name="q" value="{{ search_query }}" class="form-control" aria-label="{{ t('rooms.search_label') }}" title="{{ t('rooms.search_label') }}" placeholder="{{ t('rooms.search_placeholder') }}">
     <button type="submit" class="btn btn-primary">{{ t('rooms.find') }}</button>
     {% if search_query %}
     <a href="/rooms" class="btn btn-outline-secondary">{{ t('common.reset') }}</a>
