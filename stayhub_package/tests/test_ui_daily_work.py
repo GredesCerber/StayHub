@@ -104,13 +104,12 @@ def test_free_room_with_a_later_booking_is_not_called_reserved(client):
 def test_home_opens_with_the_work_of_today(client):
     booking = _book(client, "Tina", "S-5", status="confirmed")
     home = client.get("/", headers=EN).text
-    assert home.index("Arrivals") < home.index("Departures") < home.index("Welcome to StayHub")
-    arrivals, departures = home.split("Departures")[0], home.split("Departures")[1].split("Welcome")[0]
-    count = int(re.search(r'badge bg-info text-dark">(\d+)<', arrivals).group(1))
+    assert home.index("Arrivals") < home.index("Departures")
+    arrivals, departures = home.split("Departures")
+    count = int(re.search(r'Arrivals <span class="count">(\d+)<', arrivals).group(1))
     assert count == client.get("/reports/api/summary").json()["todays_checkins"]
-    assert arrivals.count("list-group-item") == min(count, 5) + (count > 5)
-    if count <= 5:
-        assert f'/bookings/{booking["id"]}/edit' in arrivals
+    assert arrivals.count('class="who"') == count
+    assert f'/bookings/{booking["id"]}/edit' in arrivals
     assert "Tina Daily" not in departures
 
 
@@ -126,5 +125,5 @@ def test_departure_of_an_unconfirmed_booking_is_not_missed(client):
         stay.check_in_date, stay.check_out_date = date.today() - timedelta(days=2), date.today()
         db.commit()
     assert client.get("/reports/api/summary").json()["todays_checkouts"] == before + 1
-    departures = client.get("/", headers=EN).text.split("Departures")[1].split("Welcome")[0]
+    departures = client.get("/", headers=EN).text.split("Departures")[1]
     assert "Olga Daily" in departures

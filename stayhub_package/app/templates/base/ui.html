@@ -1,0 +1,53 @@
+{# Общие элементы: номер в цвете типа, статус словом и значком, строка фильтра #}
+{% macro room_no(room, colors) -%}
+<span class="room-no rt-{{ room_color(room.room_type, colors) }}"><strong>{{ room.room_number }}</strong></span>
+{%- endmacro %}
+
+{% macro booking_status(status) -%}
+<span class="status status-{{ status }}">{{ t('status.booking.' ~ status) if status in ('pending', 'confirmed', 'completed', 'cancelled') else status }}</span>
+{%- endmacro %}
+
+{% macro payment_status(status) -%}
+<span class="status payment status-{{ status }}">{{ t('status.payment.' ~ status) if status in ('pending', 'completed', 'pending_refund', 'refunded') else status }}</span>
+{%- endmacro %}
+
+{% macro payment_method(method) -%}
+{{ t('payment_method.' ~ method) if method in ('card', 'cash', 'transfer') else method|capitalize }}
+{%- endmacro %}
+
+{% macro filter_link(href, name, count, active, color=None) -%}
+<li><a href="{{ href }}"{% if active %} aria-current="true"{% endif %}><span class="filter-name">{% if color is not none %}<span class="type-dot rt-{{ color }}"></span>{% endif %}{{ name }}</span> <span class="filter-count">{{ count }}</span></a></li>
+{%- endmacro %}
+
+{# Правка и удаление в строке списка; text - вопрос перед удалением #}
+{% macro row_actions(url, text) -%}
+<div class="row-actions">
+    {{ caller() if caller }}
+    <a href="{{ url }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}" aria-label="{{ t('common.edit') }}"><i class="bi bi-pencil"></i></a>
+    <form method="post" action="{{ url }}/delete" onsubmit="return confirm({{ text|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}"><i class="bi bi-trash"></i></button></form>
+</div>
+{%- endmacro %}
+
+{# Разделы отчётов: вторая строка навигации #}
+{% macro report_tabs(active) -%}
+<nav class="tabs" aria-label="{{ t('reports.sections') }}">
+    {% for key, href, name in [
+        ('dashboard', '/reports', t('reports.overview')),
+        ('occupancy', '/reports/occupancy', t('nav.occupancy')),
+        ('revenue', '/reports/revenue', t('nav.revenue')),
+        ('bookings', '/reports/bookings', t('nav.bookings_report')),
+        ('services', '/reports/services', t('nav.services_usage')),
+    ] %}
+    <a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ name }}</a>
+    {% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro figure(value, name, lead=False) -%}
+<div{% if lead %} class="lead-figure"{% endif %}><strong>{{ value }}</strong>{{ name }}</div>
+{%- endmacro %}
+
+{# Удаление со страницы записи; форма отдельная, потому что формы нельзя вкладывать #}
+{% macro delete_form(url, text) -%}
+<form class="delete-form" method="post" action="{{ url }}/delete" onsubmit="return confirm({{ text|tojson|forceescape }})"><button type="submit" class="btn btn-outline-danger">{{ t('common.delete') }}</button></form>
+{%- endmacro %}

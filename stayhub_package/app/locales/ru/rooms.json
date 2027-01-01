@@ -1,13 +1,8 @@
 {
   "rooms.manage_types": "Управление типами номеров",
   "rooms.add": "Добавить номер",
-  "rooms.filters": "Фильтры",
   "rooms.room_type": "Тип номера",
   "rooms.all_types": "Все типы",
-  "rooms.availability": "Доступность",
-  "rooms.apply": "Применить",
-  "rooms.list": "Список номеров",
-  "rooms.count": "{count} номер|{count} номера|{count} номеров",
   "rooms.room_number": "Номер комнаты",
   "rooms.type": "Тип",
   "rooms.capacity": "Вместимость",
@@ -34,5 +29,7 @@
   "rooms.submit_update": "Обновить номер",
   "rooms.submit_create": "Создать номер",
   "rooms.saved": "Номер {number} сохранён.",
-  "rooms.available_booked_from": "Свободен, бронь с {date}"
+  "rooms.available_booked_from": "Свободен, бронь с {date}",
+  "rooms.free_now": "Свободны сейчас",
+  "rooms.not_free_now": "Сейчас недоступны"
 }

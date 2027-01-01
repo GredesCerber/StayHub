@@ -11,6 +11,8 @@ from app.models.room_type import RoomType
 class RoomTypeService:
     """Бизнес-логика для справочника типов номеров."""
 
+    COLORS = 6
+
     def __init__(self, db: Session):
         self.db = db
         self.repository = RoomTypeRepository(db)
@@ -18,6 +20,18 @@ class RoomTypeService:
 
     def list_types(self) -> List[RoomType]:
         return self.repository.list_sorted()
+
+    def color_map(self) -> dict[str, int]:
+        """Номер цвета для названия и кода типа. Порядок по id: новый тип не перекрашивает старые.
+
+        Цветов COLORS: больше глаз не различит, поэтому у остальных типов цвет общий.
+        """
+        colors = {}
+        types = sorted(self.repository.list_sorted(), key=lambda room_type: room_type.id)
+        for index, room_type in enumerate(types[:self.COLORS]):
+            colors[(room_type.code or "").lower()] = index
+            colors[(room_type.name or "").lower()] = index
+        return colors
 
     def get_type(self, type_id: int) -> RoomType:
         room_type = self.repository.get_by_id(type_id)

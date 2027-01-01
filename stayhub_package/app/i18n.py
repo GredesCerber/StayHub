@@ -170,7 +170,9 @@ def safe_next_url(value: str | None) -> str:
 
 # --- Форматирование под язык (без Babel: форматов немного) ---
 
-_MONTHS_EN = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+def _names(key: str, lang: str) -> list[str]:
+    """Список названий из словаря: "Jan,Feb,..." -> ["Jan", "Feb", ...]."""
+    return t(key, lang).split(",")
 
 
 def _to_date(value: Any) -> date | None:
@@ -192,7 +194,44 @@ def format_date(value: Any, lang: str | None = None) -> str:
     lang = lang or current_language.get()
     if lang == "ru":
         return f"{parsed.day:02d}.{parsed.month:02d}.{parsed.year}"
-    return f"{_MONTHS_EN[parsed.month - 1]} {parsed.day}, {parsed.year}"
+    return f"{_names('date.months_short', lang)[parsed.month - 1]} {parsed.day}, {parsed.year}"
+
+
+def format_weekday(value: date, lang: str | None = None) -> str:
+    """Короткий день недели: 'Mon' или 'пн'."""
+    return _names("date.weekdays_short", lang or current_language.get())[value.weekday()]
+
+
+def format_month(value: date, lang: str | None = None) -> str:
+    """Короткий месяц: 'Jan' или 'янв'."""
+    return _names("date.months_short", lang or current_language.get())[value.month - 1]
+
+
+def format_long_day(value: date, lang: str | None = None) -> str:
+    """en: 'Friday, January 1'; ru: 'Пятница, 1 января'."""
+    lang = lang or current_language.get()
+    return t(
+        "date.long_day", lang,
+        weekday=_names("date.weekdays", lang)[value.weekday()],
+        month=_names("date.months", lang)[value.month - 1],
+        day=value.day,
+    )
+
+
+def format_short_day(value: date, lang: str | None = None) -> str:
+    """День без года: 'Jan 4' или '4 янв'; год добавляется, если он не текущий."""
+    lang = lang or current_language.get()
+    text = t("date.short_day", lang, day=value.day, month=format_month(value, lang))
+    return text if value.year == date.today().year else t("date.with_year", lang, day=text, year=value.year)
+
+
+def format_range(start: date, end: date, lang: str | None = None) -> str:
+    """Период коротко: 'Jan 1 – 4', '1 – 4 янв', '30 дек 2026 – 3 янв'."""
+    lang = lang or current_language.get()
+    if (start.year, start.month) != (end.year, end.month):
+        return f"{format_short_day(start, lang)} – {format_short_day(end, lang)}"
+    text = t("date.range_in_month", lang, start=start.day, end=end.day, month=format_month(start, lang))
+    return text if start.year == date.today().year else t("date.with_year", lang, day=text, year=start.year)
 
 
 def format_datetime(value: Any, lang: str | None = None) -> str:
@@ -235,5 +274,10 @@ def install_jinja(env) -> None:
     env.globals["LANGUAGE_NAMES"] = LANGUAGE_NAMES
     env.filters["fmt_date"] = format_date
     env.filters["fmt_datetime"] = format_datetime
+    env.filters["fmt_weekday"] = format_weekday
+    env.filters["fmt_month"] = format_month
+    env.filters["fmt_long_day"] = format_long_day
+    env.filters["fmt_short_day"] = format_short_day
+    env.globals["fmt_range"] = format_range
     env.filters["fmt_number"] = format_number
     env.filters["fmt_money"] = format_money

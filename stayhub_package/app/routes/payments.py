@@ -5,9 +5,10 @@ from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date
 
-from app.core.dependencies import get_db
+from app.core.dependencies import get_db, get_room_colors
 from app.services.payment_service import PaymentService
 from app.services.booking_service import BookingService
+from app.filters import ListFilter
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
@@ -105,19 +106,22 @@ def payments_list(
     request: Request,
     status: Optional[str] = None,
     payment_method: Optional[str] = None,
-    service: PaymentService = Depends(get_payment_service)
+    service: PaymentService = Depends(get_payment_service),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Список платежей с фильтрами."""
-    if status or payment_method:
-        payments = service.search_payments(status=status, payment_method=payment_method)
-    else:
-        payments = service.get_all_payments(limit=None)
-    
+    found = ListFilter(
+        request, service.get_all_payments(limit=None),
+        status=lambda payment: payment.status,
+        payment_method=lambda payment: payment.payment_method,
+    )
+
     return templates.TemplateResponse(request, "payments/list.html", {
         "request": request, 
-        "payments": payments,
-        "filter_status": status,
-        "filter_method": payment_method
+        "payments": found.rows(),
+        "status_filters": found.links("status", ["pending", "completed", "pending_refund", "refunded"]),
+        "method_filters": found.links("payment_method", ["cash", "card", "transfer"]),
+        "room_colors": room_colors
     })
 
 

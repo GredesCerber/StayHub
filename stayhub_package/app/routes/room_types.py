@@ -55,6 +55,7 @@ def room_type_list_page(
     return templates.TemplateResponse(request, "room_types/list.html", {
         "request": request,
         "types": types,
+        "room_colors": service.color_map(),
         "error": error
     })
 

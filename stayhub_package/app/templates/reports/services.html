@@ -1,119 +1,58 @@
 {% extends "base/layout.html" %}
+{% from "base/ui.html" import report_tabs, figure %}
 
 {% block title %}{{ t('reports.services_title') }} - StayHub{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-graph-up"></i> {{ t('reports.services_heading') }}</h2>
-    <a href="/reports" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> {{ t('reports.back_to_dashboard') }}
-    </a>
+<div class="page-head"><h1>{{ t('reports.services_heading') }}</h1></div>
+{{ report_tabs('services') }}
+
+<div class="figures">
+    {{ figure(total_service_revenue|fmt_money, t('reports.service_revenue'), lead=True) }}
+    {{ figure(service_count, t('reports.tracked_services')) }}
 </div>
 
-{# Карточка сводки #}
-<div class="row mb-4">
-    <div class="col-md-6 mb-3 mb-md-0">
-        <div class="card bg-success text-white">
-            <div class="card-body text-center">
-                <h6 class="card-subtitle mb-2">{{ t('reports.service_revenue') }}</h6>
-                <h2 class="display-4">{{ total_service_revenue|fmt_money }}</h2>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card bg-info text-dark">
-            <div class="card-body text-center">
-                <h6 class="card-subtitle mb-2">{{ t('reports.tracked_services') }}</h6>
-                <h2 class="display-4">{{ service_count }}</h2>
-            </div>
-        </div>
-    </div>
-</div>
+{% set top_note %}{% if service_count > most_used_services|length %} <span class="text-muted fw-normal">{{ t('reports.top_services', count=most_used_services|length) }}</span>{% endif %}{% endset %}
+{% if most_used_services %}
+<section class="mb-5">
+    <h2 class="section-title">{{ t('reports.service_distribution') }}{{ top_note }}</h2>
+    {% set max_usage = most_used_services[0].usage_count %}
+    <ul class="bar-list">
+        {% for item in most_used_services %}
+        <li>
+            <span>{{ item.service.name }}</span>
+            <div class="bar"><div class="bar-fill" style="width: {{ '%.1f'|format(item.usage_count / max_usage * 100 if max_usage else 0) }}%"></div><span class="bar-value">{{ item.usage_count }}</span></div>
+        </li>
+        {% endfor %}
+    </ul>
+</section>
 
-{# Таблица популярных услуг #}
-<div class="card">
-    <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-star-fill text-warning"></i> {{ t('reports.popular_services') }} {% if service_count > most_used_services|length %}<small class="text-muted">{{ t('reports.top_services', count=most_used_services|length) }}</small>{% endif %}</h5>
-    </div>
-    <div class="card-body">
-        {% if most_used_services %}
-        <div class="table-responsive">
-            <table class="table table-striped table-hover table-cards">
-                <thead>
-                    <tr>
-                        <th>{{ t('reports.col_rank') }}</th>
-                        <th>{{ t('reports.col_service') }}</th>
-                        <th>{{ t('common.description') }}</th>
-                        <th>{{ t('common.price') }}</th>
-                        <th>{{ t('reports.col_usage') }}</th>
-                        <th>{{ t('reports.col_revenue') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in most_used_services %}
-                    <tr>
-                        <td data-label="{{ t('reports.col_rank') }}">
-                            {% if loop.index == 1 %}
-                            <span class="badge bg-warning text-dark"><i class="bi bi-trophy-fill"></i> {{ t('reports.place', n=1) }}</span>
-                            {% elif loop.index == 2 %}
-                            <span class="badge bg-secondary"><i class="bi bi-award-fill"></i> {{ t('reports.place', n=2) }}</span>
-                            {% elif loop.index == 3 %}
-                            <span class="badge bg-dark"><i class="bi bi-award"></i> {{ t('reports.place', n=3) }}</span>
-                            {% else %}
-                            <span class="badge bg-light text-dark">{{ t('reports.place', n=loop.index) }}</span>
-                            {% endif %}
-                        </td>
-                        <td data-label="{{ t('reports.col_service') }}"><strong>{{ item.service.name }}</strong></td>
-                        <td class="cell-wide" data-label="{{ t('common.description') }}">{{ item.service.description or '-' }}</td>
-                        <td data-label="{{ t('common.price') }}">{{ item.service.price|fmt_money }}</td>
-                        <td data-label="{{ t('reports.col_usage') }}">
-                            <span class="badge bg-primary">{{ tn('reports.usage_times', item.usage_count) }}</span>
-                        </td>
-                        <td class="text-success fw-bold" data-label="{{ t('reports.col_revenue') }}">{{ item.total_revenue|fmt_money }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="alert alert-info text-center">
-            <i class="bi bi-info-circle"></i> {{ t('reports.no_service_data') }}
-        </div>
-        {% endif %}
-    </div>
-</div>
-
-{# Заглушка диаграммы использования услуг #}
-<div class="card mt-4">
-    <div class="card-header">
-        <h5 class="mb-0"><i class="bi bi-pie-chart-fill"></i> {{ t('reports.service_distribution') }} {% if service_count > most_used_services|length %}<small class="text-muted">{{ t('reports.top_services', count=most_used_services|length) }}</small>{% endif %}</h5>
-    </div>
-    <div class="card-body">
-        {% if most_used_services %}
-        <div class="row">
-            {% for item in most_used_services %}
-            <div class="col-md-4 mb-3">
-                <div class="card h-100 border-0 shadow-sm">
-                    <div class="card-body">
-                        <h6 class="card-title">{{ item.service.name }}</h6>
-                        <div class="progress mb-2" style="height: 20px;">
-                            {% set max_usage = most_used_services[0].usage_count %}
-                            {% set percentage = (item.usage_count / max_usage * 100) if max_usage > 0 else 0 %}
-                            <div class="progress-bar bg-success" role="progressbar" 
-                                 style="width: {{ percentage }}%;" 
-                                 aria-valuenow="{{ percentage }}" 
-                                 aria-valuemin="0" 
-                                 aria-valuemax="100">
-                                {{ item.usage_count }}
-                            </div>
-                        </div>
-                        <small class="text-muted">{{ t('reports.revenue_amount', amount=item.total_revenue|fmt_money) }}</small>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </div>
-</div>
+<h2 class="section-title">{{ t('reports.popular_services') }}{{ top_note }}</h2>
+<table class="table table-hover table-cards">
+    <thead>
+        <tr>
+            <th>{{ t('reports.col_rank') }}</th>
+            <th>{{ t('reports.col_service') }}</th>
+            <th>{{ t('common.description') }}</th>
+            <th class="num">{{ t('common.price') }}</th>
+            <th class="num">{{ t('reports.col_usage') }}</th>
+            <th class="num">{{ t('reports.col_revenue') }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in most_used_services %}
+        <tr>
+            <td class="cell-plain text-muted" data-label="{{ t('reports.col_rank') }}">{{ t('reports.place', n=loop.index) }}</td>
+            <td class="cell-plain fw-bold" data-label="{{ t('reports.col_service') }}">{{ item.service.name }}</td>
+            <td class="cell-wide text-muted" data-label="{{ t('common.description') }}">{{ item.service.description or '-' }}</td>
+            <td class="num" data-label="{{ t('common.price') }}">{{ item.service.price|fmt_money }}</td>
+            <td class="num" data-label="{{ t('reports.col_usage') }}">{{ tn('reports.usage_times', item.usage_count) }}</td>
+            <td class="num fw-bold" data-label="{{ t('reports.col_revenue') }}">{{ item.total_revenue|fmt_money }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p class="text-muted">{{ t('reports.no_service_data') }}</p>
+{% endif %}
 {% endblock %}

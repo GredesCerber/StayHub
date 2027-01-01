@@ -1,30 +1,16 @@
 {% extends "base/layout.html" %}
 {% from "base/saved.html" import saved_message %}
+{% from "base/ui.html" import room_no, filter_link, row_actions %}
 
 {% block title %}{{ t('nav.rooms') }} - StayHub{% endblock %}
 
-{% set all_room_types = room_types if room_types is defined else [] %}
-{% set filter_value = filter_room_type if filter_room_type else '' %}
-{% set ns = namespace(filter_present=False) %}
-{% if filter_value %}
-    {% for rt in all_room_types %}
-        {% if rt.name|lower == filter_value|lower %}
-            {% set ns.filter_present = True %}
-        {% endif %}
-    {% endfor %}
-{% endif %}
-
 {% block content %}
 {% set saved_id = request.query_params.get('saved', '')|int(0) %}
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h2 class="mb-0"><i class="bi bi-door-open"></i> {{ t('nav.rooms') }}</h2>
-    <div class="d-flex gap-2">
-        <a href="/room-types" class="btn btn-outline-secondary">
-            <i class="bi bi-tags"></i> {{ t('rooms.manage_types') }}
-        </a>
-        <a href="/rooms/new" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> {{ t('rooms.add') }}
-        </a>
+<div class="page-head">
+    <h1>{{ t('nav.rooms') }}</h1>
+    <div class="actions">
+        <a href="/rooms/new" class="btn btn-primary">{{ t('rooms.add') }}</a>
+        <a href="/room-types" class="btn btn-outline-secondary">{{ t('rooms.manage_types') }}</a>
     </div>
 </div>
 
@@ -36,135 +22,78 @@
 {{ saved_message(t('rooms.saved', number=room.room_number)) }}
 {% endfor %}
 
-{# Фильтры #}
-<div class="card mb-4">
-    <div class="card-header">
-        <i class="bi bi-funnel"></i> {{ t('rooms.filters') }}
+<div class="list-layout">
+    <div class="filters">
+        <h2>{{ t('common.status') }}</h2>
+        <ul>
+            {% for item in availability_filters %}
+            {{ filter_link(item.href, {none: t('common.all'), 'true': t('rooms.free_now'), 'false': t('rooms.not_free_now')}.get(item.value, item.value), item.count, item.active) }}
+            {% endfor %}
+        </ul>
+        <h2>{{ t('rooms.room_type') }}</h2>
+        <ul>
+            {% for item in type_filters %}
+            {{ filter_link(item.href, item.value or t('rooms.all_types'), item.count, item.active, room_color(item.value, room_colors) if item.value else None) }}
+            {% endfor %}
+        </ul>
     </div>
-    <div class="card-body">
-        <form method="get" action="/rooms" class="row g-3">
-            <div class="col-md-4">
-                <label for="room_type" class="form-label">{{ t('rooms.room_type') }}</label>
-                <select name="room_type" id="room_type" class="form-select">
-                    <option value="">{{ t('rooms.all_types') }}</option>
-                    {% for rt in all_room_types %}
-                    <option value="{{ rt.name }}" {% if filter_value and rt.name|lower == filter_value|lower %}selected{% endif %}>{{ rt.name }}</option>
-                    {% endfor %}
-                    {% if filter_value and not ns.filter_present %}
-                    <option value="{{ filter_value }}" selected>{{ filter_value }}</option>
-                    {% endif %}
-                </select>
-            </div>
-            <div class="col-md-4">
-                <label for="is_available" class="form-label">{{ t('rooms.availability') }}</label>
-                <select name="is_available" id="is_available" class="form-select">
-                    <option value="">{{ t('common.all') }}</option>
-                    <option value="true" {{ 'selected' if filter_is_available == 'true' else '' }}>{{ t('status.room.available') }}</option>
-                    <option value="false" {{ 'selected' if filter_is_available == 'false' else '' }}>{{ t('status.room.occupied') }}</option>
-                </select>
-            </div>
-            <div class="col-md-4 d-flex align-items-end">
-                <button type="submit" class="btn btn-primary me-2">
-                    <i class="bi bi-search"></i> {{ t('rooms.apply') }}
-                </button>
-                <a href="/rooms" class="btn btn-outline-secondary">
-                    <i class="bi bi-x-circle"></i> {{ t('common.reset') }}
-                </a>
-            </div>
-        </form>
-    </div>
-</div>
 
-<div class="card">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list"></i> {{ t('rooms.list') }}</span>
-        <span class="badge bg-info text-dark">{{ tn('rooms.count', rooms|length) }}</span>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-striped table-hover table-cards">
-                <thead>
-                    <tr>
-                        <th>{{ t('rooms.room_number') }}</th>
-                        <th>{{ t('rooms.type') }}</th>
-                        <th>{{ t('rooms.capacity') }}</th>
-                        <th>{{ t('rooms.price_per_night') }}</th>
-                        <th>{{ t('common.status') }}</th>
-                        <th>{{ t('common.description') }}</th>
-                        <th>{{ t('common.actions') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for room in rooms %}
-                    <tr{% if room.id == saved_id %} id="saved" class="table-success"{% endif %}>
-                        <td data-label="{{ t('rooms.room_number') }}"><strong>{{ room.room_number }}</strong></td>
-                        <td data-label="{{ t('rooms.type') }}">
-                            {% set type_key = room.room_type|lower %}
-                            {% set matched = None %}
-                            {% if room_type_map is defined and type_key in room_type_map %}
-                                {% set matched = room_type_map[type_key] %}
-                            {% endif %}
-                            {% set display_type = matched.name if matched else room.room_type|replace('_', ' ')|title %}
-                            <span class="badge bg-primary-subtle text-primary-emphasis">
-                                {{ display_type }}
-                            </span>
-                        </td>
-                        <td data-label="{{ t('rooms.capacity') }}"><i class="bi bi-people"></i> {{ room.capacity }}</td>
-                        <td class="text-success fw-bold" data-label="{{ t('rooms.price_per_night') }}">{{ room.price_per_night|fmt_money }}</td>
-                        <td data-label="{{ t('common.status') }}">
-                            {% set status = room.status or ('available' if room.is_available else 'occupied') %}
-                            {% set upcoming = (upcoming_map[room.id] if upcoming_map is defined and room.id in upcoming_map else None) %}
-                            {% if status == 'occupied' %}
-                            <span class="badge bg-danger"><i class="bi bi-door-closed"></i> {{ t('status.room.occupied') }}</span>
-                            {% elif status == 'turnover' %}
-                            <span class="badge bg-warning text-dark"><i class="bi bi-arrow-repeat"></i> {{ t('status.room.turnover') }}</span>
-                            <div class="small text-muted">{{ t('rooms.turnover_note') }}</div>
-                            {% elif status == 'reserved' %}
-                            {% if not room.is_available %}
-                            <span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> {{ t('status.room.unavailable') }}</span>
-                            {% else %}
-                            <span class="badge bg-info text-dark text-wrap text-start"><i class="bi bi-calendar-event"></i> {{ t('rooms.available_booked_from', date=upcoming.check_in_date|fmt_date) if upcoming else t('status.room.reserved') }}</span>
-                            {% endif %}
+    <div>
+        <table class="table table-hover table-cards rows-compact">
+            <thead>
+                <tr>
+                    <th>{{ t('rooms.room_number') }}</th>
+                    <th>{{ t('rooms.type') }}</th>
+                    <th class="num col-minor">{{ t('rooms.capacity') }}</th>
+                    <th class="num">{{ t('rooms.price_per_night') }}</th>
+                    <th>{{ t('common.status') }}</th>
+                    <th class="col-minor">{{ t('common.description') }}</th>
+                    <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for room in rooms %}
+                {% set status = room.status or ('available' if room.is_available else 'occupied') %}
+                {% set upcoming = upcoming_map.get(room.id) %}
+                {% set matched = room_type_map.get(room.room_type|lower) %}
+                <tr{% if room.id == saved_id %} id="saved" class="table-success"{% endif %}>
+                    <td class="cell-room" data-label="{{ t('rooms.room_number') }}"><a href="/rooms/{{ room.id }}/edit" class="d-block text-decoration-none">{{ room_no(room, room_colors) }}</a></td>
+                    <td class="fw-bold text-nowrap" data-label="{{ t('rooms.type') }}">{{ matched.name if matched else room.room_type|replace('_', ' ')|title }}</td>
+                    <td class="cell-extra num col-minor" data-label="{{ t('rooms.capacity') }}">{{ room.capacity }}</td>
+                    <td class="cell-sum num fw-bold text-nowrap" data-label="{{ t('rooms.price_per_night') }}">{{ room.price_per_night|fmt_money }}</td>
+                    <td class="cell-dates cell-long" data-label="{{ t('common.status') }}">
+                        {% if status == 'occupied' %}
+                        <span class="status status-occupied">{{ t('status.room.occupied') }}</span>
+                        {% elif status == 'turnover' %}
+                        <span class="status status-turnover">{{ t('status.room.turnover') }}</span>
+                        <div class="small text-muted">{{ t('rooms.turnover_note') }}</div>
+                        {% elif not room.is_available %}
+                        {# Занятым и готовящимся номерам доступность снимает сама программа, остальным - человек #}
+                        <span class="status status-unavailable">{{ t('status.room.unavailable') }}</span>
+                        {% elif status == 'reserved' %}
+                        <span class="status status-available">{{ t('rooms.available_booked_from', date=upcoming.check_in_date|fmt_date) if upcoming else t('status.room.reserved') }}</span>
+                        {% else %}
+                        <span class="status status-available">{{ t('status.room.available') }}</span>
+                        {% endif %}
+                        {% if status == 'reserved' %}
+                        <div class="small text-muted">
                             {% if upcoming %}
-                            <div class="small text-muted">
-                                {{ t('rooms.next_booking') }}
-                                {{ upcoming.check_in_date|fmt_date }} – {{ upcoming.check_out_date|fmt_date }}
-                                {% if upcoming.guest %}
-                                    {{ t('rooms.for_guest', guest=(upcoming.guest.first_name ~ ' ' ~ upcoming.guest.last_name)|trim) }}
-                                {% endif %}
-                            </div>
+                            {{ t('rooms.next_booking') }} {{ fmt_range(upcoming.check_in_date, upcoming.check_out_date) }}
+                            {% if upcoming.guest %}{{ t('rooms.for_guest', guest=(upcoming.guest.first_name ~ ' ' ~ upcoming.guest.last_name)|trim) }}{% endif %}
                             {% else %}
-                            <div class="small text-muted">{{ t('rooms.free_other_dates') }}</div>
+                            {{ t('rooms.free_other_dates') }}
                             {% endif %}
-                            {% elif not room.is_available %}
-                            <span class="badge bg-secondary"><i class="bi bi-slash-circle"></i> {{ t('status.room.unavailable') }}</span>
-                            {% else %}
-                            <span class="badge bg-success"><i class="bi bi-check-circle"></i> {{ t('status.room.available') }}</span>
-                            {% endif %}
-                        </td>
-                        <td class="cell-wide cell-note" data-label="{{ t('common.description') }}">{{ room.description or '-' }}</td>
-                        <td class="cell-actions" data-label="{{ t('common.actions') }}">
-                            <div class="btn-group" role="group">
-                                <a href="/rooms/{{ room.id }}/edit" class="btn btn-sm btn-outline-primary" title="{{ t('common.edit') }}" aria-label="{{ t('common.edit') }}">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <form method="post" action="/rooms/{{ room.id }}/delete" class="d-inline" onsubmit="return confirm({{ t('rooms.confirm_delete', number=room.room_number)|tojson|forceescape }})"><button type="submit" class="btn btn-sm btn-outline-danger" title="{{ t('common.delete') }}" aria-label="{{ t('common.delete') }}">
-                                    <i class="bi bi-trash"></i>
-                                </button></form>
-                            </div>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="7" class="text-center text-muted py-4">
-                            <i class="bi bi-inbox display-6 d-block mb-2"></i>
-                            {{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                        </div>
+                        {% endif %}
+                    </td>
+                    <td class="cell-extra text-muted col-minor" data-label="{{ t('common.description') }}">{{ room.description or '-' }}</td>
+                    <td class="cell-extra" data-label="{{ t('common.actions') }}">{{ row_actions('/rooms/' ~ room.id, t('rooms.confirm_delete', number=room.room_number)) }}</td>
+                </tr>
+                {% else %}
+                <tr class="row-empty"><td colspan="7" class="empty">{{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}
