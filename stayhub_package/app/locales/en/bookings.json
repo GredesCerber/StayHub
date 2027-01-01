@@ -56,5 +56,18 @@
   "bookings.edit_heading": "Booking #{id}",
   "bookings.one_guest": "Bookings of one guest",
   "bookings.one_room": "Bookings of one room",
-  "bookings.show_all": "Show all bookings"
+  "bookings.show_all": "Show all bookings",
+  "bookings.new_guest": "New guest",
+  "bookings.guest_phone": "Phone",
+  "bookings.paid": "Paid",
+  "bookings.due": "To pay",
+  "bookings.total": "Total",
+  "bookings.stay": "Stay",
+  "bookings.payments": "Payments",
+  "bookings.of_guest": "Bookings of this guest",
+  "bookings.find_guest": "Find by name, phone or email",
+  "bookings.no_guest_found": "No such guest.",
+  "bookings.taken_option": "{room} - taken on these dates",
+  "bookings.estimate": "{nights}, {total} for the room",
+  "bookings.summary": "Summary"
 }

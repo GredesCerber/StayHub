@@ -1,15 +1,18 @@
 {% extends "base/layout.html" %}
-{% from "base/ui.html" import delete_form %}
+{% from "base/ui.html" import delete_form, room_no, booking_status %}
+{% from "base/stay_actions.html" import outcome, confirm_form, check_out_form, payment_link %}
 
 {% block title %}{{ t('bookings.form_title_edit') if booking else t('bookings.form_title_new') }} - StayHub{% endblock %}
 
 {% block content %}
 {# Отклонённая форма показывает введённое, а не сохранённое #}
 {% set values = form if form else booking %}
-<div class="form-page">
-    <div class="page-head"><h1>{{ t('bookings.edit_heading', id=booking.id) if booking else t('bookings.form_heading_new') }}</h1>{% if booking %}<a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-outline-secondary">{{ t('bookings.add_services') }}</a>{% endif %}</div>
+<div class="form-page{{ ' with-aside' if booking }}">
+<div class="page-head"><h1>{{ t('bookings.edit_heading', id=booking.id) if booking else t('bookings.form_heading_new') }}</h1>{% if booking %}<a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-outline-secondary">{{ t('bookings.add_services') }}</a>{% endif %}</div>
+<div>
+    {% if result %}{{ outcome(result) }}{% endif %}
     {% if error %}
-    <div class="alert alert-danger">
+    <div class="alert alert-danger" role="alert">
         {{ error }}
     </div>
     {% endif %}
@@ -17,14 +20,21 @@
     <form method="POST" action="{{ '/bookings/' ~ booking.id ~ '/edit' if booking else '/bookings/new' }}">
         <div class="mb-3">
             <label for="guest_id" class="form-label">{{ t('bookings.guest') }} *</label>
+            {% if not booking %}
+            <div class="pick-guest">
+                <input type="search" class="form-control" id="guest_search" aria-label="{{ t('bookings.find_guest') }}" aria-describedby="guest_found" placeholder="{{ t('bookings.find_guest') }}" autocomplete="off" hidden>
+                <button type="submit" class="btn btn-outline-secondary" formaction="/bookings/new/guest" formnovalidate>{{ t('bookings.new_guest') }}</button>
+            </div>
+            {% endif %}
             <select class="form-select" id="guest_id" name="guest_id" required>
                 <option value="">{{ t('bookings.choose_guest') }}</option>
                 {% for guest in guests %}
-                <option value="{{ guest.id }}" {{ 'selected' if values and values.guest_id == guest.id }}>
+                <option value="{{ guest.id }}" {{ 'selected' if values and values.guest_id == guest.id }} data-find="{{ guest.first_name }} {{ guest.last_name }} {{ guest.first_name }} {{ guest.phone or '' }} {{ guest.email }}">
                     {{ guest.first_name }} {{ guest.last_name }} ({{ guest.email }})
                 </option>
                 {% endfor %}
             </select>
+            {% if not booking %}<div class="form-text" id="guest_found" role="status"></div>{% endif %}
         </div>
         
         <div class="mb-3">
@@ -32,7 +42,7 @@
             <select class="form-select" id="room_id" name="room_id" required>
                 <option value="">{{ t('bookings.choose_room') }}</option>
                 {% for room in rooms %}
-                <option value="{{ room.id }}" {{ 'selected' if values and values.room_id == room.id }}>
+                <option value="{{ room.id }}" {{ 'selected' if values and values.room_id == room.id }} data-price="{{ room.price_per_night }}">
                     {{ t('bookings.room_option', number=room.room_number, type=room.room_type, price=room.price_per_night|fmt_money) }}
                 </option>
                 {% endfor %}
@@ -55,6 +65,8 @@
             </div>
         </div>
         
+        <p class="estimate" id="estimate" role="status"></p>
+
         <div class="mb-3">
             <label for="status" class="form-label">{{ t('common.status') }} *</label>
             <select class="form-select" id="status" name="status" required>
@@ -65,11 +77,12 @@
             </select>
         </div>
         
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 {{ t('bookings.update_btn') if booking else t('bookings.create_btn') }}
             </button>
-            <a href="/bookings" class="btn btn-outline-secondary">
+            <a href="{{ next or '/bookings' }}" class="btn btn-outline-secondary">
                 {{ t('common.cancel') }}
             </a>
         </div>
@@ -77,6 +90,30 @@
     {% if booking %}
     {{ delete_form('/bookings/' ~ booking.id, t('bookings.confirm_delete', id=booking.id)) }}
     {% endif %}
+</div>
+{% if booking %}
+{% set here = '/bookings/' ~ booking.id ~ '/edit' %}
+<aside aria-labelledby="summary">
+    <h2 class="section-title" id="summary">{{ t('bookings.summary') }}</h2>
+    <div class="stay-head">{{ room_no(booking.room, room_colors) }}<span class="who">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</span></div>
+    <dl class="facts">
+        <dt>{{ t('common.status') }}</dt><dd>{{ booking_status(booking.status) }}</dd>
+        <dt>{{ t('bookings.stay') }}</dt><dd>{{ fmt_range(booking.check_in_date, booking.check_out_date) }}</dd>
+        {% if booking.guest.phone %}<dt>{{ t('bookings.guest_phone') }}</dt><dd><a href="tel:{{ booking.guest.phone }}">{{ booking.guest.phone }}</a></dd>{% endif %}
+        <dt>{{ t('bookings.total') }}</dt><dd>{{ (booking.total_cost or 0)|fmt_money }}</dd>
+        <dt>{{ t('bookings.paid') }}</dt><dd>{{ stay.paid|fmt_money }}</dd>
+        {% if booking.status != 'cancelled' %}<dt>{{ t('bookings.due') }}</dt><dd>{{ stay.due|fmt_money }}</dd>{% endif %}
+    </dl>
+    {% if booking.status in ('pending', 'confirmed') %}
+    <div class="stay-todo">
+        {% if booking.status == 'pending' %}{{ confirm_form(stay, here) }}{% endif %}
+        {% if booking.check_in_date < today %}{{ check_out_form(stay, here) }}{% endif %}
+        {% if stay.due %}{{ payment_link(stay, here) }}{% endif %}
+    </div>
+    {% endif %}
+    <p class="stay-links"><a href="/booking-services/booking/{{ booking.id }}">{{ t('nav.services') }}</a> <a href="/bookings?guest_id={{ booking.guest_id }}">{{ t('bookings.of_guest') }}</a></p>
+</aside>
+{% endif %}
 </div>
 {% endblock %}
 
@@ -134,4 +171,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 </script>
+{% set night_forms = t('bookings.nights').split('|') %}
+<script type="application/json" id="booking-form-data">{{ {
+    'lang': get_language(),
+    'nights': {'one': night_forms[0], 'few': night_forms[1], 'many': night_forms[-1], 'other': night_forms[-1]},
+    'estimate': t('bookings.estimate'),
+    'taken': t('bookings.taken_option'),
+    'nobody': t('bookings.no_guest_found'),
+    'ownRoom': booking.room_id if booking else none,
+}|tojson }}</script>
+<script src="/static/js/booking-form.js?v={{ static_version }}"></script>
 {% endblock %}

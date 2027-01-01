@@ -45,7 +45,7 @@
         <div class="mb-3">
             <label for="amount" class="form-label">{{ t('payments.field_amount') }}</label>
             <input type="number" class="form-control" id="amount" name="amount" 
-                   value="{{ values.amount if values else '' }}" step="0.01" min="0" required>
+                   value="{{ values.amount if values and values.amount is defined else '' }}" step="0.01" min="0" required>
         </div>
         
         <div class="mb-3">
@@ -60,18 +60,19 @@
         <div class="mb-3">
             <label for="status" class="form-label">{{ t('payments.field_status') }}</label>
             <select class="form-select" id="status" name="status" required>
-                <option value="pending" {{ 'selected' if values and values.status == 'pending' }}>{{ t('status.payment.pending') }}</option>
+                <option value="pending" {{ 'selected' if values and values.status == 'pending' and not taking }}>{{ t('status.payment.pending') }}</option>
                 <option value="pending_refund" {{ 'selected' if values and values.status == 'pending_refund' }}>{{ t('status.payment.pending_refund') }}</option>
-                <option value="completed" {{ 'selected' if not values or values.status == 'completed' }}>{{ t('status.payment.completed') }}</option>
+                <option value="completed" {{ 'selected' if not values or taking or values.status == 'completed' }}>{{ t('status.payment.completed') }}</option>
                 <option value="refunded" {{ 'selected' if values and values.status == 'refunded' }}>{{ t('status.payment.refunded') }}</option>
             </select>
         </div>
         
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 {{ t('payments.submit_update') if payment else t('payments.add_payment') }}
             </button>
-            <a href="/payments" class="btn btn-outline-secondary">
+            <a href="{{ next or '/payments' }}" class="btn btn-outline-secondary">
                 {{ t('common.cancel') }}
             </a>
         </div>

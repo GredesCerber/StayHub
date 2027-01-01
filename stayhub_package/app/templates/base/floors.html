@@ -1,0 +1,32 @@
+{# Номера сегодня, по этажам: состояние видно по заливке и названо словом #}
+{% set states = {
+    'occupied': t('home.room_occupied'), 'arrival': t('home.room_arrival'), 'departure': t('home.room_departure'),
+    'turnover': t('home.room_turnover'), 'off': t('home.room_off'), 'soon': t('home.room_soon'), 'free': t('home.room_free'),
+} %}
+<div class="floors">
+    {% for floor in floors %}
+    <section class="floor" aria-label="{{ t('home.floor', number=floor.number) if floor.number else t('home.no_floor') }}">
+        <h2 aria-hidden="true">{{ floor.number or '·' }}</h2>
+        <ul>
+            {% for item in floor.rooms %}
+            {% set guest = item.booking.guest.first_name ~ ' ' ~ item.booking.guest.last_name if item.booking else '' %}
+            {% set href = '/bookings/' ~ item.booking.id ~ '/edit' if item.state in ('occupied', 'arrival', 'departure', 'turnover', 'soon') else ('/rooms/' ~ item.room.id ~ '/edit' if item.state == 'off' else '/bookings/new?room_id=' ~ item.room.id ~ '&next=/') %}
+            <li>
+                <a class="tile tile-{{ item.state }} rt-{{ room_color(item.room.room_type, room_colors) }}" href="{{ href }}">
+                    <strong>{{ item.room.room_number }}</strong>
+                    <span class="state">{{ states[item.state] }}</span>
+                    <span class="detail">
+                        {%- if item.state in ('occupied', 'arrival') %}<b>{{ guest }}</b> {{ t('home.until', date=item.until|fmt_short_day|replace(' ', '\u00a0')) }}
+                        {%- elif item.state == 'departure' %}<b>{{ guest }}</b>
+                        {%- elif item.state == 'turnover' %}{{ t('home.ready_on', date=item.until|fmt_short_day|replace(' ', '\u00a0')) }}
+                        {%- elif item.state == 'soon' %}{{ t('home.arrives_on', guest=guest, date=item.until|fmt_short_day|replace(' ', '\u00a0')) }}
+                        {%- elif item.state == 'free' %}{{ t('home.free_until', date=item.until|fmt_short_day|replace(' ', '\u00a0')) if item.until else t('home.no_bookings_ahead') }}
+                        {%- endif -%}
+                    </span>
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endfor %}
+</div>

@@ -50,5 +50,17 @@
   "reports.no_service_data": "Данные по услугам отсутствуют.",
   "reports.service_distribution": "Распределение по услугам",
   "reports.overview": "Сводка",
-  "reports.sections": "Отчёты"
+  "reports.sections": "Отчёты",
+  "reports.occupancy_chart": "Загрузка по дням, две недели назад и две вперёд",
+  "reports.occupancy_tip": "{day}: {rate}%, занято номеров: {rooms}",
+  "reports.today_rate": "сегодня {rate}%",
+  "reports.line_past": "Прошедшие дни",
+  "reports.line_ahead": "Уже забронировано",
+  "reports.as_table": "Показать таблицей",
+  "reports.col_occupied": "Занято номеров",
+  "reports.revenue_by_month": "Доход по месяцам",
+  "reports.by_type_today": "Занято сегодня по типам номеров",
+  "reports.of_rooms": "{occupied} из {total}",
+  "reports.no_rooms": "Номеров пока нет.",
+  "reports.no_revenue": "Завершённых платежей пока нет."
 }

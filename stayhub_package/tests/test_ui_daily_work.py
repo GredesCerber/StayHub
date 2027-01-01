@@ -110,7 +110,7 @@ def test_home_opens_with_the_work_of_today(client):
     assert count == client.get("/reports/api/summary").json()["todays_checkins"]
     assert arrivals.count('class="who"') == count
     assert f'/bookings/{booking["id"]}/edit' in arrivals
-    assert "Tina Daily" not in departures
+    assert "Tina Daily" not in departures.split('id="tomorrow"')[0]
 
 
 def test_departure_of_an_unconfirmed_booking_is_not_missed(client):

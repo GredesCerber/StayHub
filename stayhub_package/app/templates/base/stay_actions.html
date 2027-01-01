@@ -1,0 +1,32 @@
+{# Дела по брони одной кнопкой: принять оплату, подтвердить, отметить выезд. stay - DeskStay, next - куда вернуться #}
+{# Чем кончилось последнее действие: приходит в адресе номером записи, сама запись - из базы #}
+{% macro outcome(result) -%}
+{% if result.error %}
+<div class="alert alert-danger" role="alert">{{ result.error }}</div>
+{% elif result.paid %}
+<div class="alert alert-success" role="status">{{ t('home.payment_saved', id=result.paid.id, amount=result.paid.amount|fmt_money, status=t('status.payment.' ~ result.paid.status)|lower) }}</div>
+{% elif result.done %}
+{% set booking = result.done %}
+<div class="alert alert-success" role="status">{{ t('home.done', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=booking.room.room_number, status=t('status.booking.' ~ booking.status)|lower) }}</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro status_form(stay, status, label, question, next, primary=True) -%}
+{% set guest = stay.booking.guest.first_name ~ ' ' ~ stay.booking.guest.last_name %}
+{# Смена «ожидает» на другой статус проводит ожидающий платёж: об этом сказано до нажатия, а не после #}
+{% set settled = stay.pending_amount if stay.booking.status == 'pending' else 0 %}
+{% set left = stay.due - settled if status == 'completed' else 0 %}
+{% set effect = (t('home.settles', amount=settled|fmt_money) if settled else '') ~ (' ' if settled and left > 0 else '') ~ (t('home.still_due', amount=left|fmt_money) if left > 0 else '') %}
+<form method="post" action="/bookings/{{ stay.booking.id }}/status"{% if effect %} onsubmit="return confirm({{ (t(question, guest=guest) ~ ' ' ~ effect)|tojson|forceescape }})"{% endif %}>
+    <input type="hidden" name="status" value="{{ status }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="btn btn-sm {{ 'btn-primary' if primary else 'btn-outline-secondary' }}">{{ t(label) }}</button>
+</form>
+{%- endmacro %}
+
+{% macro confirm_form(stay, next) -%}{{ status_form(stay, 'confirmed', 'home.confirm', 'home.ask_confirm', next) }}{%- endmacro %}
+{% macro check_out_form(stay, next) -%}{{ status_form(stay, 'completed', 'home.check_out', 'home.ask_check_out', next) }}{%- endmacro %}
+
+{% macro payment_link(stay, next) -%}
+<a href="{{ stay.payment_url }}&{{ {'next': next}|urlencode }}" class="btn btn-sm btn-outline-secondary">{{ t('home.take_payment', amount=stay.due|fmt_money) }}</a>
+{%- endmacro %}

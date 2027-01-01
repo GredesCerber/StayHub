@@ -1,5 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/ui.html" import report_tabs, figure, payment_method %}
+{% from "reports/charts.html" import bar_list %}
 
 {% block title %}{{ t('reports.revenue_report') }} - StayHub{% endblock %}
 
@@ -13,6 +14,15 @@
 </div>
 
 <div class="report-grid">
+    {% if monthly_revenue %}
+    <section class="full" id="by-month">
+        <h2 class="section-title">{{ t('reports.revenue_by_month') }}</h2>
+        {% set top = monthly_revenue|map(attribute=1)|max %}
+        {% set rows = [] %}
+        {% for month, amount in monthly_revenue %}{% set _ = rows.append((month|fmt_month_year, (amount / top * 100)|round(2) if top else 0, amount|fmt_money, none)) %}{% endfor %}
+        {{ bar_list(rows) }}
+    </section>
+    {% endif %}
     <section class="narrow">
         <h2 class="section-title">{{ t('reports.revenue_by_method') }}</h2>
         {% if revenue_by_method %}

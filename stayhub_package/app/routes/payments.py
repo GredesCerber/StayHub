@@ -1,4 +1,6 @@
-from app.i18n import t
+import re
+
+from app.i18n import safe_next_url, t
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -12,7 +14,7 @@ from app.filters import ListFilter
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
-from app.templating import error_text, redirect_saved, templates
+from app.templating import error_text, redirect_saved, templates, with_params
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
@@ -101,6 +103,13 @@ def update_payment_status(
 
 
 # Веб-маршруты
+def _saved(next_url: Optional[str], payment_id: int) -> RedirectResponse:
+    """После сохранения - туда, откуда открыли оплату, иначе в список платежей."""
+    if next_url:
+        return RedirectResponse(with_params(safe_next_url(next_url), paid=payment_id), status_code=303)
+    return redirect_saved("/payments", payment_id)
+
+
 @router.get("/", response_class=HTMLResponse)
 def payments_list(
     request: Request,
@@ -128,6 +137,8 @@ def payments_list(
 @router.get("/new", response_class=HTMLResponse)
 def new_payment_form(
     request: Request,
+    booking_id: Optional[str] = None,
+    next: Optional[str] = None,
     booking_service: BookingService = Depends(get_booking_service)
 ):
     """Страница формы нового платежа."""
@@ -135,6 +146,8 @@ def new_payment_form(
     return templates.TemplateResponse(request, "payments/form.html", {
         "request": request, 
         "payment": None, 
+        "form": {"booking_id": int(booking_id), "status": "completed"} if re.fullmatch(r"[0-9]{1,18}", booking_id or "") else None,
+        "next": safe_next_url(next) if next else None,
         "bookings": bookings
     })
 
@@ -146,6 +159,7 @@ def create_payment_form(
     amount: float = Form(...),
     payment_method: str = Form(...),
     status: str = Form("completed"),
+    next: Optional[str] = Form(None),
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service)
 ):
@@ -158,13 +172,14 @@ def create_payment_form(
     }
     try:
         payment = payment_service.create_payment(form)
-        return redirect_saved("/payments", payment.id)
+        return _saved(next, payment.id)
     except Exception as e:
         bookings = booking_service.get_active_bookings()
         return templates.TemplateResponse(request, "payments/form.html", {
             "request": request, 
             "payment": None, 
             "bookings": bookings,
+            "next": safe_next_url(next) if next else None,
             "form": form,
             "error": error_text(e)
         })
@@ -174,6 +189,8 @@ def create_payment_form(
 def edit_payment_form(
     request: Request, 
     payment_id: int,
+    status: Optional[str] = None,
+    next: Optional[str] = None,
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service)
 ):
@@ -183,6 +200,9 @@ def edit_payment_form(
     return templates.TemplateResponse(request, "payments/form.html", {
         "request": request, 
         "payment": payment, 
+        # Со стойки оплату открывают, чтобы принять: статус уже выбран, сохраняет его человек
+        "taking": status == "completed" and payment.status == "pending",
+        "next": safe_next_url(next) if next else None,
         "bookings": bookings
     })
 
@@ -195,6 +215,7 @@ def update_payment_form(
     amount: float = Form(...),
     payment_method: str = Form(...),
     status: str = Form("completed"),
+    next: Optional[str] = Form(None),
     payment_service: PaymentService = Depends(get_payment_service),
     booking_service: BookingService = Depends(get_booking_service)
 ):
@@ -207,7 +228,7 @@ def update_payment_form(
     }
     try:
         payment_service.update_payment(payment_id, form)
-        return redirect_saved("/payments", payment_id)
+        return _saved(next, payment_id)
     except Exception as e:
         payment = payment_service.get_payment(payment_id)
         bookings = booking_service.get_all_bookings(limit=None)
@@ -215,6 +236,7 @@ def update_payment_form(
             "request": request, 
             "payment": payment, 
             "bookings": bookings,
+            "next": safe_next_url(next) if next else None,
             "form": form,
             "error": error_text(e)
         })

@@ -50,5 +50,17 @@
   "reports.no_service_data": "No service data.",
   "reports.service_distribution": "Service distribution",
   "reports.overview": "Overview",
-  "reports.sections": "Reports"
+  "reports.sections": "Reports",
+  "reports.occupancy_chart": "Occupancy by day, two weeks back and two weeks ahead",
+  "reports.occupancy_tip": "{day}: {rate}%, rooms occupied: {rooms}",
+  "reports.today_rate": "today {rate}%",
+  "reports.line_past": "Past days",
+  "reports.line_ahead": "Already booked",
+  "reports.as_table": "Show as a table",
+  "reports.col_occupied": "Occupied rooms",
+  "reports.revenue_by_month": "Revenue by month",
+  "reports.by_type_today": "Occupied today by room type",
+  "reports.of_rooms": "{occupied} of {total}",
+  "reports.no_rooms": "No rooms yet.",
+  "reports.no_revenue": "No completed payments yet."
 }

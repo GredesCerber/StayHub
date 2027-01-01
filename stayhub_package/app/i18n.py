@@ -207,6 +207,12 @@ def format_month(value: date, lang: str | None = None) -> str:
     return _names("date.months_short", lang or current_language.get())[value.month - 1]
 
 
+def format_month_year(value: date, lang: str | None = None) -> str:
+    """Заголовок месяца: 'January 2027' или 'Январь 2027'."""
+    lang = lang or current_language.get()
+    return f"{_names('date.month_titles', lang)[value.month - 1]} {value.year}"
+
+
 def format_long_day(value: date, lang: str | None = None) -> str:
     """en: 'Friday, January 1'; ru: 'Пятница, 1 января'."""
     lang = lang or current_language.get()
@@ -218,11 +224,13 @@ def format_long_day(value: date, lang: str | None = None) -> str:
     )
 
 
-def format_short_day(value: date, lang: str | None = None) -> str:
-    """День без года: 'Jan 4' или '4 янв'; год добавляется, если он не текущий."""
+def format_short_day(value: date, lang: str | None = None, year: bool = True) -> str:
+    """День без года: 'Jan 4' или '4 янв'; год добавляется, если он не текущий (year=False - никогда)."""
     lang = lang or current_language.get()
     text = t("date.short_day", lang, day=value.day, month=format_month(value, lang))
-    return text if value.year == date.today().year else t("date.with_year", lang, day=text, year=value.year)
+    if not year or value.year == date.today().year:
+        return text
+    return t("date.with_year", lang, day=text, year=value.year)
 
 
 def format_range(start: date, end: date, lang: str | None = None) -> str:
@@ -265,6 +273,13 @@ def format_money(value: Any, lang: str | None = None) -> str:
     return f"${amount}"
 
 
+def format_money_short(value: Any, lang: str | None = None) -> str:
+    """Сумма без центов: подписи на графиках."""
+    lang = lang or current_language.get()
+    amount = format_number(value, 0, lang)
+    return f"{amount}\u00a0$" if lang == "ru" else f"${amount}"
+
+
 def install_jinja(env) -> None:
     """Подключить t() и фильтры к окружению Jinja2."""
     env.globals["t"] = t
@@ -274,8 +289,10 @@ def install_jinja(env) -> None:
     env.globals["LANGUAGE_NAMES"] = LANGUAGE_NAMES
     env.filters["fmt_date"] = format_date
     env.filters["fmt_datetime"] = format_datetime
+    env.filters["fmt_money_short"] = format_money_short
     env.filters["fmt_weekday"] = format_weekday
     env.filters["fmt_month"] = format_month
+    env.filters["fmt_month_year"] = format_month_year
     env.filters["fmt_long_day"] = format_long_day
     env.filters["fmt_short_day"] = format_short_day
     env.globals["fmt_range"] = format_range

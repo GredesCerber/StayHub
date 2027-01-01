@@ -1,5 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/ui.html" import report_tabs, figure %}
+{% from "reports/charts.html" import line_chart, column_chart, bar_list %}
 
 {% block title %}{{ t('reports.dashboard_title') }} - StayHub{% endblock %}
 
@@ -16,4 +17,23 @@
     {{ figure(total_rooms, t('reports.total_rooms')) }}
     {{ figure(total_guests, t('reports.total_guests')) }}
 </div>
+
+<div class="report-grid">
+    <section class="full" id="occupancy">
+        <h2 class="section-title">{{ t('reports.occupancy_chart') }}</h2>
+        {% if total_rooms %}{{ line_chart(occupancy_line) }}{% else %}<p class="text-muted">{{ t('reports.no_rooms') }}</p>{% endif %}
+    </section>
+    <section class="wide" id="revenue">
+        <h2 class="section-title">{{ t('reports.revenue_by_month') }}</h2>
+        {% if total_revenue %}{{ column_chart(month_columns) }}{% else %}<p class="text-muted">{{ t('reports.no_revenue') }}</p>{% endif %}
+    </section>
+    <section class="narrow" id="today-by-type">
+        <h2 class="section-title">{{ t('reports.by_type_today') }}</h2>
+        {% set rows = [] %}
+        {% for row in types_today %}{% set _ = rows.append((row.name, row.share, t('reports.of_rooms', occupied=row.occupied, total=row.total), room_color(row.name, room_colors))) %}{% endfor %}
+        {% if rows %}{{ bar_list(rows) }}{% else %}<p class="text-muted">{{ t('reports.no_rooms') }}</p>{% endif %}
+    </section>
+</div>
 {% endblock %}
+
+{% block extra_js %}<script src="/static/js/charts.js?v={{ static_version }}"></script>{% endblock %}

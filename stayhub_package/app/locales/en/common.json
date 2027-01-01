@@ -67,5 +67,6 @@
   "date.long_day": "{weekday}, {month} {day}",
   "date.short_day": "{month} {day}",
   "date.range_in_month": "{month} {start} – {end}",
-  "date.with_year": "{day}, {year}"
+  "date.with_year": "{day}, {year}",
+  "date.month_titles": "January,February,March,April,May,June,July,August,September,October,November,December"
 }

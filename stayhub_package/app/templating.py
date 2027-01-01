@@ -2,7 +2,7 @@
 from datetime import date
 from pathlib import Path
 
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -36,6 +36,14 @@ def error_text(exc: Exception) -> str:
 def redirect_with_error(path: str, exc: Exception) -> RedirectResponse:
     """Вернуться на страницу списка и показать сообщение об ошибке (PRG-схема)."""
     return RedirectResponse(url=f"{path}?error={quote(error_text(exc))}", status_code=303)
+
+
+def with_params(path: str, **params) -> str:
+    """Добавить параметры к адресу, в котором они уже могут быть."""
+    url = urlsplit(path)
+    query = [(k, v) for k, v in parse_qsl(url.query, keep_blank_values=True) if k not in params]
+    query += [(k, str(v)) for k, v in params.items() if v is not None]
+    return urlunsplit(("", "", url.path, urlencode(query), ""))
 
 
 def redirect_saved(path: str, record_id: int) -> RedirectResponse:
