@@ -97,7 +97,7 @@ def test_free_room_with_a_later_booking_is_not_called_reserved(client):
     booking = _book(client, "Rita", "S-4", start=20)
     page = client.get("/rooms?is_available=true", headers=EN).text
     row = next(r for r in re.findall(r"<tr>(.*?)</tr>", page, re.S) if "<strong>S-4</strong>" in r)
-    assert "Available, booked from" in row and "for Rita Daily" in row
+    assert ">Free<" in row and "Next booking:" in row and "for Rita Daily" in row
     assert ">Reserved<" not in page and booking["status"] == "pending"
 
 

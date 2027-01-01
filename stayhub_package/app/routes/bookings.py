@@ -178,8 +178,7 @@ def bookings_list(
         bookings = service.search_bookings(guest_id=guest_id, room_id=room_id)
     else:
         bookings = service.get_all_bookings(limit=None)
-        if status:  # отобранное по статусу идёт с поздних заездов
-            bookings = sorted(bookings, key=lambda booking: booking.check_in_date, reverse=True)
+    bookings = sorted(bookings, key=lambda booking: booking.check_in_date, reverse=True)
     found = ListFilter(
         request, bookings,
         status=lambda booking: booking.status,

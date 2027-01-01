@@ -42,7 +42,7 @@
     <tbody>
         {% for item in most_used_services %}
         <tr>
-            <td class="cell-plain text-muted" data-label="{{ t('reports.col_rank') }}">{{ t('reports.place', n=loop.index) }}</td>
+            <td class="cell-plain text-muted" data-label="{{ t('reports.col_rank') }}">{{ loop.index }}</td>
             <td class="cell-plain fw-bold" data-label="{{ t('reports.col_service') }}">{{ item.service.name }}</td>
             <td class="cell-wide text-muted" data-label="{{ t('common.description') }}">{{ item.service.description or '-' }}</td>
             <td class="num" data-label="{{ t('common.price') }}">{{ item.service.price|fmt_money }}</td>

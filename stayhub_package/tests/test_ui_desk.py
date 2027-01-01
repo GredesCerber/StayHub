@@ -344,6 +344,35 @@ def test_early_departure_is_asked_about(client):
     assert "the room will be free from today" in html.unescape(page)
 
 
+def test_room_is_called_the_same_on_every_screen(client):
+    """Этажи, список номеров и отчёт о загрузке берут состояние из одного места."""
+    english = {"Accept-Language": "en"}
+    expected = {}
+    for name, first, last, status in (
+        ("Arrives today", 0, 2, "pending"), ("Leaves today", -2, 0, "confirmed"), ("Occupied", -1, 2, "confirmed"),
+        ("Turnover", -3, -1, "completed"), ("Waits for a guest", 1, 3, "pending"), ("Free", 9, 10, "pending"),
+    ):
+        room = _room()
+        _stay(room, TODAY + timedelta(days=first), TODAY + timedelta(days=last), status=status)
+        expected[client.get(f"/rooms/api/{room}").json()["room_number"]] = name
+    floors = client.get("/?view=floors", headers=english).text
+    rooms, report = (client.get(url, headers=english).text for url in ("/rooms", "/reports/occupancy"))
+    for number, name in expected.items():
+        assert re.search(rf'<strong>{number}</strong>\s*<span class="state">{name}</span>', floors), (number, name)
+        for page in (rooms, report):
+            row = next(r for r in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S) if f"<strong>{number}</strong>" in r)
+            assert f">{name}</span>" in row, (number, name)
+
+
+def test_long_list_of_arrivals_says_how_many_are_folded(client):
+    for _ in range(8):
+        _stay(_room(), TODAY, TODAY + timedelta(days=1))
+    page = client.get("/", headers={"Accept-Language": "en"}).text.split('id="arrivals"')[1].split("</section>")[0]
+    count = int(re.search(r'class="count">(\d+)<', page).group(1))
+    assert count >= 8 and page.count('class="who"') == count
+    assert f"<summary>{count - 5} more</summary>" in page
+
+
 def test_filtered_lists_start_with_the_latest(client):
     """Отбор по статусу и раньше показывал сначала поздние записи."""
     room = _room()

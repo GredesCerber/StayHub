@@ -14,6 +14,22 @@
 
 {{ outcome(result, here) }}
 
+{# Строка заезда или выезда: гость, состояние оплаты и дела по брони #}
+{% macro stay_row(stay, id) %}
+{% set booking = stay.booking %}
+<li>
+    {{ room_no(booking.room, room_colors) }}
+    <div class="about">
+        <a class="who" href="/bookings/{{ booking.id }}/edit">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
+        <div class="note">{% if id == 'arrivals' or booking.status == 'pending' %}{{ booking_status(booking.status) }}{% endif %}<span>{{ t('home.until', date=booking.check_out_date|fmt_short_day) if id == 'arrivals' else t('home.since', date=booking.check_in_date|fmt_short_day) }}</span>{% if not stay.due and not stay.pending %}<span>{{ t('home.paid') }}</span>{% endif %}</div>
+    </div>
+    <div class="todo">
+        {{ payment_links(stay, here) }}
+        {% if id == 'departures' %}{{ check_out_form(stay, here, today) }}{% elif booking.status == 'pending' %}{{ confirm_form(stay, here, today) }}{% endif %}
+    </div>
+</li>
+{% endmacro %}
+
 <div class="day-lists">
     {% for id, title, stays, empty in [
         ('arrivals', t('home.arrivals'), arrivals, t('home.no_arrivals')),
@@ -22,22 +38,16 @@
     <section id="{{ id }}">
         <h2 class="section-title">{{ title }} <span class="count">{{ stays|length }}</span></h2>
         {% if stays %}
+        {% set shown = 5 if stays|length > 6 else 6 %}
         <ul class="day-list">
-            {% for stay in stays %}
-            {% set booking = stay.booking %}
-            <li>
-                {{ room_no(booking.room, room_colors) }}
-                <div class="about">
-                    <a class="who" href="/bookings/{{ booking.id }}/edit">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
-                    <div class="note">{% if id == 'arrivals' or booking.status == 'pending' %}{{ booking_status(booking.status) }}{% endif %}<span>{{ t('home.until', date=booking.check_out_date|fmt_short_day) if id == 'arrivals' else t('home.since', date=booking.check_in_date|fmt_short_day) }}</span>{% if not stay.due and not stay.pending %}<span>{{ t('home.paid') }}</span>{% endif %}</div>
-                </div>
-                <div class="todo">
-                    {{ payment_links(stay, here) }}
-                    {% if id == 'departures' %}{{ check_out_form(stay, here, today) }}{% elif booking.status == 'pending' %}{{ confirm_form(stay, here, today) }}{% endif %}
-                </div>
-            </li>
-            {% endfor %}
+            {% for stay in stays[:shown] %}{{ stay_row(stay, id) }}{% endfor %}
         </ul>
+        {% if stays|length > shown %}
+        <details class="day-more">
+            <summary>{{ tn('home.more', stays|length - shown) }}</summary>
+            <ul class="day-list">{% for stay in stays[shown:] %}{{ stay_row(stay, id) }}{% endfor %}</ul>
+        </details>
+        {% endif %}
         {% else %}
         <p class="text-muted">{{ empty }}</p>
         {% endif %}

@@ -49,7 +49,6 @@
   "home.room_arrival": "Arrives today",
   "home.room_departure": "Leaves today",
   "home.room_turnover": "Turnover",
-  "home.room_off": "Off sale",
   "home.room_free": "Free",
   "home.room_soon": "Waits for a guest",
   "home.ready_on": "ready on {date}",
@@ -57,5 +56,6 @@
   "home.no_bookings_ahead": "no bookings ahead",
   "home.arrives_on": "{guest}, {date}",
   "home.payment_saved": "Payment #{id}, {amount}: {status}.",
-  "home.leaves_early": "The stay was booked until {date}, the room will be free from today."
+  "home.leaves_early": "The stay was booked until {date}, the room will be free from today.",
+  "home.more": "{count} more|{count} more"
 }

@@ -267,6 +267,10 @@ class DeskService:
             )
         return sorted(floors.values(), key=lambda floor: int(floor.number) if floor.number else 0, reverse=True)
 
+    def states(self, today: Optional[date] = None) -> Dict[int, RoomToday]:
+        """Состояние каждого номера сегодня: одно и то же на этажах, в списке номеров и в отчёте."""
+        return {item.room.id: item for floor in self.floors(today) for item in floor.rooms}
+
     @staticmethod
     def _floor_number(room_number: str) -> Optional[str]:
         """Этаж из номера комнаты: 305 - третий, 1204 - двенадцатый; «А-7» этажа не говорит."""
@@ -287,10 +291,10 @@ class DeskService:
         for booking in holding:
             if 0 <= (today - booking.check_out_date).days < BUFFER_DAYS:
                 return RoomToday(room, "turnover", booking, booking.check_out_date + BUFFER)
-        if is_off_sale(room):
-            return RoomToday(room, "off")
         arrivals = [booking for booking in active if booking.check_in_date > today]
         upcoming = min(arrivals, key=lambda booking: booking.check_in_date, default=None)
+        if is_off_sale(room):
+            return RoomToday(room, "off", upcoming)
         if not upcoming:
             return RoomToday(room, "free")
         if (upcoming.check_in_date - today).days <= BUFFER_DAYS:

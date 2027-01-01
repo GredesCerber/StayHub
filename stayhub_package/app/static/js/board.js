@@ -13,7 +13,7 @@
 
     // Остановки в строке: номер, затем дни. В клетке - её ссылки; если через неё проходит
     // бронь или снятие с продажи, то их полоса; иначе сама клетка
-    const stops = [...board.querySelectorAll('tbody tr')].map(row =>
+    const stops = [...board.querySelectorAll('tbody tr:not(.type-row)')].map(row =>
         [...row.querySelectorAll('.room, td')].map(cell => {
             const own = [...cell.querySelectorAll('a')];
             const through = cell.dataset.for && document.getElementById(cell.dataset.for);

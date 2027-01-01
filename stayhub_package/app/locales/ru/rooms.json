@@ -3,14 +3,12 @@
   "rooms.add": "Добавить номер",
   "rooms.room_type": "Тип номера",
   "rooms.all_types": "Все типы",
-  "rooms.room_number": "Номер комнаты",
+  "rooms.room_number": "Номер",
   "rooms.type": "Тип",
   "rooms.capacity": "Вместимость",
   "rooms.price_per_night": "Цена/ночь",
-  "rooms.turnover_note": "Пауза 2 суток между заездами",
   "rooms.next_booking": "Ближайшая бронь:",
   "rooms.for_guest": "для {guest}",
-  "rooms.free_other_dates": "Свободен для других дат",
   "rooms.confirm_delete": "Удалить номер {number}?",
   "rooms.empty": "Номера не найдены.",
   "rooms.title_edit": "Редактирование номера",
@@ -29,7 +27,6 @@
   "rooms.submit_update": "Обновить номер",
   "rooms.submit_create": "Создать номер",
   "rooms.saved": "Номер {number} сохранён.",
-  "rooms.available_booked_from": "Свободен, бронь с {date}",
   "rooms.free_now": "Свободны сейчас",
   "rooms.not_free_now": "Сейчас недоступны"
 }

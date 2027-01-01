@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/saved.html" import saved_message %}
-{% from "base/ui.html" import room_no, filter_link, row_actions %}
+{% from "base/ui.html" import room_no, room_state, filter_link, row_actions %}
 
 {% block title %}{{ t('nav.rooms') }} - StayHub{% endblock %}
 
@@ -53,8 +53,8 @@
             </thead>
             <tbody>
                 {% for room in rooms %}
-                {% set status = room.status or ('available' if room.is_available else 'occupied') %}
-                {% set upcoming = upcoming_map.get(room.id) %}
+                {% set item = room_states[room.id] %}
+                {% set guest = item.booking.guest.first_name ~ ' ' ~ item.booking.guest.last_name if item.booking else '' %}
                 {% set matched = room_type_map.get(room.room_type|lower) %}
                 <tr{% if room.id == saved_id %} id="saved" class="table-success"{% endif %}>
                     <td class="cell-room" data-label="{{ t('rooms.room_number') }}"><a href="/rooms/{{ room.id }}/edit" class="d-block text-decoration-none">{{ room_no(room, room_colors) }}</a></td>
@@ -62,29 +62,16 @@
                     <td class="cell-extra num col-minor" data-label="{{ t('rooms.capacity') }}">{{ room.capacity }}</td>
                     <td class="cell-sum num fw-bold text-nowrap" data-label="{{ t('rooms.price_per_night') }}">{{ room.price_per_night|fmt_money }}</td>
                     <td class="cell-dates cell-long" data-label="{{ t('common.status') }}">
-                        {% if status == 'occupied' %}
-                        <span class="status status-occupied">{{ t('status.room.occupied') }}</span>
-                        {% elif status == 'turnover' %}
-                        <span class="status status-turnover">{{ t('status.room.turnover') }}</span>
-                        <div class="small text-muted">{{ t('rooms.turnover_note') }}</div>
-                        {% elif not room.is_available %}
-                        {# Занятым и готовящимся номерам доступность снимает сама программа, остальным - человек #}
-                        <span class="status status-unavailable">{{ t('status.room.unavailable') }}</span>
-                        {% elif status == 'reserved' %}
-                        <span class="status status-available">{{ t('rooms.available_booked_from', date=upcoming.check_in_date|fmt_date) if upcoming else t('status.room.reserved') }}</span>
-                        {% else %}
-                        <span class="status status-available">{{ t('status.room.available') }}</span>
-                        {% endif %}
-                        {% if status == 'reserved' %}
+                        {{ room_state(item.state) }}
                         <div class="small text-muted">
-                            {% if upcoming %}
-                            {{ t('rooms.next_booking') }} {{ fmt_range(upcoming.check_in_date, upcoming.check_out_date) }}
-                            {% if upcoming.guest %}{{ t('rooms.for_guest', guest=(upcoming.guest.first_name ~ ' ' ~ upcoming.guest.last_name)|trim) }}{% endif %}
-                            {% else %}
-                            {{ t('rooms.free_other_dates') }}
+                            {% if item.state in ('occupied', 'arrival', 'departure') %}
+                            {{ guest }}{% if item.state != 'departure' %}, {{ t('home.until', date=item.until|fmt_short_day) }}{% endif %}
+                            {% elif item.state == 'turnover' %}
+                            {{ t('home.ready_on', date=item.until|fmt_short_day) }}
+                            {% elif item.booking %}
+                            {{ t('rooms.next_booking') }} {{ fmt_range(item.booking.check_in_date, item.booking.check_out_date) }} {{ t('rooms.for_guest', guest=guest) }}
                             {% endif %}
                         </div>
-                        {% endif %}
                     </td>
                     <td class="cell-extra text-muted col-minor" data-label="{{ t('common.description') }}">{{ room.description or '-' }}</td>
                     <td class="cell-extra" data-label="{{ t('common.actions') }}">{{ row_actions('/rooms/' ~ room.id, t('rooms.confirm_delete', number=room.room_number)) }}</td>

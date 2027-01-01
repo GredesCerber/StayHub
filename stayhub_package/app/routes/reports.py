@@ -6,6 +6,7 @@ from typing import Optional
 
 from app import charts
 from app.core.dependencies import get_db, get_room_colors
+from app.services.desk_service import DeskService
 from app.services.report_service import ReportService
 from app.services.room_service import door_order
 
@@ -67,6 +68,7 @@ def occupancy_report(
         "occupied_count": report.occupied_rooms,
         "total_rooms": report.total_rooms,
         "target_date": target_date or date.today(),
+        "room_states": DeskService(service.db).states() if target_date in (None, date.today()) else None,
         "room_colors": room_colors
     })
 

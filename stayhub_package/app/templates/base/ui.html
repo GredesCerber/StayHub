@@ -3,6 +3,15 @@
 <span class="room-no rt-{{ room_color(room.room_type, colors) }}"><strong>{{ room.room_number }}</strong></span>
 {%- endmacro %}
 
+{# Состояние номера сегодня (RoomToday.state): одни слова на этажах, в списке номеров и в отчёте #}
+{% macro room_state_name(state) -%}
+{{ {'occupied': t('home.room_occupied'), 'arrival': t('home.room_arrival'), 'departure': t('home.room_departure'),
+    'turnover': t('home.room_turnover'), 'off': t('home.off_sale'), 'soon': t('home.room_soon'), 'free': t('home.room_free')}[state] }}
+{%- endmacro %}
+{% macro room_state(state) -%}
+<span class="status status-{{ state }}">{{ room_state_name(state) }}</span>
+{%- endmacro %}
+
 {% macro booking_status(status) -%}
 <span class="status status-{{ status }}">{{ t('status.booking.' ~ status) if status in ('pending', 'confirmed', 'completed', 'cancelled') else status }}</span>
 {%- endmacro %}

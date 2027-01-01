@@ -54,7 +54,7 @@
                 <label for="check_in_date" class="form-label">{{ t('bookings.check_in_date') }} *</label>
                 <input type="date" class="form-control" id="check_in_date" name="check_in_date" 
                     value="{{ (booking.check_in_date if booking and not form else default_check_in)|default('') }}" min="{{ min_check_in|default('') }}" required>
-                <div class="form-text">{{ t('bookings.check_in_hint') }}</div>
+                {% if not booking or booking.check_in_date >= today %}<div class="form-text">{{ t('bookings.check_in_hint') }}</div>{% endif %}
             </div>
             
             <div class="col-md-6 mb-3">

@@ -1,8 +1,5 @@
 {# Номера сегодня, по этажам: состояние видно по заливке и названо словом #}
-{% set states = {
-    'occupied': t('home.room_occupied'), 'arrival': t('home.room_arrival'), 'departure': t('home.room_departure'),
-    'turnover': t('home.room_turnover'), 'off': t('home.room_off'), 'soon': t('home.room_soon'), 'free': t('home.room_free'),
-} %}
+{% from "base/ui.html" import room_state_name %}
 <div class="floors">
     {% for floor in floors %}
     <section class="floor" aria-label="{{ t('home.floor', number=floor.number) if floor.number else t('home.no_floor') }}">
@@ -14,7 +11,7 @@
             <li>
                 <a class="tile tile-{{ item.state }} rt-{{ room_color(item.room.room_type, room_colors) }}" href="{{ href }}">
                     <strong>{{ item.room.room_number }}</strong>
-                    <span class="state">{{ states[item.state] }}</span>
+                    <span class="state">{{ room_state_name(item.state) }}</span>
                     <span class="detail">
                         {%- if item.state in ('occupied', 'arrival') %}<b>{{ guest }}</b> {{ t('home.until', date=item.until|fmt_short_day|replace(' ', '\u00a0')) }}
                         {%- elif item.state == 'departure' %}<b>{{ guest }}</b>

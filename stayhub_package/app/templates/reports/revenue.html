@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/ui.html" import report_tabs, figure, payment_method %}
+{% from "base/ui.html" import report_tabs, figure, payment_method, payment_status %}
 {% from "reports/charts.html" import bar_list %}
 
 {% block title %}{{ t('reports.revenue_report') }} - StayHub{% endblock %}
@@ -64,8 +64,8 @@
                 {% for payment in recent_payments %}
                 <tr>
                     <td class="text-nowrap">{{ payment.payment_date|fmt_date }}</td>
-                    <td>{{ payment_method(payment.payment_method) }}</td>
-                    <td class="num fw-bold">{{ payment.amount|fmt_money }}</td>
+                    <td>{{ payment_method(payment.payment_method) }}<div class="small text-muted">{{ payment_status(payment.status) }}</div></td>
+                    <td class="num fw-bold text-nowrap">{{ payment.amount|fmt_money }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

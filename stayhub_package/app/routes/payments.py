@@ -128,9 +128,7 @@ def payments_list(
     room_colors: dict = Depends(get_room_colors)
 ):
     """Список платежей с фильтрами."""
-    payments = service.get_all_payments(limit=None)
-    if status or payment_method:  # отобранное идёт с последних платежей
-        payments = sorted(payments, key=lambda payment: payment.payment_date, reverse=True)
+    payments = sorted(service.get_all_payments(limit=None), key=lambda payment: payment.payment_date, reverse=True)
     found = ListFilter(
         request, payments,
         status=lambda payment: payment.status,

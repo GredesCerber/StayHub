@@ -234,10 +234,10 @@ def format_short_day(value: date, lang: str | None = None, year: bool = True) ->
 
 
 def format_range(start: date, end: date, lang: str | None = None) -> str:
-    """Период коротко: 'Jan 1 – 4', '1 – 4 янв', '30 дек 2026 – 3 янв'."""
+    """Период коротко: 'Jan 1 – 4', '1 – 4 янв', '29 авг – 4 сен 2026', '30 дек 2026 – 3 янв'."""
     lang = lang or current_language.get()
     if (start.year, start.month) != (end.year, end.month):
-        return f"{format_short_day(start, lang)} – {format_short_day(end, lang)}"
+        return f"{format_short_day(start, lang, year=start.year != end.year)} – {format_short_day(end, lang)}"
     text = t("date.range_in_month", lang, start=start.day, end=end.day, month=format_month(start, lang))
     return text if start.year == date.today().year else t("date.with_year", lang, day=text, year=start.year)
 
