@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/saved.html" import saved_message %}
-{% from "base/ui.html" import room_no, room_state, filter_link, row_actions %}
+{% from "base/ui.html" import room_no, room_state, filter_link, row_actions, sort_th %}
 
 {% block title %}{{ t('nav.rooms') }} - StayHub{% endblock %}
 
@@ -22,12 +22,28 @@
 {{ saved_message(t('rooms.saved', number=room.room_number)) }}
 {% endfor %}
 
+<form method="get" class="list-search" role="search">
+    <input type="search" name="q" value="{{ search_query }}" class="form-control" aria-label="{{ t('rooms.search_label') }}" title="{{ t('rooms.search_label') }}" placeholder="{{ t('rooms.search_placeholder') }}">
+    <button type="submit" class="btn btn-primary">{{ t('rooms.find') }}</button>
+    {% if search_query %}
+    <a href="/rooms" class="btn btn-outline-secondary">{{ t('common.reset') }}</a>
+    {% endif %}
+    {% for name in ('room_type', 'is_available', 'today', 'sort', 'direction') if request.query_params.get(name) %}
+    <input type="hidden" name="{{ name }}" value="{{ request.query_params.get(name) }}">
+    {% endfor %}
+</form>
+
 <div class="list-layout">
     <div class="filters">
         <h2>{{ t('common.status') }}</h2>
         <ul>
             {% for item in availability_filters %}
             {{ filter_link(item.href, {none: t('common.all'), 'true': t('rooms.free_now'), 'false': t('rooms.not_free_now')}.get(item.value, item.value), item.count, item.active) }}
+            {% endfor %}
+        </ul>
+        <ul class="filters-today" aria-label="{{ t('rooms.today_filters') }}">
+            {% for item in today_filters %}
+            {{ filter_link(item.href, {'arrival': t('rooms.arriving_today'), 'departure': t('rooms.leaving_today')}.get(item.value, item.value), item.count, item.active) }}
             {% endfor %}
         </ul>
         <h2>{{ t('rooms.room_type') }}</h2>
@@ -39,14 +55,14 @@
     </div>
 
     <div>
-        <table class="table table-hover table-cards rows-compact">
+        <table class="table table-hover table-cards table-cards-sort rows-compact">
             <thead>
                 <tr>
-                    <th>{{ t('rooms.room_number') }}</th>
-                    <th>{{ t('rooms.type') }}</th>
-                    <th class="num col-minor">{{ t('rooms.capacity') }}</th>
-                    <th class="num">{{ t('rooms.price_per_night') }}</th>
-                    <th>{{ t('common.status') }}</th>
+                    {{ sort_th(sorting, 'number', t('rooms.room_number')) }}
+                    {{ sort_th(sorting, 'type', t('rooms.type')) }}
+                    {{ sort_th(sorting, 'capacity', t('rooms.capacity'), 'num col-minor') }}
+                    {{ sort_th(sorting, 'price', t('rooms.price_per_night'), 'num') }}
+                    {{ sort_th(sorting, 'status', t('common.status')) }}
                     <th class="col-minor">{{ t('common.description') }}</th>
                     <th><span class="visually-hidden">{{ t('common.actions') }}</span></th>
                 </tr>
@@ -77,7 +93,7 @@
                     <td class="cell-extra" data-label="{{ t('common.actions') }}">{{ row_actions('/rooms/' ~ room.id, t('rooms.confirm_delete', number=room.room_number)) }}</td>
                 </tr>
                 {% else %}
-                <tr class="row-empty"><td colspan="7" class="empty">{{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a></td></tr>
+                <tr class="row-empty"><td colspan="7" class="empty">{% if search_query or request.query_params.get('today') or request.query_params.get('room_type') or request.query_params.get('is_available') %}{{ t('rooms.nothing_found') }} <a href="/rooms">{{ t('rooms.show_all') }}</a>{% else %}{{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a>{% endif %}</td></tr>
                 {% endfor %}
             </tbody>
         </table>

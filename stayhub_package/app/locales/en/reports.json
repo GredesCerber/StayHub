@@ -60,5 +60,14 @@
   "reports.by_type_today": "Occupied today by room type",
   "reports.of_rooms": "{occupied} of {total}",
   "reports.no_rooms": "No rooms yet.",
-  "reports.no_revenue": "No completed payments yet."
+  "reports.no_revenue": "No completed payments yet.",
+  "reports.vs_more": "More than usual",
+  "reports.vs_less": "Less than usual",
+  "reports.vs_usual": "As usual",
+  "reports.vs_thin": "Too little data to compare",
+  "reports.vs_current": "{range}: {amount} received.",
+  "reports.vs_basis": "Usual: {low} to {high}, the three previous periods of the same length ({range}).",
+  "reports.vs_thin_basis": "A comparison needs at least {count} payments in each of the three previous periods of the same length.",
+  "reports.vs_details": "Revenue report",
+  "reports.vs_title": "Compared with usual"
 }

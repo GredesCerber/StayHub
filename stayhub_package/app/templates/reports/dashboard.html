@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/ui.html" import report_tabs, figure %}
+{% from "base/ui.html" import report_tabs, figure, revenue_vs_usual %}
 {% from "reports/charts.html" import line_chart, column_chart, bar_list %}
 
 {% block title %}{{ t('reports.dashboard_title') }} - StayHub{% endblock %}
@@ -17,6 +17,8 @@
     {{ figure(total_rooms, t('reports.total_rooms')) }}
     {{ figure(total_guests, t('reports.total_guests')) }}
 </div>
+
+{{ revenue_vs_usual(comparison, link=True) }}
 
 <div class="report-grid">
     <section class="full" id="occupancy">

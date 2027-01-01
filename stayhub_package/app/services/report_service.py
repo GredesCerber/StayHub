@@ -51,6 +51,38 @@ class RevenueReport:
 
 
 @dataclass
+class RevenuePeriod:
+    start: date
+    end: date
+    total: float
+    count: int
+
+
+@dataclass
+class RevenueComparison:
+    """Доход за период рядом с обычным: тремя такими же периодами перед ним.
+
+    verdict: more, usual, less - или thin, когда в каком-то из прошлых периодов слишком мало платежей для вывода.
+    """
+
+    current: RevenuePeriod
+    previous: List[RevenuePeriod]
+    verdict: str
+
+    @property
+    def low(self) -> float:
+        return min(period.total for period in self.previous)
+
+    @property
+    def high(self) -> float:
+        return max(period.total for period in self.previous)
+
+    @property
+    def days(self) -> int:
+        return (self.current.end - self.current.start).days + 1
+
+
+@dataclass
 class ServiceUsageReport:
     """Отчёт по использованию услуг: список популярных ограничен, итоги - по всем услугам."""
     most_used_services: List[Dict[str, Any]]
@@ -213,6 +245,50 @@ class ReportService:
             monthly_revenue=monthly_revenue
         )
     
+    # Сравнение с обычным: сколько прошлых периодов берём и сколько платежей в каждом нужно для вывода
+    COMPARE_PERIODS = 3
+    COMPARE_MIN_PAYMENTS = 3
+    COMPARE_DEFAULT_DAYS = 30
+
+    def _revenue_period(self, start: date, end: date) -> RevenuePeriod:
+        payments = self.payment_repository.search(status="completed", start_date=start, end_date=end)
+        return RevenuePeriod(start, end, round(sum(p.amount for p in payments), 2), len(payments))
+
+    def get_revenue_comparison(
+        self,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
+        today: Optional[date] = None,
+    ) -> Optional[RevenueComparison]:
+        """Сравнить доход за период с тремя такими же периодами перед ним.
+
+        Считаем только прошедшие дни: сегодняшний ещё не закончился и занизил бы сумму.
+        Без дат - последние 30 полных дней. None - в периоде нет ни одного прошедшего дня.
+        """
+        yesterday = (today or date.today()) - timedelta(days=1)
+        end = min(end_date, yesterday) if end_date else yesterday
+        try:
+            start = start_date or end - timedelta(days=self.COMPARE_DEFAULT_DAYS - 1)
+            if start > end:
+                return None
+            length = timedelta(days=(end - start).days + 1)
+            previous = [
+                self._revenue_period(start - length * step, end - length * step)
+                for step in range(1, self.COMPARE_PERIODS + 1)
+            ]
+        except OverflowError:  # период у самого начала календаря или длиной в тысячелетия: сравнивать не с чем
+            return None
+        current = self._revenue_period(start, end)
+        if any(period.count < self.COMPARE_MIN_PAYMENTS for period in previous):
+            verdict = "thin"
+        elif current.total > max(period.total for period in previous):
+            verdict = "more"
+        elif current.total < min(period.total for period in previous):
+            verdict = "less"
+        else:
+            verdict = "usual"
+        return RevenueComparison(current, previous, verdict)
+
     def get_service_usage_report(self) -> ServiceUsageReport:
         """Получить статистику использования услуг."""
         used = self.booking_service_repository.get_most_used_services(limit=None)

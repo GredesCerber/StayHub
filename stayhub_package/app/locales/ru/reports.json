@@ -60,5 +60,14 @@
   "reports.by_type_today": "Занято сегодня по типам номеров",
   "reports.of_rooms": "{occupied} из {total}",
   "reports.no_rooms": "Номеров пока нет.",
-  "reports.no_revenue": "Завершённых платежей пока нет."
+  "reports.no_revenue": "Завершённых платежей пока нет.",
+  "reports.vs_more": "Больше обычного",
+  "reports.vs_less": "Меньше обычного",
+  "reports.vs_usual": "Как обычно",
+  "reports.vs_thin": "Мало данных для сравнения",
+  "reports.vs_current": "{range}: получено {amount}.",
+  "reports.vs_basis": "Обычно от {low} до {high}: три предыдущих периода той же длины ({range}).",
+  "reports.vs_thin_basis": "Для сравнения нужно хотя бы {count} платежа в каждом из трёх предыдущих периодов той же длины.",
+  "reports.vs_details": "Отчёт по доходам",
+  "reports.vs_title": "По сравнению с обычным"
 }

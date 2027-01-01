@@ -178,7 +178,13 @@ const open = async () => {
     try {
         navigator.serviceWorker.addEventListener('message', answer);
         navigator.serviceWorker.startMessages();
-        await navigator.serviceWorker.register(`${base}sw.js`, { scope: base, updateViaCache: 'none' });
+        try {
+            await navigator.serviceWorker.register(`${base}sw.js`, { scope: base, updateViaCache: 'none' });
+        } catch (error) {
+            // Все возможности на месте, но браузер не пускает service worker: так делают встроенные браузеры
+            // других программ и строгие настройки приватности. Старым браузер тут не назовёшь.
+            return fail('failed_blocked', error);
+        }
         const { active } = await navigator.serviceWorker.ready;
         if (!navigator.serviceWorker.controller) {
             // Первый заход или обновление с Shift: просим взять страницу под управление

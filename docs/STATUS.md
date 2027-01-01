@@ -35,6 +35,7 @@ Goal: a portfolio-ready repo that a recruiter can open, read and run in a few mi
 In scope: the bug fixes listed above (except the "design quirks"), testability, tests, CI, dependency update, bilingual README with screenshots, repo description and topics, a clean-machine run check.
 Out of scope: new features, authentication, payment accounting redesign, a migration framework (Alembic), restructuring the `stayhub_package/` folder layout, a public demo deploy (separate "да").
 Reopened by the user on 2027-01-01 for exactly three things: a new look, a room-by-day booking grid with report charts, and a prepared (not published) browser demo. Everything else in this line stays out of scope.
+Reopened again by the user on 2027-01-01 for four items from a demo visitor's feedback: sorting the Rooms table by column, "Arriving today" / "Leaving today" filters on Rooms, searching Rooms by room number or today's guest, and calmer interface feedback with a revenue comparison against usual in the reports. Not in scope (user's decision): a staff section, shifts, roles or other new sections; the chosen look stays.
 
 Steps (each is one branch and PR, merged after its checks pass):
 1. `docs/project-handoff` - `AGENTS.md`, `CLAUDE.md`, this `STATUS.md`.
@@ -52,7 +53,7 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- none
+- 2027-01-01 Branch `feat/rooms-find-sort-motion`, draft PR: the four feedback items above. Merging and republishing the demo wait for the user's "да".
 
 ## Done recently
 - 2027-01-01 The browser demo is published with the owner's "да": https://gredescerber.github.io/StayHub/ (GitHub Pages, source "GitHub Actions"). Checked there in Chromium, desktop and phone width: first visit to an inner page, booking, refused overlap, reload, reset, both languages. Both READMEs got the demo button (`docs/demo/button.html`).
@@ -81,6 +82,10 @@ Risks:
 - 2026-12-21 Bilingual interface (PR #7, merged after green CI and the user's "да"): every template, flash/validation/API error message, status label and report caption goes through `t()`; EN | RU switch in the navbar; `seed_data.py --lang en`; screenshots retaken in both languages.
 
 ## Decisions
+- 2027-01-01 - Rooms filters "Arriving today" / "Leaving today" take their rooms from `DeskService.arrivals()` / `departures()`, the lists the front desk shows, not from the room state: a room with a departure and an arrival on the same day shows the state "arrival", so the state alone would undercount departures. `ListFilter` keys may now return several values, and a filter without an "All" link is switched off by clicking it again.
+- 2027-01-01 - Rooms search matches the room number or the guest who stays, arrives or leaves today; the guest of a later booking of a free room is not matched.
+- 2027-01-01 - Revenue compared with usual: the last 30 complete days (or the chosen period, cut at yesterday) against the three previous periods of the same length; "more" or "less" only outside their lowest and highest totals, no verdict when one of them has fewer than 3 payments. The basis (dates and range) is always shown.
+- 2027-01-01 - Delete and status confirmations open next to the button (`static/js/confirm.js`); the form keeps a plain `confirm()` fallback in `onsubmit` if the script does not load.
 - 2026-12-31 - SQLite foreign keys stay off: links are checked in the services, which also explain a refusal. Turning them on could break work with an existing database that already holds a broken link.
 - 2026-12-21 - i18n without Babel/gettext: flat JSON dictionaries `app/locales/<lang>/<area>.json`, `t(key, **params)` and `tn(key, count)` (plural forms separated by `|`: 2 in en, 3 in ru) in `app/i18n.py`. Why: about 300 strings, no compile step or extra dependency, a completeness test is a set comparison, and per-area files let several people edit without conflicts (advisor review agreed). Language per request: cookie `stayhub_lang` -> `Accept-Language` -> English, set by a pure ASGI middleware into a ContextVar, so services and Pydantic validators translate their messages too (API `detail` follows the request language). Dates/numbers/money formatted by small hand-written filters (`fmt_date`, `fmt_money`, `fmt_number`); currency stays `$` in both languages.
 - 2026-12-21 - Demo data in both languages (`seed_data.py --lang en|ru`, default `ru`, launcher asks): same rows, numbers and dates, only texts differ, so English screenshots show no Cyrillic. Swagger descriptions stay Russian (out of scope).
@@ -101,6 +106,7 @@ Nothing is planned for the agent: only new real breakage gets fixed. Waiting for
 - Should taking a room off sale stop new bookings? Now it is only a mark (the grid does not offer such a room, the booking form accepts it with a note): bookings are checked by dates, and the next change of a booking in this room clears the mark, because the same field holds the calculated availability. Needs a new column.
 
 ## Gotchas
+- The built-in browser of the Claude app cannot run the demo: it refuses to register the service worker ("An unknown error occurred when fetching the script") although `sw.js` is served with 200. The demo now says that the browser blocked its background helper instead of calling it old.
 - Retake the screenshots and the banner: `python docs/demo/take_pictures.py` (the same needs, without ffmpeg). `docs/screenshots/*/api-docs.jpeg` is taken by hand.
 - Re-record the demo GIF after UI changes: `python docs/demo/record_demo.py` (dev-only; needs `requirements.txt`, Playwright - tested with 1.63.0 - its Chromium, and ffmpeg on PATH). It uses its own temporary database and server. The GIF is assembled from screenshots, so timings are set in the script; a changed selector or room type name in the seed data needs the script updated.
 - Run the app and tests from `stayhub_package/`.
