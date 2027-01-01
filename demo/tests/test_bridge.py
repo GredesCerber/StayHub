@@ -88,6 +88,19 @@ def test_language_switch_changes_the_data_only_while_nothing_was_changed(demo):
     assert "Ivan" in _get(demo, "/guests/")["body"].decode() and len(_bookings(demo)) == 65
 
 
+def test_refused_delete_is_not_a_change(demo):
+    answer = asyncio.run(demo.handle("POST", "/guests/1/delete", FORM))
+    assert answer["status"] == 303 and "error=" in answer["headers"]["location"]
+    _get(demo, "/lang/en")
+    assert "Ivan" in _get(demo, "/guests/")["body"].decode()
+
+
+def test_api_description_is_asked_inside_the_site_folder(demo):
+    for url in ("/docs", "/redoc"):
+        page = _get(demo, url)["body"].decode()
+        assert "/StayHub/openapi.json" in page and not re.search(r"['\"]/openapi\.json", page)
+
+
 def test_text_typed_by_a_visitor_is_not_rewritten(demo):
     form = {"first_name": 'X href="/rooms"', "last_name": "Y", "email": "x@example.com"}
     assert asyncio.run(demo.handle("POST", "/guests/new", FORM, urlencode(form).encode()))["status"] == 303
