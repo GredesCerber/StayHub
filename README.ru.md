@@ -126,7 +126,7 @@ python demo/build.py    # складывает файлы в demo/dist
 python demo/serve.py    # показывает их на http://localhost:8200/StayHub/
 ```
 
-При первом заходе скачивается около 14 МБ. Нужны Chrome или Edge 112, Firefox 113, Safari 16.4 или новее; проверено пока только в Chromium.
+При первом заходе скачивается около 14 МБ. Нужны Chrome или Edge 112, Firefox 114, Safari 16.4 или новее; проверено пока только в Chromium.
 
 </details>
 

@@ -126,7 +126,7 @@ python demo/build.py    # puts the files into demo/dist
 python demo/serve.py    # shows them at http://localhost:8200/StayHub/
 ```
 
-The first visit downloads about 14 MB. It takes Chrome or Edge 112, Firefox 113, Safari 16.4 or newer; it has been tried only in Chromium so far.
+The first visit downloads about 14 MB. It takes Chrome or Edge 112, Firefox 114, Safari 16.4 or newer; it has been tried only in Chromium so far.
 
 </details>
 
