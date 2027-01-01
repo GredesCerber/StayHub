@@ -1,0 +1,23 @@
+{
+  "title": "StayHub demo",
+  "name": "Demo",
+  "note": "Guests and money are made up. Whatever you change stays in this browser and starts afresh every day.",
+  "note_short": "Demo, made-up data",
+  "reset": "Start over",
+  "reset_ask": "Bring back the original data? Everything you changed in the demo will be lost.",
+  "code": "Code on GitHub",
+  "code_short": "Code",
+  "frame": "StayHub application",
+  "loading": "Starting StayHub right in your browser",
+  "loading_note": "The first visit downloads about {size} MB, later ones are faster.",
+  "step_download": "Downloading",
+  "step_start": "Switching the application on",
+  "step_data": "Checking in made-up guests",
+  "step_wait": "The demo is open in another tab, joining it",
+  "failed": "The demo did not start",
+  "failed_old": "This browser lacks what the demo needs. Use Chrome or Edge 112, Firefox 114, Safari 16.4 or newer. The demo does not work in a private window of Firefox either.",
+  "failed_load": "The application could not be downloaded or started. Check the connection and try again.",
+  "retry": "Try again",
+  "pictures": "See pictures and description",
+  "no_js": "The demo runs the application right in the browser, which takes JavaScript."
+}

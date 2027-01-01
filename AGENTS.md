@@ -12,6 +12,7 @@ Educational hotel / hostel management system (rooms, room types, guests, booking
 ## Layout
 - `stayhub_package/app/` - `models/` (SQLAlchemy), `schemas/` (Pydantic), `repositories/` (DB access), `services/` (business rules: overlap check, 2-night turnover window, cost), `routes/` (HTML pages + `/…/api` JSON endpoints per entity), `templates/`, `static/`, `core/` (dependencies, validators, exceptions).
 - `stayhub_package/seed_data.py` - demo data.
+- `demo/` - the browser demo for GitHub Pages: the unmodified app on Pyodide. `build.py` makes `demo/dist`, `serve.py` shows it locally under `/StayHub/`, `check.mjs` walks through it in Chromium, `tests/` test `bridge.py` (run apart from the app tests: `python -m pytest demo/tests`). The app must not know about the demo.
 - `docs/STATUS.md` - current state, plan, next steps.
 
 ## Conventions
@@ -20,7 +21,7 @@ Educational hotel / hostel management system (rooms, room types, guests, booking
 - Branches + pull requests; never push straight to `main`.
 
 ## Approval in this project
-- Deploying a public demo needs the user's explicit "да" first.
+- Deploying a public demo needs the user's explicit "да" first. `.github/workflows/demo.yml` publishes only when started by hand on `main`, and only after the owner has switched GitHub Pages on.
 - Do not change the repository's visibility and do not create new repositories.
 
 ## More

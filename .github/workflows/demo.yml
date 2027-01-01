@@ -1,0 +1,55 @@
+name: demo
+
+# Pull requests: build the browser demo and walk through it as a visitor would.
+# Publishing is a manual step: Actions -> demo -> Run workflow on main. It needs GitHub Pages
+# to be switched on first (Settings -> Pages -> Source: GitHub Actions).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["demo/**", "stayhub_package/**", ".github/workflows/demo.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: stayhub_package/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: |
+          python -m pip install -r stayhub_package/requirements-dev.txt
+          npm install --no-save --no-package-lock --prefix demo playwright@1.63.0
+          npx --prefix demo playwright install --with-deps chromium
+      - name: Test the bridge
+        run: python -m pytest -v demo/tests
+      - name: Build
+        run: python demo/build.py
+      - name: Walk through the demo
+        run: node demo/check.mjs
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          path: demo/dist
+
+  publish:
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
