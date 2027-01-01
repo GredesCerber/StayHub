@@ -1,0 +1,47 @@
+/* Рамка демо: полоска с пояснением сверху, под ней сама программа */
+@font-face { font-family: Geologica; font-weight: 100 900; font-display: swap; src: url(../static/fonts/geologica-cyrillic.woff2) format("woff2"); unicode-range: U+301, U+400-45F, U+490-491, U+4B0-4B1, U+2116; }
+@font-face { font-family: Geologica; font-weight: 100 900; font-display: swap; src: url(../static/fonts/geologica-latin.woff2) format("woff2"); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { height: 100%; }
+body { margin: 0; height: 100%; height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #111; font: 400 1rem/1.4 Geologica, system-ui, sans-serif; }
+a { color: inherit; text-underline-offset: 0.2em; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+
+.bar { flex: none; display: flex; align-items: center; gap: 0.35rem 1.25rem; min-height: 44px; padding: 0 1.75rem; background: #111; color: #fff; font-size: 0.875rem; line-height: 1.25; }
+.bar p { flex: 1; margin: 0; }
+.bar b { margin-right: 0.5rem; }
+.bar .short { display: none; }
+.bar button { flex: none; min-height: 32px; padding: 0 0.9rem; border: 1.5px solid #fff; border-radius: 99px; background: none; font-weight: 600; }
+.bar button:hover { background: #fff; color: #111; }
+.bar a { flex: none; padding: 0.5rem 0; }
+.bar :focus-visible { outline-color: #fff; }
+
+iframe { flex: 1; width: 100%; min-height: 0; border: 0; }
+
+.start { position: fixed; inset: 0; z-index: 1; overflow: auto; background: #fff; display: grid; align-content: center; padding: 2rem 1.75rem; }
+.start > div { width: 100%; max-width: 40rem; margin: 0 auto; }
+.brand { display: inline-block; margin: 0 0 1.5rem; padding: 0.4rem 0.9rem; border-radius: 10px; background: #ff5a1f; font-size: 1.35rem; font-weight: 850; letter-spacing: -0.045em; }
+.start h1 { margin: 0 0 0.75rem; font-size: clamp(1.9rem, 1.4rem + 2vw, 2.9rem); font-weight: 800; letter-spacing: -0.045em; line-height: 1.08; text-wrap: balance; }
+.start p { margin: 0 0 1rem; }
+progress { display: block; width: 100%; height: 14px; margin: 1.75rem 0 0.75rem; appearance: none; border: 1.5px solid #111; border-radius: 99px; background: #fff; overflow: hidden; }
+progress::-webkit-progress-bar { background: #fff; }
+progress::-webkit-progress-value { background: #111; }
+progress::-moz-progress-bar { background: #111; }
+#step { min-height: 1.4em; color: #555; font-variant-numeric: tabular-nums; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.ways button { min-height: 46px; padding: 0 1.4rem; border: 0; border-radius: 99px; background: #111; color: #fff; font-weight: 650; }
+
+@media (max-width: 1000px) {
+    .bar { padding: 0 1rem; gap: 0.35rem 0.9rem; }
+    .bar .long { display: none; }
+    .bar .short { display: inline; }
+    .start { padding-inline: 1rem; }
+}
+@media (pointer: coarse) {
+    .bar { min-height: 52px; }
+    .bar button { min-height: 44px; }
+    .bar a { padding: 0.75rem 0; }
+}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>StayHub demo</title>
+    <meta name="description" content="StayHub, a hotel front desk: try it in the browser with made-up data.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff5a1f'/%3E%3Cpath d='M5 9h13v6H5zM14 18h13v6H14z' fill='%23111'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="{{assets}}shell.css">
+</head>
+<body>
+    <header class="bar" hidden>
+        <p><span class="long"><b data-text="name"></b> <span data-text="note"></span></span><span class="short" data-text="note_short"></span></p>
+        <button type="button" id="reset" data-text="reset"></button>
+        <a href="{{repository}}"><span class="long" data-text="code"></span><span class="short" data-text="code_short"></span></a>
+    </header>
+    <main class="start" id="start">
+        <div>
+            <p class="brand">StayHub</p>
+            <h1 data-text="loading"></h1>
+            <p id="about" data-text="loading_note"></p>
+            <progress id="progress" max="100"></progress>
+            <p id="step" role="status"></p>
+            <p class="ways" id="ways" hidden>
+                <button type="button" id="retry" data-text="retry"></button>
+                <a href="{{repository}}#readme" data-text="pictures"></a>
+            </p>
+            <noscript><p>{{no_js}}</p></noscript>
+        </div>
+    </main>
+    <iframe id="app" hidden></iframe>
+    <script type="application/json" id="config">{{config}}</script>
+    <script type="module" src="{{assets}}shell.js"></script>
+</body>
+</html>
