@@ -279,11 +279,11 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
 .tabs a { flex: none; min-height: 40px; display: flex; align-items: center; padding: 0 1rem; border-radius: 99px; text-decoration: none; font-weight: 600; border: 1.5px solid transparent; }
 .tabs a:hover { border-color: var(--ink); }
 .tabs a[aria-current] { background: var(--ink); color: #fff; }
-.figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem 2.25rem; margin-bottom: 2.25rem; }
+.figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.25rem clamp(1.5rem, 2.3vw, 2.25rem); margin-bottom: 2.25rem; }
 .figures > div { color: #333; }
 .figures strong { padding-bottom: 0.12em; }
 .figures strong { display: block; font-size: clamp(1.8rem, 1.2rem + 1.8vw, 2.9rem); font-weight: 850; letter-spacing: -0.05em; line-height: 1.05; color: var(--ink); }
-.figures .lead-figure strong { font-size: clamp(4rem, 3rem + 4vw, 5.75rem); line-height: 0.95; }
+.figures .lead-figure strong { font-size: clamp(3.5rem, 5.6vw, 5.75rem); line-height: 0.95; }
 .report-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2.25rem 2.5rem; }
 .report-grid > .wide { grid-column: span 7; }
 .report-grid > .narrow { grid-column: span 5; }
@@ -326,6 +326,7 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
 
 @media screen and (max-width: 1199.98px) {
     .list-layout { grid-template-columns: 180px minmax(0, 1fr); gap: 1.5rem; }
+    .figures .lead-figure { flex-basis: 100%; }
 }
 
 /* Между телефоном и широким экраном таблица оставляет главное; остальное - на странице записи */
@@ -399,7 +400,6 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
     .page-head { margin-bottom: 1.1rem; }
     .tabs { margin-right: -1rem; padding-right: 2.5rem; -webkit-mask-image: var(--more); mask-image: var(--more); }
     .figures { gap: 1rem 1.75rem; margin-bottom: 1.5rem; }
-    .figures .lead-figure { flex-basis: 100%; }
 
     .table-cards, .table-cards tbody { display: block; }
     .table-cards:not(.table-cards-sort) thead, .table-cards-sort th:last-child { display: none; }
