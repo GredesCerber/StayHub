@@ -3,7 +3,6 @@
 
 const { base, assets, texts, size, build } = JSON.parse(document.getElementById('config').textContent);
 const LOCK = 'stayhub-demo';
-const find = id => document.getElementById(id);
 const frame = find('app');
 const bar = document.querySelector('.bar');
 
@@ -22,18 +21,21 @@ const say = () => {
 };
 say();
 
-const step = (key, values) => { find('step').textContent = t(key, values); };
+const step = (key, percent) => {
+    if (find('step').textContent !== t(key)) find('step').textContent = t(key);
+    find('percent').textContent = percent === undefined ? '' : `${percent}%`;
+};
+
+window.started = true;  // дальше об ошибках говорит этот файл, а не запасной скрипт в index.html
+let failed = false;
 
 const fail = (reason, error) => {
     if (error) console.error(error);
+    failed = true;
     frame.hidden = bar.hidden = true;
     find('start').hidden = false;
-    document.querySelector('.start h1').textContent = t('failed');
-    find('about').textContent = t(reason);
-    find('progress').hidden = find('step').hidden = true;
-    find('ways').hidden = false;
+    explain(t('failed'), t(reason));
 };
-find('retry').addEventListener('click', () => location.reload());
 
 // Окно программы: адрес наверху тот же, что внутри, поэтому страницу можно обновить и переслать
 
@@ -75,7 +77,7 @@ const startProgram = () => {
         worker.onmessage = ({ data }) => {
             if (data.step) {
                 find('progress').value = data.percent ?? 100;
-                step(data.step, data);
+                step(data.step, data.percent);
             } else if (data.ready) resolve();
             else if (data.failed) reject(new Error(data.failed));
             else {
@@ -95,7 +97,7 @@ const startProgram = () => {
 const talk = new BroadcastChannel(LOCK);
 talk.onmessage = ({ data }) => {
     if (data === 'who' && program) talk.postMessage('me');
-    if (data === 'reset' && !program) show(base);
+    if (data === 'reset' && !frame.hidden) show(base);  // открытая форма могла остаться от прежних данных
 };
 
 const lead = async () => {
@@ -103,16 +105,20 @@ const lead = async () => {
     try {
         await mine.ready;
     } catch (error) {
-        return fail('failed_load', error);
+        mine.worker.terminate();
+        program = null;
+        fail('failed_load', error);
+        return false;
     }
     mine.open = true;
     if (frame.hidden) show(location.href);
+    return true;
 };
 
-// Замок держим, пока вкладка жива. Если его забрали, программа уже запускается в другой вкладке
-const queue = steal => navigator.locks.request(LOCK, steal ? { steal: true } : {}, () => {
-    lead();
-    return new Promise(() => {});
+// Замок держим, пока вкладка жива, а если программа не запустилась, отдаём: получится у другой.
+// Если его забрали, программа уже запускается в другой вкладке
+const queue = steal => navigator.locks.request(LOCK, steal ? { steal: true } : {}, async () => {
+    if (await lead()) await new Promise(() => {});
 }).catch(() => {
     program?.worker.terminate();
     program = null;
@@ -121,7 +127,7 @@ const queue = steal => navigator.locks.request(LOCK, steal ? { steal: true } : {
 
 // Телефон усыпляет вкладки в фоне: если та, что держит программу, молчит, забираем её себе
 const wake = () => {
-    if (program || document.hidden) return;
+    if (program || failed || document.hidden) return;
     const answer = setTimeout(() => {
         talk.removeEventListener('message', heard);
         if (!program) queue(true);
@@ -160,6 +166,7 @@ find('reset').addEventListener('click', async () => {
     button.disabled = false;
     talk.postMessage('reset');
     show(base);
+    frame.focus();
 });
 
 const canRun = 'serviceWorker' in navigator && 'locks' in navigator && 'DecompressionStream' in window

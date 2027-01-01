@@ -17,10 +17,10 @@
     <main class="start" id="start">
         <div>
             <p class="brand">StayHub</p>
-            <h1 data-text="loading"></h1>
+            <h1 id="title" tabindex="-1" aria-describedby="about" data-text="loading"></h1>
             <p id="about" data-text="loading_note"></p>
-            <progress id="progress" max="100"></progress>
-            <p id="step" role="status"></p>
+            <progress id="progress" max="100" aria-labelledby="title"></progress>
+            <p id="steps"><span id="step" role="status"></span> <span id="percent" aria-hidden="true"></span></p>
             <p class="ways" id="ways" hidden>
                 <button type="button" id="retry" data-text="retry"></button>
                 <a href="{{repository}}#readme" data-text="pictures"></a>
@@ -30,6 +30,28 @@
     </main>
     <iframe id="app" hidden></iframe>
     <script type="application/json" id="config">{{config}}</script>
-    <script type="module" src="{{assets}}shell.js"></script>
+    <script>
+        // Написано для любого браузера: старый не поймёт shell.js, и объяснить это больше некому
+        var find = function (id) { return document.getElementById(id); };
+        var explain = function (title, about) {
+            find('title').textContent = title;
+            find('about').textContent = about;
+            find('progress').hidden = find('steps').hidden = true;
+            find('ways').hidden = false;
+            find('title').focus();
+        };
+        var early = function (reason) {
+            if (window.started) return;
+            var all = JSON.parse(find('config').textContent).texts;
+            var texts = all[(navigator.language || '').slice(0, 2).toLowerCase()] || all.en;
+            find('retry').textContent = texts.retry;
+            document.querySelector('#ways a').textContent = texts.pictures;
+            explain(texts.failed, texts[reason]);
+        };
+        find('retry').onclick = function () { location.reload(); };
+        window.onerror = function () { early('failed_old'); };
+    </script>
+    <script nomodule>early('failed_old');</script>
+    <script type="module" src="{{assets}}shell.js" onerror="early('failed_load')"></script>
 </body>
 </html>

@@ -79,6 +79,9 @@ const start = async options => {
     python.FS.mkdirTree('/home');
     python.unpackArchive(ready.get(`${here}site.zip`), 'zip', { extractDir: '/site' });
     python.runPython("import sys; sys.path.insert(0, '/site'); sys.dont_write_bytecode = True");
+    // Версию стилей программа берёт из времени файлов, а распаковка ставит им «сейчас»: пусть зависит от сборки
+    const time = parseInt(build.slice(0, 7), 16);
+    python.runPython(`import os, pathlib\nfor file in pathlib.Path('/site/app/static').rglob('*'): os.utime(file, (${time}, ${time}))`);
     demo = python.pyimport('bridge').Demo(options.base, options.languages);
 
     postMessage({ step: 'step_data' });

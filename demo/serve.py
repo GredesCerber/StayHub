@@ -15,9 +15,9 @@ DIST = Path(__file__).resolve().parent / "dist"
 class Pages(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript", ".js": "text/javascript", ".woff2": "font/woff2"}
 
-    def __init__(self, *args, base: str, **kwargs):
-        self.base = base
-        super().__init__(*args, directory=str(DIST), **kwargs)
+    def __init__(self, *args, base: str, dist: Path, **kwargs):
+        self.base, self.dist = base, dist
+        super().__init__(*args, directory=str(dist), **kwargs)
 
     def do_GET(self):
         if not self.path.startswith(self.base):
@@ -32,7 +32,7 @@ class Pages(SimpleHTTPRequestHandler):
     def send_error(self, code, message=None, explain=None):
         if code != 404 or message == "Outside the site folder":
             return super().send_error(code, message, explain)
-        page = (DIST / "404.html").read_bytes()
+        page = (self.dist / "404.html").read_bytes()
         self.send_response(404)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(page)))
@@ -43,7 +43,9 @@ class Pages(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8200)
-    port = parser.parse_args().port
-    base = re.search(r'"base": "([^"]+)"', (DIST / "index.html").read_text(encoding="utf-8"))[1]
+    parser.add_argument("--dist", type=Path, default=DIST, help="папка со сборкой")
+    options = parser.parse_args()
+    port, dist = options.port, options.dist
+    base = re.search(r'"base": "([^"]+)"', (dist / "index.html").read_text(encoding="utf-8"))[1]
     print(f"http://localhost:{port}{base}")
-    ThreadingHTTPServer(("127.0.0.1", port), partial(Pages, base=base)).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1", port), partial(Pages, base=base, dist=dist)).serve_forever()

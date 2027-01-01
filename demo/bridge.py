@@ -10,7 +10,7 @@ import os
 import re
 from datetime import date
 from http.cookies import SimpleCookie
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import anyio.to_thread
 
@@ -115,9 +115,9 @@ class Demo:
                 answer["body"] += message.get("body", b"")
 
         await self.app(scope, receive, send)
-        return self._finish(method, answer)
+        return self._finish(method, parts.path, answer)
 
-    def _finish(self, method: str, answer: dict) -> dict:
+    def _finish(self, method: str, path: str, answer: dict) -> dict:
         before = dict(self.cookies)
         kept = {}
         for name, value in answer["headers"]:
@@ -130,7 +130,9 @@ class Demo:
         is_page = kept.get("content-type", "").startswith("text/html")
         # Принятая форма отвечает переходом, а страница в ответ на отправку - это отказ с объяснением
         changed = method not in ("GET", "HEAD", "OPTIONS") and answer["status"] < 400 and not is_page
-        self.touched = self.touched or changed
+        # Отказ удалить возвращает на список с ?error=: данные остались исходными
+        refused = "error" in parse_qs(urlsplit(kept.get("location", "")).query)
+        self.touched = self.touched or (changed and not refused)
         if not self.touched and self.lang != self.data_lang:
             # Сменили язык, ничего не поменяв: имена гостей и типы номеров тоже на новом языке
             self.reset()
@@ -138,6 +140,8 @@ class Demo:
         content = answer["body"]
         if is_page:
             content = _LINK.sub(lambda match: match[1] + self.base, content.decode()).encode()
+            if path in ("/docs", "/redoc"):  # здесь ссылку на описание API строит скрипт
+                content = re.sub(rb"(['\"])/(openapi\.json['\"])", rb"\1" + self.base.encode() + rb"\2", content)
         return {
             "status": answer["status"], "headers": kept, "body": content,
             "lang": self.lang, "save": changed or before != self.cookies,

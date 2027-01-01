@@ -49,10 +49,14 @@ def get_pyodide() -> Path:
         content = answer.read()
     if base64.b64encode(hashlib.sha512(content).digest()).decode() != PYODIDE_SHA512:
         raise SystemExit(f"Контрольная сумма не совпала: {url}")
-    target.mkdir(parents=True)
+    # Папка получает своё имя последней: прерванная распаковка не сойдёт за готовую
+    partial = WORK / "pyodide-partial"
+    shutil.rmtree(partial, ignore_errors=True)
+    partial.mkdir(parents=True)
     with tarfile.open(fileobj=io.BytesIO(content)) as archive:
         for name in ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"):
-            (target / name).write_bytes(archive.extractfile(f"package/{name}").read())
+            (partial / name).write_bytes(archive.extractfile(f"package/{name}").read())
+    partial.rename(target)
     return target
 
 

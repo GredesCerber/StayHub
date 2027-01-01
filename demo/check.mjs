@@ -2,14 +2,26 @@
 // Нужны собранная demo/dist и playwright.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const shots = process.argv[2];
-const server = spawn(process.platform === 'win32' ? 'python' : 'python3', [fileURLToPath(new URL('serve.py', import.meta.url)), '--port', '8231'], { stdio: 'ignore' });
-const [, base] = readFileSync(new URL('dist/index.html', import.meta.url), 'utf8').match(/"base": "([^"]+)"/);
+const dist = fileURLToPath(new URL('dist', import.meta.url));
+// Копия сайта, на которую «выложат» новую сборку
+const copy = mkdtempSync(join(tmpdir(), 'stayhub-demo-'));
+cpSync(dist, copy, { recursive: true });
+const serve = (port, folder) => spawn(process.platform === 'win32' ? 'python' : 'python3',
+    [fileURLToPath(new URL('serve.py', import.meta.url)), '--port', port, '--dist', folder], { stdio: 'ignore' });
+const servers = [serve('8231', dist), serve('8232', copy)];
+process.on('exit', () => {
+    servers.forEach(server => server.kill());
+    rmSync(copy, { recursive: true, force: true });
+});
+const [, base, build] = readFileSync(join(dist, 'index.html'), 'utf8').match(/"base": "([^"]+)".*?"build": "([^"]+)"/);
 const site = `http://localhost:8231${base}`;
 const browser = await chromium.launch();
 
@@ -24,15 +36,16 @@ const visitor = async options => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'ru-RU', ...options });
     context.setDefaultTimeout(20000);
     context.problems = [];
-    context.on('weberror', ({ error }) => context.problems.push(`${error()}`));
+    context.on('weberror', problem => context.problems.push(`${problem.error()}`));
     context.on('response', answer => {
-        if (!answer.fromServiceWorker() && answer.url().startsWith('http://localhost:8231/') && !answer.url().startsWith(site)) context.problems.push(`мимо папки: ${answer.url()}`);
+        const { hostname, pathname } = new URL(answer.url());
+        if (!answer.fromServiceWorker() && hostname === 'localhost' && !pathname.startsWith(base)) context.problems.push(`мимо папки: ${answer.url()}`);
     });
     return context;
 };
-const open = async (context, path) => {
+const open = async (context, path, where = site) => {
     const page = await context.newPage();
-    await page.goto(site + path);
+    await page.goto(where + path);
     return page;
 };
 const inside = page => page.frameLocator('#app');
@@ -129,20 +142,107 @@ const checks = {
         await title(page, 'Бронирования');
         return context;
     },
+    async 'после выкладки новой сборки демо открывается у того, кто уже был'() {
+        const context = await visitor();
+        const where = `http://localhost:8232${base}`;
+        const page = await open(context, '', where);
+        await see(page, 'Заезды');
+        await page.close();
+        const next = '0123456789';
+        renameSync(join(copy, `demo-${build}`), join(copy, `demo-${next}`));
+        const renew = name => writeFileSync(join(copy, name), readFileSync(join(copy, name), 'utf8').replaceAll(build, next));
+        // Страница уже новая, а service worker у посетителя ещё от прошлой сборки
+        renew('index.html');
+        renew('404.html');
+        const again = await open(context, 'rooms', where);
+        await title(again, 'Номера');
+        assert.equal(await again.evaluate(() => JSON.parse(document.getElementById('config').textContent).build), next);
+        renew('sw.js');
+        await again.reload();
+        await title(again, 'Номера');
+        return context;
+    },
+    async 'сброс в одной вкладке обновляет и ту, что держит программу'() {
+        const context = await visitor();
+        const first = await open(context, 'bookings/1/edit');
+        await see(first, '#1');
+        const second = await open(context, 'rooms');
+        await title(second, 'Номера');
+        second.once('dialog', dialog => dialog.accept());
+        await second.getByRole('button', { name: 'Начать заново' }).click();
+        await see(second, 'Заезды');
+        await see(first, 'Заезды');
+        await second.waitForFunction(() => document.activeElement?.id === 'app');
+        return context;
+    },
+    async 'сбой загрузки в одной вкладке не мешает другой'() {
+        const context = await visitor();
+        await context.route('**/site.zip', route => route.abort());
+        const first = await open(context, '');
+        await first.getByRole('button', { name: 'Попробовать ещё раз' }).waitFor();
+        await context.unroute('**/site.zip');
+        const second = await open(context, 'rooms');
+        await title(second, 'Номера');
+        await first.getByRole('button', { name: 'Попробовать ещё раз' }).click();
+        await see(first, 'Заезды');
+        return context;
+    },
+    async 'без сети после второго захода: стили на месте; ссылка на описание API'() {
+        const context = await visitor();
+        const page = await open(context, 'docs');
+        const link = inside(page).getByRole('link', { name: 'openapi.json' });
+        await link.waitFor();
+        assert.equal(await link.evaluate(element => new URL(element.href).pathname), `${base}openapi.json`);
+        await page.goto(site);
+        await see(page, 'Заезды');
+        const style = () => inside(page).locator('link[href*="style.css"]').getAttribute('href');
+        const before = await style();
+        await page.reload();
+        await see(page, 'Заезды');
+        assert.equal(await style(), before);
+        await context.setOffline(true);
+        await page.reload();
+        await see(page, 'Заезды');
+        assert.equal(await inside(page).locator('body').evaluate(() => [...document.styleSheets].some(sheet => sheet.href?.includes('style.css'))), true);
+        return context;
+    },
+    async 'старый браузер и пропавший файл: вместо вечной полосы объяснение'() {
+        const context = await visitor();
+        const page = await context.newPage();
+        const shown = async text => {
+            await page.goto(site);
+            await page.getByText(text).waitFor();
+            assert.equal(await page.locator('#progress').isVisible(), false);
+        };
+        await page.route('**/shell.js', route => route.fulfill({ contentType: 'text/javascript', body: 'let old = 1 ?! 2;' }));
+        await shown('Этому браузеру не хватает');
+        await page.unroute('**/shell.js');
+        await page.route('**/shell.js', route => route.abort());
+        await shown('Не получилось скачать');
+        context.problems.length = 0;
+        return context;
+    },
 };
 
 let failed = 0;
-await new Promise(resolve => setTimeout(resolve, 700));
-await Promise.all(Object.entries(checks).map(async ([name, check]) => {
-    try {
-        const context = await check();
-        assert.deepEqual(context.problems, []);
-        console.log(`да   ${name}`);
-    } catch (error) {
-        failed += 1;
-        console.log(`НЕТ  ${name}\n${error.stack}`);
+await new Promise(resolve => setTimeout(resolve, 1000));
+assert.ok(servers.every(server => server.exitCode === null), 'порты 8231 и 8232 заняты другой программой');
+const only = process.env.ONLY;  // часть названия, чтобы пройти одну проверку
+const line = Object.entries(checks).filter(([name]) => !only || name.includes(only));
+const walk = async () => {
+    while (line.length) {
+        const [name, check] = line.shift();
+        try {
+            const context = await check();
+            assert.deepEqual(context.problems, []);
+            await context.close();
+            console.log(`да   ${name}`);
+        } catch (error) {
+            failed += 1;
+            console.log(`НЕТ  ${name}\n${error.stack}`);
+        }
     }
-}));
+};
+await Promise.all([walk(), walk(), walk(), walk()]);  // каждое демо запускает свой Python, все сразу медленно
 await browser.close();
-server.kill();
 process.exit(failed ? 1 : 0);

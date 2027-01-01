@@ -3,6 +3,7 @@
 
 const BASE = '{{base}}';
 const CACHE = 'stayhub-demo-{{build}}';
+const BUILD = /^\/demo-[0-9a-f]{10}\//;
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -23,7 +24,9 @@ self.addEventListener('fetch', event => {
     // Скрипты программы просят адреса от корня сайта, ссылки уже с приставкой
     const path = url.pathname.startsWith(BASE) ? url.pathname.slice(BASE.length - 1) : url.pathname;
     if (path === '/sw.js') return;
-    if (path.startsWith('/demo-{{build}}/') || path.startsWith('/static/')) event.respondWith(file(BASE + path.slice(1) + url.search));
+    // Сразу после выкладки страница новая, а этот файл ещё прошлой сборки: её файлы берём из сети
+    if (BUILD.test(path) && !path.startsWith('/demo-{{build}}/')) return;
+    if (BUILD.test(path) || path.startsWith('/static/')) event.respondWith(file(BASE + path.slice(1) + url.search));
     else if (request.destination === 'document') event.respondWith(shell());
     else event.respondWith(program(request, path + url.search));
 });
