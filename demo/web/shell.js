@@ -51,7 +51,7 @@ const follow = () => {
 };
 
 frame.addEventListener('load', () => {
-    if (frame.contentWindow.location.href === 'about:blank') return;
+    if (failed || frame.contentWindow.location.href === 'about:blank') return;  // ответ мог прийти от другой вкладки уже после сбоя
     follow();
     frame.contentWindow.addEventListener('hashchange', follow);
     lang = frame.contentDocument.documentElement.lang in texts ? frame.contentDocument.documentElement.lang : lang;
@@ -101,11 +101,12 @@ talk.onmessage = ({ data }) => {
 };
 
 const lead = async () => {
-    const mine = program = startProgram();
+    let mine;
     try {
+        mine = program = startProgram();
         await mine.ready;
     } catch (error) {
-        mine.worker.terminate();
+        mine?.worker.terminate();
         program = null;
         fail('failed_load', error);
         return false;
