@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/ui.html" import delete_form, room_no, booking_status %}
-{% from "base/stay_actions.html" import outcome, confirm_form, check_out_form, payment_link %}
+{% from "base/stay_actions.html" import outcome, confirm_form, check_out_form, payment_links %}
 
 {% block title %}{{ t('bookings.form_title_edit') if booking else t('bookings.form_title_new') }} - StayHub{% endblock %}
 
@@ -10,7 +10,7 @@
 <div class="form-page{{ ' with-aside' if booking }}">
 <div class="page-head"><h1>{{ t('bookings.edit_heading', id=booking.id) if booking else t('bookings.form_heading_new') }}</h1>{% if booking %}<a href="/booking-services/booking/{{ booking.id }}/add" class="btn btn-outline-secondary">{{ t('bookings.add_services') }}</a>{% endif %}</div>
 <div>
-    {% if result %}{{ outcome(result) }}{% endif %}
+    {% if result %}{{ outcome(result, '/bookings/' ~ booking.id ~ '/edit') }}{% endif %}
     {% if error %}
     <div class="alert alert-danger" role="alert">
         {{ error }}
@@ -43,7 +43,7 @@
                 <option value="">{{ t('bookings.choose_room') }}</option>
                 {% for room in rooms %}
                 <option value="{{ room.id }}" {{ 'selected' if values and values.room_id == room.id }} data-price="{{ room.price_per_night }}">
-                    {{ t('bookings.room_option', number=room.room_number, type=room.room_type, price=room.price_per_night|fmt_money) }}
+                    {{ t('bookings.room_option', number=room.room_number, type=room.room_type, price=room.price_per_night|fmt_money) }}{% if is_off_sale(room) %} - {{ t('home.off_sale')|lower }}{% endif %}
                 </option>
                 {% endfor %}
             </select>
@@ -104,11 +104,11 @@
         <dt>{{ t('bookings.paid') }}</dt><dd>{{ stay.paid|fmt_money }}</dd>
         {% if booking.status != 'cancelled' %}<dt>{{ t('bookings.due') }}</dt><dd>{{ stay.due|fmt_money }}</dd>{% endif %}
     </dl>
-    {% if booking.status in ('pending', 'confirmed') %}
+    {% if booking.status != 'cancelled' %}
     <div class="stay-todo">
-        {% if booking.status == 'pending' %}{{ confirm_form(stay, here) }}{% endif %}
-        {% if booking.check_in_date < today %}{{ check_out_form(stay, here) }}{% endif %}
-        {% if stay.due %}{{ payment_link(stay, here) }}{% endif %}
+        {% if booking.status == 'pending' %}{{ confirm_form(stay, here, today) }}{% endif %}
+        {% if booking.status != 'completed' and booking.check_in_date < today %}{{ check_out_form(stay, here, today) }}{% endif %}
+        {{ payment_links(stay, here) }}
     </div>
     {% endif %}
     <p class="stay-links"><a href="/booking-services/booking/{{ booking.id }}">{{ t('nav.services') }}</a> <a href="/bookings?guest_id={{ booking.guest_id }}">{{ t('bookings.of_guest') }}</a></p>
@@ -178,7 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
     'estimate': t('bookings.estimate'),
     'taken': t('bookings.taken_option'),
     'nobody': t('bookings.no_guest_found'),
-    'ownRoom': booking.room_id if booking else none,
+    'saved': {'room': booking.room_id, 'from': booking.check_in_date|string, 'to': booking.check_out_date|string} if booking else none,
 }|tojson }}</script>
 <script src="/static/js/booking-form.js?v={{ static_version }}"></script>
 {% endblock %}

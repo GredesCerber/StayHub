@@ -56,5 +56,6 @@
   "home.free_until": "until {date}",
   "home.no_bookings_ahead": "no bookings ahead",
   "home.arrives_on": "{guest}, {date}",
-  "home.payment_saved": "Payment #{id}, {amount}: {status}."
+  "home.payment_saved": "Payment #{id}, {amount}: {status}.",
+  "home.leaves_early": "The stay was booked until {date}, the room will be free from today."
 }

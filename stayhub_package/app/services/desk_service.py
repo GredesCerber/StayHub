@@ -25,7 +25,10 @@ PERIODS = (7, 14, 30)
 
 
 def is_off_sale(room: Room) -> bool:
-    """Номер снял с продажи человек. Занятым и готовящимся номерам доступность снимает сама программа."""
+    """Номер снял с продажи человек. Занятым и готовящимся номерам доступность снимает сама программа.
+
+    Шахматка такие дни не предлагает, хотя форма брони номер примет: решает человек, а форма его предупредит.
+    """
     return not room.is_available and room.status in ("available", "reserved")
 
 
@@ -127,11 +130,17 @@ class DeskStay:
         return round(sum(payment.amount for payment in self.pending), 2)
 
     @property
-    def payment_url(self) -> str:
-        """Ожидающий платёж уже заведён вместе с бронью: открываем его, а не заводим второй."""
-        if len(self.pending) == 1:
-            return f"/payments/{self.pending[0].id}/edit?status=completed"
-        return f"/payments/new?booking_id={self.booking.id}"
+    def takings(self) -> List[tuple]:
+        """Что принять: (сумма, адрес). Сумма всегда та, что откроется в форме.
+
+        Ожидающий платёж уже заведён вместе с бронью или услугой: открываем его, а не заводим второй,
+        иначе после подтверждения гость заплатит дважды. Новый платёж - только на остаток сверх ожидающих.
+        """
+        takings = [(payment.amount, f"/payments/{payment.id}/edit?status=completed") for payment in self.pending]
+        rest = round(self.due - self.pending_amount, 2)
+        if rest > 0:
+            takings.append((rest, f"/payments/new?booking_id={self.booking.id}"))
+        return takings
 
 
 def describe_stay(booking: Booking) -> DeskStay:

@@ -102,6 +102,7 @@ textarea.form-control { min-height: 96px; }
 .with-aside > .page-head { grid-column: 1 / -1; margin-bottom: 0; }
 .form-page.with-aside { max-width: 1120px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
 .btn { display: inline-flex; align-items: center; justify-content: center; }
+.alert-todo { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .pick-guest { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; }
 .pick-guest .btn { flex: none; margin-left: auto; }
 .estimate { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; min-height: 1.8rem; margin-bottom: 1rem; }

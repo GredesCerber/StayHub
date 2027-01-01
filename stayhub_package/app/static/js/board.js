@@ -11,51 +11,60 @@
         box.scrollLeft = today.offsetLeft - pinned;
     }
 
-    const rows = [...board.querySelectorAll('tbody tr')].map(row => [...row.querySelectorAll('td')]);
-    // В клетке фокус получает ссылка: своя или полоса брони, которая через неё проходит
-    const target = cell => cell.querySelector('.bar, a')
-        || (cell.dataset.booking && document.getElementById('bar-' + cell.dataset.booking)) || cell;
+    // Остановки в строке: номер, затем дни. В клетке - её ссылки; если через неё проходит
+    // бронь или снятие с продажи, то их полоса; иначе сама клетка
+    const stops = [...board.querySelectorAll('tbody tr')].map(row =>
+        [...row.querySelectorAll('.room, td')].map(cell => {
+            const own = [...cell.querySelectorAll('a')];
+            const through = cell.dataset.for && document.getElementById(cell.dataset.for);
+            return own.length ? own : [through || cell];
+        }));
 
     let row = 0;
-    let column = today ? [...today.parentElement.querySelectorAll('.day')].indexOf(today) : 0;
+    let column = 1 + (today ? [...today.parentElement.querySelectorAll('.day')].indexOf(today) : 0);
+    let current = stops[row][column][0];
     board.querySelectorAll('tbody a').forEach(link => { link.tabIndex = -1; });
-    const current = () => target(rows[row][column]);
-    current().tabIndex = 0;
+    current.tabIndex = 0;
 
-    const moveTo = (nextRow, nextColumn) => {
-        current().tabIndex = -1;
-        [row, column] = [nextRow, nextColumn];
-        current().tabIndex = 0;
-        current().focus();
+    const stand = stop => {
+        current.tabIndex = -1;
+        current = stop;
+        current.tabIndex = 0;
     };
 
     board.addEventListener('focusin', event => {
-        const cell = event.target.closest('td');
-        if (!cell || event.target === current()) return;
-        current().tabIndex = -1;
-        row = rows.findIndex(cells => cells.includes(cell));
-        column = rows[row].indexOf(cell);
-        event.target.tabIndex = 0;
+        if (event.target === current) return;
+        const found = stops.findIndex(cells => cells.some(cell => cell.includes(event.target)));
+        if (found < 0) return;
+        row = found;
+        column = stops[row].findIndex(cell => cell.includes(event.target));
+        stand(event.target);
     });
 
+    // Длинная бронь - одна остановка, а не по остановке на день
+    const side = step => {
+        const line = stops[row].flatMap((cell, index) => cell.map(stop => ({ stop, index })));
+        let at = line.findIndex(({ stop, index }) => stop === current && index === column);
+        do { at += step; } while (line[at] && line[at].stop === current);
+        return line[at];
+    };
+    const moves = {
+        ArrowLeft: () => side(-1),
+        ArrowRight: () => side(1),
+        ArrowUp: () => row > 0 && { stop: stops[row - 1][column][0], row: row - 1 },
+        ArrowDown: () => row < stops.length - 1 && { stop: stops[row + 1][column][0], row: row + 1 },
+        Home: () => ({ stop: stops[row][0][0], index: 0 }),
+        End: () => ({ stop: stops[row].at(-1)[0], index: stops[row].length - 1 }),
+    };
+
     board.addEventListener('keydown', event => {
-        if (event.altKey || event.ctrlKey || event.metaKey || !event.target.closest('td')) return;
-        const last = rows[row].length - 1;
-        const side = step => {  // длинная бронь - один шаг, а не по шагу на день
-            let next = column + step;
-            while (next >= 0 && next <= last && target(rows[row][next]) === current()) next += step;
-            return next < 0 || next > last ? column : next;
-        };
-        const moves = {
-            ArrowLeft: () => [row, side(-1)],
-            ArrowRight: () => [row, side(1)],
-            ArrowUp: () => [Math.max(row - 1, 0), column],
-            ArrowDown: () => [Math.min(row + 1, rows.length - 1), column],
-            Home: () => [row, 0],
-            End: () => [row, last],
-        };
-        if (!moves[event.key]) return;
+        if (event.altKey || event.ctrlKey || event.metaKey || !moves[event.key] || event.target !== current) return;
         event.preventDefault();
-        moveTo(...moves[event.key]());
+        const next = moves[event.key]();
+        if (!next) return;
+        row = next.row ?? row;
+        column = next.index ?? column;
+        stand(next.stop);
+        current.focus();
     });
 })();

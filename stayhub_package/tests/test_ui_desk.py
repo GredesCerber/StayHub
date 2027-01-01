@@ -91,6 +91,18 @@ def test_offered_days_are_the_days_the_form_accepts(client):
         assert answer["available"] == (state == "free"), index
 
 
+def test_offered_days_after_an_early_departure(client):
+    """Гость заехал и выехал сегодня же: его бронь видна, а номер снова можно отдать."""
+    room = _room()
+    booking = _stay(room, TODAY, TODAY + timedelta(days=4), status="completed")
+    states, bars, _ = _row(room, start=TODAY)
+    assert states == ["free"] * 7
+    assert [bar[0] for bar in bars] == [booking]
+    answer = client.post("/bookings/new", follow_redirects=False, data={
+        "guest_id": 1, "room_id": room, "check_in_date": TODAY, "check_out_date": TODAY + timedelta(days=1), "status": "pending"})
+    assert answer.status_code == 303
+
+
 def test_long_stay_is_cut_at_both_edges(client):
     room = _room()
     booking = _stay(room, _day(-20), _day(40))
@@ -290,6 +302,56 @@ def test_check_out_warns_about_the_debt_and_removes_the_guest_from_the_list(clie
     assert _today(room)[0] == "turnover"
 
 
+def _takings(client, booking_id):
+    """Кнопки «принять» на странице брони: сумма на кнопке -> сумма в форме, которую она откроет."""
+    page = client.get(f"/bookings/{booking_id}/edit", headers={"Accept-Language": "en"}).text.split("<aside")[1]
+    takings = []
+    for href, amount in re.findall(r'<a href="(/payments/[^"]*)"[^>]*>Take \$([\d.]+)</a>', page):
+        form = client.get(html.unescape(href)).text
+        filled = re.search(r'id="amount"[^>]*?value="([^"]*)"', form, re.S).group(1)
+        if not filled:  # сумму подставит скрипт из остатка выбранной брони
+            filled = re.search(rf'<option value="{booking_id}" selected data-due="([\d.]+)"', form).group(1)
+        takings.append((float(amount), float(filled)))
+    return takings
+
+
+def test_taking_button_always_opens_its_own_amount(client):
+    """Два ожидающих платежа и доплата: каждая сумма отдельно, ничего не просят дважды."""
+    booking = _stay(_room(), TODAY, TODAY + timedelta(days=2), status="pending", total=400)
+    assert _takings(client, booking) == [(400, 400)]
+    _pay(client, booking, 200, "pending")
+    _pay(client, booking, 50, "pending")
+    assert _takings(client, booking) == [(200, 200), (50, 50), (150, 150)]
+    _pay(client, booking, 150, "completed")
+    assert _takings(client, booking) == [(200, 200), (50, 50)]
+    client.post(f"/bookings/{booking}/status", data={"status": "confirmed"})
+    assert _takings(client, booking) == []
+
+
+def test_debt_can_be_taken_after_check_out(client):
+    booking = _stay(_room(), TODAY - timedelta(days=2), TODAY, total=90)
+    answer = client.post(f"/bookings/{booking}/status", data={"status": "completed"}, headers={"Accept-Language": "en"})
+    assert "Take $90.00" in answer.text  # в сообщении о выезде
+    assert _takings(client, booking) == [(90, 90)]
+    data = {"booking_id": booking, "amount": 90, "payment_method": "cash", "status": "completed"}
+    assert client.post("/payments/new", data=data, follow_redirects=False).status_code == 303
+    assert _takings(client, booking) == []
+
+
+def test_early_departure_is_asked_about(client):
+    booking = _stay(_room(), TODAY - timedelta(days=1), TODAY + timedelta(days=3), total=0)
+    page = client.get(f"/bookings/{booking}/edit", headers={"Accept-Language": "en"}).text
+    assert "the room will be free from today" in html.unescape(page)
+
+
+def test_filtered_lists_start_with_the_latest(client):
+    """Отбор по статусу и раньше показывал сначала поздние записи."""
+    room = _room()
+    first, last = _stay(room, _day(900), _day(901)), _stay(room, _day(800), _day(801))
+    page = client.get("/bookings?status=confirmed").text
+    assert page.index(f'/bookings/{first}/edit"') < page.index(f'/bookings/{last}/edit"')
+
+
 def test_refused_action_returns_with_the_reason(client):
     room = _room()
     _stay(room, _day(0), _day(5))
@@ -299,6 +361,7 @@ def test_refused_action_returns_with_the_reason(client):
     assert 'role="alert"' in client.get(answer.headers["location"]).text
     assert client.get(f"/bookings/api/{cancelled}").json()["status"] == "cancelled"
     assert client.post("/bookings/99999999/status", data={"status": "confirmed"}).status_code == 404
+    assert client.post(f"/bookings/{10 ** 20}/status", data={"status": "confirmed"}).status_code == 422
 
 
 def test_payment_form_is_filled_from_the_desk_and_returns_there(client):
@@ -383,7 +446,8 @@ def test_dashboard_charts_have_the_numbers_as_text(client, lang, words):
     table = page.split('class="chart-table"')[1].split("</table>")[0]
     assert table.count("<tr>") == 1 + charts.DAYS_BACK + 1 + charts.DAYS_AHEAD
     api = client.get("/reports/api/occupancy").json()
-    assert f'{api["occupied_rooms"]}</td>' in table
+    today = re.findall(r"<tr><td>([^<]*)</td><td class=\"num\">(\d+)</td>", table)[charts.DAYS_BACK]
+    assert str(TODAY.year) in today[0] and int(today[1]) == api["occupied_rooms"]
 
 
 def test_charts_without_any_data():

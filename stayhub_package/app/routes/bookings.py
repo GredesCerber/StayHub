@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query, Path
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -178,6 +178,8 @@ def bookings_list(
         bookings = service.search_bookings(guest_id=guest_id, room_id=room_id)
     else:
         bookings = service.get_all_bookings(limit=None)
+        if status:  # отобранное по статусу идёт с поздних заездов
+            bookings = sorted(bookings, key=lambda booking: booking.check_in_date, reverse=True)
     found = ListFilter(
         request, bookings,
         status=lambda booking: booking.status,
@@ -257,7 +259,7 @@ def new_guest_for_booking(
 
 @router.post("/{booking_id}/status")
 def change_status_from_page(
-    booking_id: int,
+    booking_id: int = Path(le=2**63 - 1),
     status: str = Form(...),
     next: str = Form("/"),
     service: BookingService = Depends(get_booking_service)

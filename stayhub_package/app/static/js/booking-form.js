@@ -36,23 +36,27 @@
     const refresh = async () => {
         const nights = Math.round((new Date(checkOut.value) - new Date(checkIn.value)) / 86400000);
         const price = Number(rooms.selectedOptions[0]?.dataset.price);
-        field('estimate').textContent = nights > 0 && price
+        // У сохранённой брони своя сумма: считаем, только когда номер или даты изменили
+        const saved = words.saved;
+        const same = saved && String(saved.room) === rooms.value && saved.from === checkIn.value && saved.to === checkOut.value;
+        field('estimate').textContent = nights > 0 && price && !same
             ? words.estimate
                 .replace('{nights}', words.nights[plural.select(nights)].replace('{count}', nights))
                 .replace('{total}', () => money.format(nights * price))
             : '';
-        if (!(nights > 0)) return;
         const ask = ++lastAsk;
+        const mark = isTaken => names.forEach((name, option) => {
+            option.textContent = option.value && isTaken(option) ? words.taken.replace('{room}', () => name) : name;
+        });
+        if (!(nights > 0)) return mark(() => false);
         try {
             const query = new URLSearchParams({ check_in: checkIn.value, check_out: checkOut.value });
             const answer = await fetch('/bookings/api/available-rooms?' + query);
-            if (!answer.ok || ask !== lastAsk) return;
+            if (ask !== lastAsk) return;
+            if (!answer.ok) return mark(() => false);
             const free = new Set((await answer.json()).map(room => String(room.id)));
-            names.forEach((name, option) => {
-                const taken = option.value && !free.has(option.value) && Number(option.value) !== words.ownRoom;
-                option.textContent = taken ? words.taken.replace('{room}', () => name) : name;
-            });
-        } catch { /* нет ответа - нет пометок, сохранение всё равно проверит сервер */ }
+            mark(option => !free.has(option.value) && Number(option.value) !== saved?.room);
+        } catch { mark(() => false); /* нет ответа - нет пометок, сохранение всё равно проверит сервер */ }
     };
     [checkIn, checkOut, rooms].forEach(input => input.addEventListener('change', refresh));
     refresh();

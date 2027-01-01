@@ -103,6 +103,15 @@ def update_payment_status(
 
 
 # Веб-маршруты
+def _bookings_to_pay(service: BookingService, booking_id: Optional[int]) -> list:
+    """Брони для нового платежа: активные и та, с которой пришли (гость мог выехать с долгом)."""
+    bookings = service.get_active_bookings()
+    asked = service.repository.get_by_id(booking_id) if booking_id else None
+    if asked and asked.status == "completed":
+        bookings.append(asked)
+    return bookings
+
+
 def _saved(next_url: Optional[str], payment_id: int) -> RedirectResponse:
     """После сохранения - туда, откуда открыли оплату, иначе в список платежей."""
     if next_url:
@@ -119,8 +128,11 @@ def payments_list(
     room_colors: dict = Depends(get_room_colors)
 ):
     """Список платежей с фильтрами."""
+    payments = service.get_all_payments(limit=None)
+    if status or payment_method:  # отобранное идёт с последних платежей
+        payments = sorted(payments, key=lambda payment: payment.payment_date, reverse=True)
     found = ListFilter(
-        request, service.get_all_payments(limit=None),
+        request, payments,
         status=lambda payment: payment.status,
         payment_method=lambda payment: payment.payment_method,
     )
@@ -142,11 +154,12 @@ def new_payment_form(
     booking_service: BookingService = Depends(get_booking_service)
 ):
     """Страница формы нового платежа."""
-    bookings = booking_service.get_active_bookings()
+    asked_id = int(booking_id) if re.fullmatch(r"[0-9]{1,18}", booking_id or "") else None
+    bookings = _bookings_to_pay(booking_service, asked_id)
     return templates.TemplateResponse(request, "payments/form.html", {
         "request": request, 
         "payment": None, 
-        "form": {"booking_id": int(booking_id), "status": "completed"} if re.fullmatch(r"[0-9]{1,18}", booking_id or "") else None,
+        "form": {"booking_id": asked_id, "status": "completed"} if asked_id else None,
         "next": safe_next_url(next) if next else None,
         "bookings": bookings
     })
@@ -174,7 +187,7 @@ def create_payment_form(
         payment = payment_service.create_payment(form)
         return _saved(next, payment.id)
     except Exception as e:
-        bookings = booking_service.get_active_bookings()
+        bookings = _bookings_to_pay(booking_service, booking_id)
         return templates.TemplateResponse(request, "payments/form.html", {
             "request": request, 
             "payment": None, 

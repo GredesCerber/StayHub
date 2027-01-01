@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/ui.html" import room_no, booking_status %}
-{% from "base/stay_actions.html" import outcome, confirm_form, check_out_form, payment_link %}
+{% from "base/stay_actions.html" import outcome, confirm_form, check_out_form, payment_links %}
 
 {% block title %}StayHub - {{ t('app.tagline') }}{% endblock %}
 
@@ -12,7 +12,7 @@
     <a href="/bookings/new?{{ {'next': here}|urlencode }}" class="btn btn-primary">{{ t('bookings.new') }}</a>
 </div>
 
-{{ outcome(result) }}
+{{ outcome(result, here) }}
 
 <div class="day-lists">
     {% for id, title, stays, empty in [
@@ -29,11 +29,11 @@
                 {{ room_no(booking.room, room_colors) }}
                 <div class="about">
                     <a class="who" href="/bookings/{{ booking.id }}/edit">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
-                    <div class="note">{% if id == 'arrivals' or booking.status == 'pending' %}{{ booking_status(booking.status) }}{% endif %}<span>{{ t('home.until', date=booking.check_out_date|fmt_short_day) if id == 'arrivals' else t('home.since', date=booking.check_in_date|fmt_short_day) }}</span>{% if not stay.due %}<span>{{ t('home.paid') }}</span>{% endif %}</div>
+                    <div class="note">{% if id == 'arrivals' or booking.status == 'pending' %}{{ booking_status(booking.status) }}{% endif %}<span>{{ t('home.until', date=booking.check_out_date|fmt_short_day) if id == 'arrivals' else t('home.since', date=booking.check_in_date|fmt_short_day) }}</span>{% if not stay.due and not stay.pending %}<span>{{ t('home.paid') }}</span>{% endif %}</div>
                 </div>
                 <div class="todo">
-                    {% if stay.due %}{{ payment_link(stay, here) }}{% endif %}
-                    {% if id == 'departures' %}{{ check_out_form(stay, here) }}{% elif booking.status == 'pending' %}{{ confirm_form(stay, here) }}{% endif %}
+                    {{ payment_links(stay, here) }}
+                    {% if id == 'departures' %}{{ check_out_form(stay, here, today) }}{% elif booking.status == 'pending' %}{{ confirm_form(stay, here, today) }}{% endif %}
                 </div>
             </li>
             {% endfor %}

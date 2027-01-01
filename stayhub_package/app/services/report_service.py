@@ -2,7 +2,7 @@
 from typing import Dict, List, Any, Optional
 from datetime import date, timedelta
 from dataclasses import dataclass
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import func
 from app.repositories.room_repository import RoomRepository
 from app.repositories.guest_repository import GuestRepository
@@ -102,21 +102,23 @@ class ReportService:
         room_details = []
         occupied_count = 0
         
-        for room in rooms:
-            # Проверяем, есть ли у номера бронь на дату. Завершённых может быть две:
-            # гость выехал раньше срока, и номер занял следующий - показываем его
-            bookings = self.db.query(Booking).filter(
-                Booking.room_id == room.id,
+        # Завершённых на дату может быть две: гость выехал раньше срока, и номер занял следующий -
+        # показываем его, поэтому более поздний заезд встаёт в словарь последним
+        current = {
+            booking.room_id: booking
+            for booking in self.db.query(Booking).options(joinedload(Booking.guest)).filter(
                 Booking.check_in_date <= target_date,
                 Booking.check_out_date > target_date,
                 Booking.status.in_(self._occupying_statuses(target_date))
-            ).order_by(Booking.check_in_date.desc()).all()
-            
-            is_occupied = len(bookings) > 0
+            ).order_by(Booking.check_in_date)
+        }
+
+        for room in rooms:
+            current_booking = current.get(room.id)
+            is_occupied = current_booking is not None
             if is_occupied:
                 occupied_count += 1
             
-            current_booking = bookings[0] if bookings else None
             room_details.append({
                 "room": room,
                 "is_occupied": is_occupied,

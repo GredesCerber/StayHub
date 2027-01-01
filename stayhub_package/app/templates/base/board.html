@@ -31,13 +31,13 @@
         {% for row in group.rows %}
         <tr>
             {% if loop.first %}<th scope="rowgroup" rowspan="{{ group.rows|length }}" class="type"><span>{{ group.name }}</span></th>{% endif %}
-            <th scope="row" class="room"><a href="/rooms/{{ row.room.id }}/edit" tabindex="-1">{{ row.room.room_number }}</a>{% if row.off_sale %}<span class="visually-hidden">{{ t('home.off_sale') }}</span>{% endif %}</th>
+            <th scope="row" class="room"><a href="/rooms/{{ row.room.id }}/edit">{{ row.room.room_number }}</a>{% if row.off_sale %}<span class="visually-hidden">{{ t('home.off_sale') }}</span>{% endif %}</th>
             {% for cell in row.cells %}
-            <td class="cell is-{{ cell.state }}{{ ' today' if cell.day == board.today }}{{ ' weekend' if cell.day.weekday() > 4 }}"{% if cell.booking_id %} data-booking="{{ cell.booking_id }}"{% endif %}{% if cell.state == 'soon' %} title="{{ t('home.soon_cell') }}"{% endif %}>
+            <td class="cell is-{{ cell.state }}{{ ' today' if cell.day == board.today }}{{ ' weekend' if cell.day.weekday() > 4 }}"{% if cell.booking_id %} data-for="bar-{{ cell.booking_id }}"{% elif cell.state == 'off' %} data-for="off-{{ row.room.id }}"{% endif %}{% if cell.state == 'soon' %} title="{{ t('home.soon_cell') }}"{% endif %}>
                 {%- if cell.state == 'free' -%}
                 <a class="book" href="/bookings/new?room_id={{ row.room.id }}&check_in={{ cell.day }}&{{ {'next': here}|urlencode }}" aria-label="{{ t('home.book_cell', number=row.room.room_number, day=cell.day|fmt_short_day) }}"></a>
                 {%- elif cell.off_days -%}
-                <a class="off" href="/rooms/{{ row.room.id }}/edit" style="--w: {{ cell.off_days }}" aria-label="{{ t('home.off_sale_open', number=row.room.room_number) }}">{% if cell.off_days > 2 %}{{ t('home.off_sale') }}{% endif %}</a>
+                <a class="off" id="off-{{ row.room.id }}" href="/rooms/{{ row.room.id }}/edit" style="--w: {{ cell.off_days }}" aria-label="{{ t('home.off_sale_open', number=row.room.room_number) }}">{% if cell.off_days > 2 %}{{ t('home.off_sale') }}{% endif %}</a>
                 {%- elif cell.state == 'turnover' -%}
                 <span class="visually-hidden">{{ t('home.turnover_cell') }}</span>
                 {%- elif cell.state == 'soon' -%}
