@@ -50,7 +50,7 @@
                 {%- for bar in cell.bars -%}
                 {% set booking = bar.booking %}
                 {% set about = t('home.bar', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=row.room.room_number, dates=fmt_range(booking.check_in_date, booking.check_out_date), status=t('status.booking.' ~ booking.status)|lower) %}
-                <a class="bar bar-{{ booking.status }}{{ ' cut-left' if bar.cut_left }}{{ ' cut-right' if bar.cut_right }}" id="bar-{{ booking.id }}" href="/bookings/{{ booking.id }}/edit" style="--l: {{ bar.start }}; --w: {{ bar.width }}" title="{{ about }}" aria-label="{{ about }}">{% if bar.width >= 0.8 %}<span class="label">{{ booking.guest.last_name }} {{ booking.guest.first_name }}</span>{% endif %}</a>
+                <a class="bar bar-{{ booking.status }}{{ ' cut-left' if bar.cut_left }}{{ ' cut-right' if bar.cut_right }}" id="bar-{{ booking.id }}" href="/bookings/{{ booking.id }}/edit" style="--l: {{ bar.start }}; --w: {{ bar.width }}" title="{{ about }}" aria-label="{{ about }}">{% if bar.width >= 0.8 %}<span class="label">{{ booking.guest.last_name }}<span class="first"> {{ booking.guest.first_name }}</span></span>{% endif %}</a>
                 {%- endfor -%}
             </td>
             {% endfor %}
