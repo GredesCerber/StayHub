@@ -159,3 +159,8 @@ def test_rooms_page_in_both_languages_with_conditions(client, headers):
     response = client.get("/rooms/", params={"q": "1", "today": "departure", "sort": "type", "direction": "desc"}, headers=headers)
     assert response.status_code == 200
     assert 'role="search"' in response.text
+
+
+def test_unknown_today_value_is_shown_as_is(client):
+    page = client.get("/rooms/", params={"today": "zzz"}).text
+    assert '<span class="filter-name">zzz</span>' in page

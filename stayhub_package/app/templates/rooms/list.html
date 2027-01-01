@@ -43,7 +43,7 @@
         </ul>
         <ul class="filters-today" aria-label="{{ t('rooms.today_filters') }}">
             {% for item in today_filters %}
-            {{ filter_link(item.href, {'arrival': t('rooms.arriving_today'), 'departure': t('rooms.leaving_today')}[item.value], item.count, item.active) }}
+            {{ filter_link(item.href, {'arrival': t('rooms.arriving_today'), 'departure': t('rooms.leaving_today')}.get(item.value, item.value), item.count, item.active) }}
             {% endfor %}
         </ul>
         <h2>{{ t('rooms.room_type') }}</h2>

@@ -67,6 +67,11 @@ def test_chosen_period_is_compared_with_periods_of_the_same_length_and_future_da
 
 def test_huge_period_does_not_crash():
     assert _service([]).get_revenue_comparison(date(1, 1, 2), date(5000, 1, 1), today=TODAY) is None
+    assert _service([]).get_revenue_comparison(None, date(1, 1, 10), today=TODAY) is None
+
+
+def test_revenue_page_with_an_end_date_at_the_start_of_the_calendar(client):
+    assert client.get("/reports/revenue", params={"end_date": "0001-01-10"}).status_code == 200
 
 
 @pytest.mark.parametrize("path", ["/reports", "/reports/revenue"])

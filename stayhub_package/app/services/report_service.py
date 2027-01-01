@@ -267,16 +267,16 @@ class ReportService:
         """
         yesterday = (today or date.today()) - timedelta(days=1)
         end = min(end_date, yesterday) if end_date else yesterday
-        start = start_date or end - timedelta(days=self.COMPARE_DEFAULT_DAYS - 1)
-        if start > end:
-            return None
-        length = timedelta(days=(end - start).days + 1)
         try:
+            start = start_date or end - timedelta(days=self.COMPARE_DEFAULT_DAYS - 1)
+            if start > end:
+                return None
+            length = timedelta(days=(end - start).days + 1)
             previous = [
                 self._revenue_period(start - length * step, end - length * step)
                 for step in range(1, self.COMPARE_PERIODS + 1)
             ]
-        except OverflowError:  # период длиной в тысячелетия: сравнивать не с чем
+        except OverflowError:  # период у самого начала календаря или длиной в тысячелетия: сравнивать не с чем
             return None
         current = self._revenue_period(start, end)
         if any(period.count < self.COMPARE_MIN_PAYMENTS for period in previous):
