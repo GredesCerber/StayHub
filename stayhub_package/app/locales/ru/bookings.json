@@ -56,5 +56,18 @@
   "bookings.edit_heading": "Бронь #{id}",
   "bookings.one_guest": "Брони одного гостя",
   "bookings.one_room": "Брони одного номера",
-  "bookings.show_all": "Показать все брони"
+  "bookings.show_all": "Показать все брони",
+  "bookings.new_guest": "Новый гость",
+  "bookings.guest_phone": "Телефон",
+  "bookings.paid": "Оплачено",
+  "bookings.due": "К оплате",
+  "bookings.total": "Итого",
+  "bookings.stay": "Проживание",
+  "bookings.payments": "Платежи",
+  "bookings.of_guest": "Брони этого гостя",
+  "bookings.find_guest": "Найти по имени, телефону или почте",
+  "bookings.no_guest_found": "Такого гостя нет.",
+  "bookings.taken_option": "{room} - занят в эти даты",
+  "bookings.estimate": "{nights}, {total} за номер",
+  "bookings.summary": "Сводка"
 }

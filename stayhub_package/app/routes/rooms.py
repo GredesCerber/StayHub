@@ -6,11 +6,11 @@ from typing import List, Optional
 
 from app.core.dependencies import get_db, get_room_colors
 from app.core.validators import check_form
+from app.services.desk_service import DeskService
 from app.services.room_service import RoomService, door_order
 from app.core.exceptions import ConflictException
 from app.filters import ListFilter
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
-from app.repositories.booking_repository import BookingRepository
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
 from app.templating import error_text, redirect_saved, redirect_with_error, templates
@@ -21,9 +21,9 @@ def get_room_service(db: Session = Depends(get_db)) -> RoomService:
     return RoomService(db)
 
 
-def get_booking_repo(db: Session = Depends(get_db)) -> BookingRepository:
-    """Зависимость для BookingRepository."""
-    return BookingRepository(db)
+def get_desk_service(db: Session = Depends(get_db)) -> DeskService:
+    """Зависимость для DeskService."""
+    return DeskService(db)
 
 
 # Маршруты API
@@ -99,7 +99,7 @@ def rooms_list(
     is_available: Optional[str] = None,
     error: Optional[str] = None,
     service: RoomService = Depends(get_room_service),
-    booking_repo: BookingRepository = Depends(get_booking_repo),
+    desk: DeskService = Depends(get_desk_service),
     room_colors: dict = Depends(get_room_colors)
 ):
     """Список номеров с фильтрами."""
@@ -123,13 +123,6 @@ def rooms_list(
     type_names = [room_type.name for room_type in room_type_options]
     type_names += sorted({room.room_type for room in all_rooms if room.room_type.lower() not in room_type_map})
 
-    # Подтянем ближайшую активную бронь для каждого номера, чтобы показывать детали резерва
-    upcoming_map = {}
-    for room in rooms:
-        upcoming = booking_repo.get_next_active_booking(room.id)
-        if upcoming:
-            upcoming_map[room.id] = upcoming
-
     return templates.TemplateResponse(request, "rooms/list.html", {
         "request": request,
         "rooms": rooms,
@@ -137,7 +130,7 @@ def rooms_list(
         "availability_filters": found.links("is_available", ["true", "false"]),
         "room_colors": room_colors,
         "room_type_map": room_type_map,
-        "upcoming_map": upcoming_map,
+        "room_states": desk.states(),
         "error": error
     })
 

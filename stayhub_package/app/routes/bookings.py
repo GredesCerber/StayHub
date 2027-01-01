@@ -1,21 +1,24 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query, Path
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import date, timedelta
 
-from app.core.dependencies import get_db, get_room_colors
+from app.core.dependencies import get_db, get_outcome, get_room_colors
 from app.services.booking_service import BookingService
 from app.services.room_service import RoomService, door_order
 from app.services.guest_service import GuestService
+from app.services.desk_service import describe_stay
+from app.core.exceptions import NotFoundException, StayHubException
 from app.filters import ListFilter
+from app.i18n import safe_next_url
 from app.schemas.booking import (
     BookingCreate, BookingUpdate, Booking as BookingSchema,
     AvailabilityResponse, CostBreakdown
 )
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
-from app.templating import redirect_saved, templates
+from app.templating import error_text, redirect_saved, templates, with_params
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
@@ -175,6 +178,7 @@ def bookings_list(
         bookings = service.search_bookings(guest_id=guest_id, room_id=room_id)
     else:
         bookings = service.get_all_bookings(limit=None)
+    bookings = sorted(bookings, key=lambda booking: booking.check_in_date, reverse=True)
     found = ListFilter(
         request, bookings,
         status=lambda booking: booking.status,
@@ -193,28 +197,81 @@ def bookings_list(
     })
 
 
+def _query_date(value: Optional[str]) -> Optional[date]:
+    """Дата из адреса; непонятное значение - как будто его не было."""
+    try:
+        return date.fromisoformat(value or "")
+    except ValueError:
+        return None
+
+
+def _query_id(value: Optional[str]) -> Optional[int]:
+    return int(value) if value and value.isascii() and value.isdigit() and len(value) < 19 else None
+
+
 @router.get("/new", response_class=HTMLResponse)
 def new_booking_form(
     request: Request,
+    room_id: Optional[str] = None,
+    guest_id: Optional[str] = None,
+    check_in: Optional[str] = None,
+    check_out: Optional[str] = None,
+    status: Optional[str] = None,
+    next: Optional[str] = None,
     room_service: RoomService = Depends(get_room_service),
     guest_service: GuestService = Depends(get_guest_service)
 ):
-    """Страница формы новой брони."""
+    """Страница формы новой брони. Номер, гость и даты могут прийти из шахматки или от формы гостя."""
     rooms = sorted(room_service.get_all_rooms(limit=None), key=door_order)
     guests = guest_service.get_all_guests(limit=None)
     today_value = date.today()
-    default_check_in = today_value.isoformat()
-    default_check_out = _next_day(today_value).isoformat()
+    first_day = max(_query_date(check_in) or today_value, today_value)
+    min_check_out = _next_day(first_day)
+    last_day = max(_query_date(check_out) or min_check_out, min_check_out)
     return templates.TemplateResponse(request, "bookings/form.html", {
         "request": request, 
         "booking": None, 
+        "form": {"guest_id": _query_id(guest_id), "room_id": _query_id(room_id), "status": status},
+        "next": safe_next_url(next) if next else None,
         "rooms": rooms, 
         "guests": guests,
-        "default_check_in": default_check_in,
-        "default_check_out": default_check_out,
-        "min_check_in": default_check_in,
-        "min_check_out": default_check_out
+        "default_check_in": first_day.isoformat(),
+        "default_check_out": last_day.isoformat(),
+        "min_check_in": today_value.isoformat(),
+        "min_check_out": min_check_out.isoformat()
     })
+
+
+@router.post("/new/guest")
+def new_guest_for_booking(
+    room_id: str = Form(""),
+    check_in_date: str = Form(""),
+    check_out_date: str = Form(""),
+    status: str = Form(""),
+    next: str = Form("")
+):
+    """Гостя ещё нет в базе: открыть его форму и вернуться в бронь с уже введённым."""
+    entered = {"room_id": room_id, "check_in": check_in_date, "check_out": check_out_date, "status": status, "next": next}
+    back = with_params("/bookings/new", **{name: value for name, value in entered.items() if value})
+    return RedirectResponse(with_params("/guests/new", next=back), status_code=303)
+
+
+@router.post("/{booking_id}/status")
+def change_status_from_page(
+    booking_id: int = Path(le=2**63 - 1),
+    status: str = Form(...),
+    next: str = Form("/"),
+    service: BookingService = Depends(get_booking_service)
+):
+    """Подтвердить бронь или отметить выезд одной кнопкой и вернуться, где были."""
+    path = safe_next_url(next)
+    try:
+        service.update_status(booking_id, status)
+    except NotFoundException:
+        raise
+    except StayHubException as exc:
+        return RedirectResponse(with_params(path, error=error_text(exc), done=None), status_code=303)
+    return RedirectResponse(with_params(path, done=booking_id, error=None), status_code=303)
 
 
 @router.post("/new")
@@ -225,6 +282,7 @@ def create_booking_form(
     check_in_date: date = Form(...),
     check_out_date: date = Form(...),
     status: str = Form("pending"),
+    next: Optional[str] = Form(None),
     booking_service: BookingService = Depends(get_booking_service),
     room_service: RoomService = Depends(get_room_service),
     guest_service: GuestService = Depends(get_guest_service)
@@ -238,6 +296,8 @@ def create_booking_form(
             "check_out_date": check_out_date,
             "status": status
         })
+        if next:
+            return RedirectResponse(with_params(safe_next_url(next), done=booking.id), status_code=303)
         return redirect_saved("/bookings", booking.id)
     except Exception as e:
         booking_service.db.rollback()  # иначе после сбоя запроса сессия непригодна
@@ -261,6 +321,7 @@ def create_booking_form(
             "request": request, 
             "booking": None, 
             "form": {"guest_id": guest_id, "room_id": room_id, "status": status},
+            "next": safe_next_url(next) if next else None,
             "rooms": rooms, 
             "guests": guests,
             "error": error_message,
@@ -277,7 +338,9 @@ def edit_booking_form(
     booking_id: int,
     booking_service: BookingService = Depends(get_booking_service),
     room_service: RoomService = Depends(get_room_service),
-    guest_service: GuestService = Depends(get_guest_service)
+    guest_service: GuestService = Depends(get_guest_service),
+    room_colors: dict = Depends(get_room_colors),
+    result: dict = Depends(get_outcome)
 ):
     """Страница редактирования брони."""
     booking = booking_service.get_booking(booking_id)
@@ -294,6 +357,10 @@ def edit_booking_form(
     return templates.TemplateResponse(request, "bookings/form.html", {
         "request": request, 
         "booking": booking, 
+        "stay": describe_stay(booking),
+        "result": result,
+        "today": today_value,
+        "room_colors": room_colors,
         "rooms": rooms, 
         "guests": guests,
         "min_check_in": min_check_in,
@@ -314,7 +381,8 @@ def update_booking_form(
     status: str = Form("pending"),
     booking_service: BookingService = Depends(get_booking_service),
     room_service: RoomService = Depends(get_room_service),
-    guest_service: GuestService = Depends(get_guest_service)
+    guest_service: GuestService = Depends(get_guest_service),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Обновить бронь из формы."""
     try:
@@ -346,6 +414,9 @@ def update_booking_form(
         return templates.TemplateResponse(request, "bookings/form.html", {
             "request": request, 
             "booking": booking, 
+            "stay": describe_stay(booking),
+            "today": today_value,
+            "room_colors": room_colors,
             "form": {"guest_id": guest_id, "room_id": room_id, "status": status},
             "rooms": rooms, 
             "guests": guests,

@@ -7,10 +7,8 @@
   "rooms.type": "Type",
   "rooms.capacity": "Capacity",
   "rooms.price_per_night": "Price/night",
-  "rooms.turnover_note": "2-night gap between stays",
   "rooms.next_booking": "Next booking:",
   "rooms.for_guest": "for {guest}",
-  "rooms.free_other_dates": "Available for other dates",
   "rooms.confirm_delete": "Delete room {number}?",
   "rooms.empty": "No rooms found.",
   "rooms.title_edit": "Edit room",
@@ -29,7 +27,6 @@
   "rooms.submit_update": "Update room",
   "rooms.submit_create": "Create room",
   "rooms.saved": "Room {number} saved.",
-  "rooms.available_booked_from": "Available, booked from {date}",
   "rooms.free_now": "Available now",
   "rooms.not_free_now": "Not available now"
 }

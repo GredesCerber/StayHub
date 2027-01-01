@@ -1,14 +1,34 @@
 {% extends "base/layout.html" %}
 {% from "base/ui.html" import room_no, booking_status %}
+{% from "base/stay_actions.html" import outcome, confirm_form, check_out_form, payment_links %}
 
 {% block title %}StayHub - {{ t('app.tagline') }}{% endblock %}
 
 {% block content %}
+{% set here = '/?' ~ {'start': board.days[0]|string, 'days': period}|urlencode if board else '/' %}
 {# Сначала дела дня: инструмент открывается с работы, а не с приветствия #}
 <div class="page-head">
     <h1>{{ today|fmt_long_day }}</h1>
-    <a href="/bookings/new" class="btn btn-primary">{{ t('bookings.new') }}</a>
+    <a href="/bookings/new?{{ {'next': here}|urlencode }}" class="btn btn-primary">{{ t('bookings.new') }}</a>
 </div>
+
+{{ outcome(result, here) }}
+
+{# Строка заезда или выезда: гость, состояние оплаты и дела по брони #}
+{% macro stay_row(stay, id) %}
+{% set booking = stay.booking %}
+<li>
+    {{ room_no(booking.room, room_colors) }}
+    <div class="about">
+        <a class="who" href="/bookings/{{ booking.id }}/edit">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
+        <div class="note">{% if id == 'arrivals' or booking.status == 'pending' %}{{ booking_status(booking.status) }}{% endif %}<span>{{ t('home.until', date=booking.check_out_date|fmt_short_day) if id == 'arrivals' else t('home.since', date=booking.check_in_date|fmt_short_day) }}</span>{% if not stay.due and not stay.pending %}<span>{{ t('home.paid') }}</span>{% endif %}</div>
+    </div>
+    <div class="todo">
+        {{ payment_links(stay, here) }}
+        {% if id == 'departures' %}{{ check_out_form(stay, here, today) }}{% elif booking.status == 'pending' %}{{ confirm_form(stay, here, today) }}{% endif %}
+    </div>
+</li>
+{% endmacro %}
 
 <div class="day-lists">
     {% for id, title, stays, empty in [
@@ -18,20 +38,78 @@
     <section id="{{ id }}">
         <h2 class="section-title">{{ title }} <span class="count">{{ stays|length }}</span></h2>
         {% if stays %}
+        {% set shown = 5 if stays|length > 6 else 6 %}
         <ul class="day-list">
-            {% for booking in stays %}
-            <li>
-                {{ room_no(booking.room, room_colors) }}
-                <a class="who" href="/bookings/{{ booking.id }}/edit">{{ booking.guest.first_name }} {{ booking.guest.last_name }}</a>
-                <span class="text-muted">{{ fmt_range(booking.check_in_date, booking.check_out_date) }}</span>
-                {{ booking_status(booking.status) }}
-            </li>
-            {% endfor %}
+            {% for stay in stays[:shown] %}{{ stay_row(stay, id) }}{% endfor %}
         </ul>
+        {% if stays|length > shown %}
+        <details class="day-more">
+            <summary>{{ tn('home.more', stays|length - shown) }}</summary>
+            <ul class="day-list">{% for stay in stays[shown:] %}{{ stay_row(stay, id) }}{% endfor %}</ul>
+        </details>
+        {% endif %}
         {% else %}
         <p class="text-muted">{{ empty }}</p>
         {% endif %}
     </section>
     {% endfor %}
+
+    <section id="tomorrow">
+        <h2 class="section-title">{{ t('home.tomorrow') }} <span class="count">{{ tomorrow.arrivals|length + tomorrow.departures|length }}</span></h2>
+        {% if tomorrow.arrivals or tomorrow.departures %}
+        <ul class="day-list">
+            {% for stays, what in [(tomorrow.arrivals, t('home.in')), (tomorrow.departures, t('home.out'))] %}
+            {% for stay in stays %}
+            <li>
+                {{ room_no(stay.booking.room, room_colors) }}
+                <div class="about">
+                    <a class="who" href="/bookings/{{ stay.booking.id }}/edit">{{ stay.booking.guest.first_name }} {{ stay.booking.guest.last_name }}</a>
+                    <div class="note"><span>{{ what }}</span></div>
+                </div>
+            </li>
+            {% endfor %}
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-muted">{{ t('home.no_tomorrow') }}</p>
+        {% endif %}
+    </section>
 </div>
+
+<div class="desk-bar" id="rooms">
+    <nav class="switch" aria-label="{{ t('home.view') }}">
+        <a href="/?view=board#rooms"{% if view == 'board' %} aria-current="true"{% endif %}>{{ t('home.board') }}</a>
+        <a href="/?view=floors#rooms"{% if view == 'floors' %} aria-current="true"{% endif %}>{{ t('home.floors') }}</a>
+    </nav>
+    {% if board %}
+    {% set first = board.days[0] %}
+    <nav class="steps" aria-label="{{ t('home.period') }}">
+        <a class="step" href="/?start={{ first - week }}&days={{ period }}#rooms" aria-label="{{ t('home.prev_week') }}" title="{{ t('home.prev_week') }}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+        <a class="step step-wide" href="/?days={{ period }}#rooms">{{ t('home.to_today') }}</a>
+        <a class="step" href="/?start={{ first + week }}&days={{ period }}#rooms" aria-label="{{ t('home.next_week') }}" title="{{ t('home.next_week') }}"><i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+    </nav>
+    <form class="from-date" action="/#rooms">
+        <input type="hidden" name="days" value="{{ period }}">
+        <input type="date" class="form-control" name="start" value="{{ first }}" aria-label="{{ t('home.from_date') }}" required>
+        <button type="submit" class="btn btn-outline-secondary">{{ t('home.show') }}</button>
+    </form>
+    <nav class="switch" aria-label="{{ t('home.period') }}">
+        {% for count, name in [(7, t('home.days_7')), (14, t('home.days_14')), (30, t('home.days_30'))] %}
+        <a href="/?start={{ first }}&days={{ count }}#rooms"{% if count == period %} aria-current="true"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </nav>
+    {% endif %}
+</div>
+
+{% if (board and not board.groups) or (floors is not none and not floors) %}
+<p class="text-muted">{{ t('home.no_rooms') }} <a href="/rooms/new">{{ t('rooms.add') }}</a></p>
+{% elif board %}
+{% include "base/board.html" %}
+{% else %}
+{% include "base/floors.html" %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if board %}<script src="/static/js/board.js?v={{ static_version }}"></script>{% endif %}
 {% endblock %}

@@ -94,7 +94,7 @@ def test_filter_counts_match_the_list_after_the_click(client):
         for name, (href, count, _) in filters.items():
             page = client.get(href, headers=english).text
             rows = page.split("<tbody>")[1].split("</tbody>")[0]
-            assert len(re.findall(r'class="cell-room"|class="rec-id"', rows)) in (count, 2 * count), (url, name)
+            assert rows.count("/edit\" class=\"btn") == count, (url, name)
             assert _filters(page)[name][2], (url, name)
 
 

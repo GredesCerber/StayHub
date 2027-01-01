@@ -40,7 +40,7 @@ class BookingServiceRepository(BaseRepository[BookingService]):
         ).group_by(
             BookingService.service_id
         ).order_by(
-            func.count(BookingService.id).desc()
+            func.count(BookingService.id).desc(), func.sum(BookingService.subtotal).desc()
         ).limit(limit).all()
     
     def delete_by_booking(self, booking_id: int) -> int:

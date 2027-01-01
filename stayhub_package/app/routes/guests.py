@@ -1,4 +1,4 @@
-from app.i18n import t
+from app.i18n import safe_next_url, t
 from fastapi import APIRouter, Depends, HTTPException, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
@@ -11,7 +11,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
 
 router = APIRouter(prefix="/guests", tags=["guests"])
-from app.templating import error_text, redirect_saved, redirect_with_error, templates
+from app.templating import error_text, redirect_saved, redirect_with_error, templates, with_params
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
@@ -91,10 +91,18 @@ def guests_list(
     })
 
 
+def _booking_form_url(value: Optional[str]) -> Optional[str]:
+    """Адрес формы брони, из которой завели гостя; другие адреса не принимаются."""
+    path = safe_next_url(value)
+    return path if path.split("?")[0] == "/bookings/new" else None
+
+
 @router.get("/new", response_class=HTMLResponse)
-def new_guest_form(request: Request):
+def new_guest_form(request: Request, next: Optional[str] = None):
     """Страница формы нового гостя."""
-    return templates.TemplateResponse(request, "guests/form.html", {"request": request, "guest": None})
+    return templates.TemplateResponse(request, "guests/form.html", {
+        "request": request, "guest": None, "next": _booking_form_url(next)
+    })
 
 
 @router.post("/new")
@@ -106,9 +114,11 @@ def create_guest_form(
     phone: str = Form(None),
     address: str = Form(None),
     id_document: str = Form(None),
+    next: str = Form(None),
     service: GuestService = Depends(get_guest_service)
 ):
     """Создать гостя из формы."""
+    back = _booking_form_url(next)
     form = {
         "first_name": first_name,
         "last_name": last_name,
@@ -120,11 +130,14 @@ def create_guest_form(
     try:
         check_form(GuestCreate, form)
         guest = service.create_guest(form)
+        if back:
+            return RedirectResponse(with_params(back, guest_id=guest.id), status_code=303)
         return redirect_saved("/guests", guest.id)
     except Exception as e:
         return templates.TemplateResponse(request, "guests/form.html", {
             "request": request, 
             "guest": None,
+            "next": back,
             "form": form,
             "error": error_text(e)
         })

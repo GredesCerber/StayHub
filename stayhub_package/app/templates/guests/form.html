@@ -52,11 +52,12 @@
             <textarea class="form-control" id="address" name="address" rows="2">{{ values.address or '' }}</textarea>
         </div>
         
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 {{ t('guests.update_btn') if guest else t('guests.create_btn') }}
             </button>
-            <a href="/guests" class="btn btn-outline-secondary">
+            <a href="{{ next or '/guests' }}" class="btn btn-outline-secondary">
                 {{ t('common.cancel') }}
             </a>
         </div>

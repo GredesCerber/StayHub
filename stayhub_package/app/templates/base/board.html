@@ -1,0 +1,63 @@
+{# Шахматка: строка - номер, столбец - день. Полоса лежит в клетке, где начинается её видимая часть #}
+{% set legend %}
+<ul class="legend">
+    <li><span class="key key-confirmed"></span>{{ t('status.booking.confirmed') }}</li>
+    <li><span class="key key-pending"></span>{{ t('status.booking.pending') }}</li>
+    <li><span class="key key-completed"></span>{{ t('status.booking.completed') }}</li>
+    <li><span class="key key-turnover"></span>{{ t('home.turnover') }}</li>
+    <li><span class="key key-off"></span>{{ t('home.off_sale') }}</li>
+    <li class="keys-hint">{{ t('home.keys') }}</li>
+</ul>
+{% endset %}
+{% if board.is_empty %}<p class="text-muted">{{ t('home.board_empty') }}</p>{% endif %}
+<div class="board-box">
+<table class="board days-{{ board.days|length }}" role="grid" aria-label="{{ t('home.board_name', period=fmt_range(board.days[0], board.days[-1])) }}" style="--days: {{ board.days|length }}">
+    <colgroup><col class="col-type"><col class="col-room">{% for day in board.days %}<col>{% endfor %}</colgroup>
+    <thead>
+        <tr class="months">
+            <td colspan="2"></td>
+            {% for first, count in board.months %}<th scope="colgroup" colspan="{{ count }}"><span>{{ first|fmt_month_year }}</span></th>{% endfor %}
+        </tr>
+        <tr>
+            <th scope="col" class="head-type">{{ t('home.type') }}</th>
+            <th scope="col" class="head-room"><span class="visually-hidden">{{ t('home.room') }}</span></th>
+            {% for day in board.days %}
+            <th scope="col" class="day{{ ' today' if day == board.today }}{{ ' weekend' if day.weekday() > 4 }}"{% if day == board.today %} aria-current="date"{% endif %}><span>{{ day|fmt_weekday }}</span><b>{{ day.day }}</b></th>
+            {% endfor %}
+        </tr>
+    </thead>
+    {% for group in board.groups %}
+    <tbody class="rt-{{ room_color(group.name, room_colors) }}">
+        <tr class="type-row" aria-hidden="true"><td colspan="{{ board.days|length + 2 }}"><span>{{ group.name }}</span></td></tr>
+        {% for row in group.rows %}
+        <tr>
+            {% if loop.first %}<th scope="rowgroup" rowspan="{{ group.rows|length }}" class="type"><span>{{ group.name }}</span></th>{% endif %}
+            <th scope="row" class="room"><a href="/rooms/{{ row.room.id }}/edit">{{ row.room.room_number }}</a>{% if row.off_sale %}<span class="visually-hidden">{{ t('home.off_sale') }}</span>{% endif %}</th>
+            {% for cell in row.cells %}
+            <td class="cell is-{{ cell.state }}{{ ' today' if cell.day == board.today }}{{ ' weekend' if cell.day.weekday() > 4 }}"{% if cell.booking_id %} data-for="bar-{{ cell.booking_id }}"{% elif cell.state == 'off' %} data-for="off-{{ row.room.id }}"{% endif %}{% if cell.state == 'soon' %} title="{{ t('home.soon_cell') }}"{% endif %}>
+                {%- if cell.state == 'free' -%}
+                <a class="book" href="/bookings/new?room_id={{ row.room.id }}&check_in={{ cell.day }}&{{ {'next': here}|urlencode }}" aria-label="{{ t('home.book_cell', number=row.room.room_number, day=cell.day|fmt_short_day) }}"></a>
+                {%- elif cell.off_days -%}
+                <a class="off" id="off-{{ row.room.id }}" href="/rooms/{{ row.room.id }}/edit" style="--w: {{ cell.off_days }}" aria-label="{{ t('home.off_sale_open', number=row.room.room_number) }}">{% if cell.off_days > 2 %}{{ t('home.off_sale') }}{% endif %}</a>
+                {%- elif cell.state == 'turnover' -%}
+                <span class="visually-hidden">{{ t('home.turnover_cell') }}</span>
+                {%- elif cell.state == 'soon' -%}
+                <span class="visually-hidden">{{ t('home.soon_cell') }}</span>
+                {%- endif -%}
+                {%- for strip in cell.turnovers -%}
+                <span class="hatch" style="--l: {{ strip.start }}; --w: {{ strip.width }}" title="{{ t('home.turnover_cell') }}"></span>
+                {%- endfor -%}
+                {%- for bar in cell.bars -%}
+                {% set booking = bar.booking %}
+                {% set about = t('home.bar', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=row.room.room_number, dates=fmt_range(booking.check_in_date, booking.check_out_date), status=t('status.booking.' ~ booking.status)|lower) %}
+                <a class="bar bar-{{ booking.status }}{{ ' cut-left' if bar.cut_left }}{{ ' cut-right' if bar.cut_right }}" id="bar-{{ booking.id }}" href="/bookings/{{ booking.id }}/edit" style="--l: {{ bar.start }}; --w: {{ bar.width }}" title="{{ about }}" aria-label="{{ about }}">{% if bar.width >= 0.8 %}<span class="label">{{ booking.guest.last_name }}<span class="first"> {{ booking.guest.first_name }}</span></span>{% endif %}</a>
+                {%- endfor -%}
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+    {% endfor %}
+</table>
+</div>
+{{ legend }}

@@ -1,0 +1,54 @@
+{# Графики. Под каждым - те же числа таблицей: линия и столбцы не единственный способ их узнать #}
+{% macro line_chart(line) -%}
+{% set points = [] %}
+{% for point in line.points %}
+{% set _ = points.append({'x': point.x, 'y': point.y, 'today': line.today is not none and point.date == line.today.date, 'text': t('reports.occupancy_tip', day=point.date|fmt_short_day, rate=point.occupancy_rate|fmt_number(0), rooms=point.occupied_rooms)}) %}
+{% endfor %}
+<div class="chart">
+    <div class="chart-scale" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+    <div class="line-chart" role="group" tabindex="0" aria-label="{{ t('reports.occupancy_chart') }}" data-points="{{ points|tojson|forceescape }}">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <path class="line-past" d="{{ line.past }}"/>
+            <path class="line-ahead" d="{{ line.ahead }}"/>
+        </svg>
+        {% if line.today %}<span class="chart-today" style="left: {{ line.today.x }}%; --y: {{ line.today.y }}%"><b>{{ t('reports.today_rate', rate=line.today.occupancy_rate|fmt_number(0)) }}</b></span>{% endif %}
+        <span class="chart-mark" hidden></span>
+        <span class="chart-tip" role="status" hidden></span>
+    </div>
+    <div class="chart-days" aria-hidden="true">{% for point in line.points[::7] %}<span style="left: {{ point.x }}%">{{ point.date|fmt_short_day(year=False) }}</span>{% endfor %}</div>
+</div>
+<ul class="legend">
+    <li><span class="key-line"></span>{{ t('reports.line_past') }}</li>
+    <li><span class="key-line key-line-ahead"></span>{{ t('reports.line_ahead') }}</li>
+</ul>
+<details class="chart-table">
+    <summary>{{ t('reports.as_table') }}</summary>
+    <table class="table">
+        <thead><tr><th>{{ t('reports.col_date') }}</th><th class="num">{{ t('reports.col_occupied') }}</th><th class="num">{{ t('reports.occupancy_rate') }}</th></tr></thead>
+        <tbody>
+            {% for point in line.points %}<tr><td>{{ point.date|fmt_date }}</td><td class="num">{{ point.occupied_rooms }}</td><td class="num">{{ point.occupancy_rate|fmt_number(0) }}%</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</details>
+{%- endmacro %}
+
+{% macro column_chart(columns) -%}
+<ol class="columns">
+    {% for column in columns %}
+    <li{% if column.current %} class="current"{% endif %}>
+        <span class="col-value">{{ column.amount|fmt_money_short }}</span>
+        <span class="col-fill" style="height: {{ column.share }}%"></span>
+        <span class="col-name">{{ column.month|fmt_month }}</span>
+    </li>
+    {% endfor %}
+</ol>
+{%- endmacro %}
+
+{# rows: имя, доля 0-100, значение, цвет типа номера (или none) #}
+{% macro bar_list(rows) -%}
+<ul class="bar-list">
+    {% for name, share, value, color in rows %}
+    <li><span>{{ name }}</span><span class="bar"><span class="bar-fill{{ ' rt-' ~ color if color is not none }}" style="width: {{ share }}%"></span><span class="bar-value">{{ value }}</span></span></li>
+    {% endfor %}
+</ul>
+{%- endmacro %}

@@ -83,11 +83,11 @@ def test_demo_totals_are_the_room_and_the_services(tmp_path):
         ).fetchall()
         payments = conn.execute("SELECT booking_id, amount, status FROM payments").fetchall()
 
-    assert len(bookings) == 15
+    assert len(bookings) == 64
     assert [row for row in bookings if row[1] != row[2]] == []
     assert [row for row in services if row[1] != row[2]] == []
     totals = {booking_id: total for booking_id, total, _ in bookings}
-    assert len(payments) == 10
+    assert len(payments) == 51
     for booking_id, amount, status in payments:
         # ожидающий платёж может быть предоплатой половины
         assert amount == totals[booking_id] or (status == "pending" and amount == totals[booking_id] / 2)
@@ -104,7 +104,7 @@ def test_demo_prepayments_are_whole_cents(tmp_path):
     _run_seed(db_file)
     with sqlite3.connect(db_file) as conn:
         amounts = [row[0] for row in conn.execute("SELECT amount FROM payments")]
-    assert len(amounts) == 10
+    assert len(amounts) == 51
     assert [amount for amount in amounts if amount != round(amount, 2)] == []
 
 
@@ -162,3 +162,19 @@ def test_demo_totals_match_the_calculated_cost(tmp_path):
     assert stored == calculated
     assert paid
     assert all(amount == stored[booking_id] for booking_id, amount in paid)
+
+
+def test_demo_bookings_follow_the_booking_rules(tmp_path):
+    """Между гостями одного номера не меньше двух дней, один гость не живёт в двух номерах сразу."""
+    db_file = tmp_path / "rules.db"
+    _run_seed(db_file)
+    with sqlite3.connect(db_file) as conn:
+        same_room, same_guest = (conn.execute(f"""
+            SELECT a.id, b.id FROM bookings a JOIN bookings b ON a.{column} = b.{column} AND a.id <> b.id
+            WHERE a.status <> 'cancelled' AND b.status <> 'cancelled' AND a.check_in_date <= b.check_in_date
+              AND julianday(b.check_in_date) - julianday(a.check_out_date) < {gap}""").fetchall()
+            for column, gap in (("room_id", 2), ("guest_id", 0)))
+        off_sale = conn.execute("SELECT room_number, status FROM rooms WHERE NOT is_available AND status IN ('available', 'reserved')").fetchall()
+    assert same_room == []
+    assert same_guest == []
+    assert off_sale == [("302", "available")]

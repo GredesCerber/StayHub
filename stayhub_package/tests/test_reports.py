@@ -32,7 +32,7 @@ def test_service_report_totals_cover_all_services(client):
     assert len(report["most_used_services"]) == 10
     page = client.get("/reports/services", headers=EN).text
     assert _tracked(page) == tracked + 11
-    assert page.count("(top 10)") == 2 and page.count("Place ") == 10
+    assert page.count("(top 10)") == 2 and len(re.findall(r'data-label="Rank">\d+<', page)) == 10
 
 
 # Загрузка
@@ -84,8 +84,8 @@ def test_room_taken_off_sale_is_not_shown_as_available(client, booked):
     changed = client.put(f"/rooms/api/{room}", json={"is_available": False}).json()
     for url in ("/rooms/", "/reports/occupancy"):
         row = _row(client.get(url, headers=EN).text, changed["room_number"])
-        assert "Not available" in row, url
-        assert ">Available" not in row and "Available, booked" not in row and "bg-success" not in row, url
+        assert "Off sale" in row, url
+        assert ">Free<" not in row and ">Waits for a guest<" not in row, url
     assert ("Next booking:" in _row(client.get("/rooms/", headers=EN).text, changed["room_number"])) is booked
 
 
@@ -94,7 +94,7 @@ def test_room_in_turnover_is_not_called_off_sale(client):
     _finish_today(client, room, "completed")
     number = client.get(f"/rooms/api/{room}").json()["room_number"]
     assert "Turnover" in _row(client.get("/rooms/", headers=EN).text, number)
-    assert "Not available" not in _row(client.get("/reports/occupancy", headers=EN).text, number)
+    assert "Turnover" in _row(client.get("/reports/occupancy", headers=EN).text, number)
 
 
 # Дата оплаты

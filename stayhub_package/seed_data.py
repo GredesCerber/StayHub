@@ -69,6 +69,16 @@ EN_GUESTS = {  # email -> (имя, фамилия, адрес)
     "rustem.karimov@stayhub.kz": ("Rustem", "Karimov", "Atyrau, 17 Satpayev St"),
     "aliya.mukhamedzhan@stayhub.kz": ("Aliya", "Mukhamedzhan", "Taldykorgan, 3 Zhetysu St"),
     "timur.seitov@stayhub.kz": ("Timur", "Seitov", "Karaganda, 71 Bukhar Zhyrau Ave"),
+    "olga.belova@example.com": ("Olga", "Belova", "Samara, 30 Kuibysheva St"),
+    "pavel.orlov@example.com": ("Pavel", "Orlov", "Perm, 52 Komsomolsky Ave"),
+    "dana.akhmetova@example.com": ("Dana", "Akhmetova", "Almaty, 110 Dostyk Ave"),
+    "marat.ospanov@example.com": ("Marat", "Ospanov", "Semey, 21 Shakarim Ave"),
+    "elena.fedorova@example.com": ("Elena", "Fedorova", "Omsk, 9 Lenina St"),
+    "kamila.iskakova@example.com": ("Kamila", "Iskakova", "Oral, 155 Nazarbayev Ave"),
+    "artem.sokolov@example.com": ("Artem", "Sokolov", "Chelyabinsk, 40 Kirova St"),
+    "madina.tulegenova@example.com": ("Madina", "Tulegenova", "Taraz, 18 Tole Bi St"),
+    "nikita.morozov@example.com": ("Nikita", "Morozov", "Tyumen, 60 Respubliki St"),
+    "sabina.kassymova@example.com": ("Sabina", "Kassymova", "Turkistan, 5 Tauke Khan Ave"),
 }
 EN_SERVICES = [  # в том же порядке, что и русский список услуг
     ("Breakfast", "Continental buffet"),
@@ -86,6 +96,39 @@ EN_SERVICES = [  # в том же порядке, что и русский сп�
     ("Scooter rental", "Ride along the embankment on branded scooters"),
     ("Dombra lesson", "Private lesson with a folk musician"),
 ]
+
+
+# Ещё брони, чтобы шахматка и графики были похожи на работающий отель:
+# (гость, номер, заезд от сегодня, ночей, статус, способ оплаты или None, если ещё не платили)
+MORE_STAYS = [
+    (16, 3, -4, 4, "confirmed", "card"), (17, 9, -2, 2, "confirmed", None),  # выезжают сегодня
+    (18, 4, -12, 26, "confirmed", "transfer"),  # живёт долго: полоса пересекает весь период
+    (19, 14, -3, 5, "confirmed", "card"), (20, 17, -5, 8, "confirmed", "transfer"),
+    (21, 5, 2, 5, "confirmed", None), (22, 3, 5, 4, "confirmed", "card"),
+    (23, 9, 4, 3, "pending", None), (24, 11, 3, 3, "pending", None),
+    (25, 20, 4, 6, "confirmed", "card"), (16, 12, 6, 6, "confirmed", None),
+    (17, 13, 2, 2, "pending", None), (21, 1, 8, 4, "pending", None),
+    (4, 7, 5, 5, "confirmed", "cash"), (23, 15, 9, 4, "pending", None),
+    (24, 10, -6, 4, "completed", "card"), (25, 8, -7, 4, "completed", "cash"),
+    (3, 1, -9, 5, "completed", "card"), (2, 5, -9, 4, "completed", "card"),
+    (6, 7, -12, 6, "completed", "card"), (9, 9, -11, 6, "completed", "cash"),
+    (11, 15, -13, 8, "completed", "card"), (1, 16, -10, 7, "completed", "card"),
+    (13, 18, -9, 6, "completed", "transfer"), (14, 19, -14, 8, "completed", "card"),
+    (15, 20, -17, 9, "completed", "card"), (19, 6, -16, 7, "completed", "cash"),
+    (20, 5, -20, 8, "completed", "card"), (21, 10, -18, 9, "completed", "card"),
+    # прошлые месяцы
+    (21, 4, -40, 7, "completed", "card"), (18, 19, -50, 6, "completed", "transfer"),
+    (22, 17, -60, 6, "completed", "card"), (23, 18, -75, 7, "completed", "card"),
+    (24, 20, -90, 6, "completed", "cash"), (25, 4, -110, 7, "completed", "card"),
+    (16, 15, -125, 6, "completed", "card"), (17, 14, -140, 6, "completed", "transfer"),
+    (4, 18, -24, 3, "completed", "card"), (5, 15, -31, 5, "completed", "transfer"),
+    (6, 20, -38, 2, "completed", "card"), (7, 3, -52, 6, "completed", "cash"),
+    (8, 14, -64, 4, "completed", "card"), (9, 12, -71, 3, "completed", "card"),
+    (10, 17, -83, 5, "completed", "transfer"), (11, 8, -95, 4, "completed", "cash"),
+    (12, 19, -102, 3, "completed", "card"), (13, 10, -118, 5, "completed", "card"),
+    (14, 16, -131, 4, "completed", "transfer"), (15, 7, -145, 7, "completed", "card"),
+]
+OFF_SALE_ROOM = "302"  # снят с продажи, чтобы в демо было видно и это
 
 
 def _apply_english(room_types=None, rooms=None, guests=None, services=None):
@@ -193,6 +236,16 @@ def seed_database(lang: str = "ru"):
             Guest(first_name="Рустем", last_name="Каримов", email="rustem.karimov@stayhub.kz", phone="+77041230987", address="Атырау, ул. Сатпаева, 17", id_document="910430300145"),
             Guest(first_name="Алия", last_name="Мухамеджан", email="aliya.mukhamedzhan@stayhub.kz", phone="+77045556789", address="Талдыкорган, ул. Жетысу, 3", id_document="990911200758"),
             Guest(first_name="Тимур", last_name="Сеитов", email="timur.seitov@stayhub.kz", phone="+77048881234", address="Караганда, проспект Бухар жырау, 71", id_document="940321500987"),
+            Guest(first_name="Ольга", last_name="Белова", email="olga.belova@example.com", phone="+70000000016", address="Самара, ул. Куйбышева, 30", id_document="36 00 000016"),
+            Guest(first_name="Павел", last_name="Орлов", email="pavel.orlov@example.com", phone="+70000000017", address="Пермь, Комсомольский проспект, 52", id_document="57 00 000017"),
+            Guest(first_name="Дана", last_name="Ахметова", email="dana.akhmetova@example.com", phone="+70000000018", address="Алматы, проспект Достык, 110", id_document="000000000018"),
+            Guest(first_name="Марат", last_name="Оспанов", email="marat.ospanov@example.com", phone="+70000000019", address="Семей, проспект Шакарима, 21", id_document="000000000019"),
+            Guest(first_name="Елена", last_name="Фёдорова", email="elena.fedorova@example.com", phone="+70000000020", address="Омск, ул. Ленина, 9", id_document="52 00 000020"),
+            Guest(first_name="Камила", last_name="Искакова", email="kamila.iskakova@example.com", phone="+70000000021", address="Уральск, проспект Назарбаева, 155", id_document="000000000021"),
+            Guest(first_name="Артём", last_name="Соколов", email="artem.sokolov@example.com", phone="+70000000022", address="Челябинск, ул. Кирова, 40", id_document="75 00 000022"),
+            Guest(first_name="Мадина", last_name="Тулегенова", email="madina.tulegenova@example.com", phone="+70000000023", address="Тараз, ул. Толе би, 18", id_document="000000000023"),
+            Guest(first_name="Никита", last_name="Морозов", email="nikita.morozov@example.com", phone="+70000000024", address="Тюмень, ул. Республики, 60", id_document="71 00 000024"),
+            Guest(first_name="Сабина", last_name="Касымова", email="sabina.kassymova@example.com", phone="+70000000025", address="Туркестан, проспект Тауке хана, 5", id_document="000000000025"),
             ]
             if english:
                 _apply_english(guests=guests)
@@ -253,6 +306,10 @@ def seed_database(lang: str = "ru"):
             Booking(guest_id=3, room_id=20, check_in_date=today + timedelta(days=20), check_out_date=today + timedelta(days=25), status="pending"),
             Booking(guest_id=4, room_id=7, check_in_date=today - timedelta(days=3), check_out_date=today + timedelta(days=1), status="confirmed"),
             Booking(guest_id=5, room_id=8, check_in_date=today + timedelta(days=5), check_out_date=today + timedelta(days=7), status="pending"),
+            ] + [
+                Booking(guest_id=guest, room_id=room, check_in_date=today + timedelta(days=start),
+                        check_out_date=today + timedelta(days=start + nights), status=status)
+                for guest, room, start, nights, status, _ in MORE_STAYS
             ]
             if _all_exist(db, Guest, (b.guest_id for b in bookings)) and _all_exist(db, Room, (b.room_id for b in bookings)):
                 db.add_all(bookings)
@@ -298,6 +355,9 @@ def seed_database(lang: str = "ru"):
                 BookingServiceModel(booking_id=14, service_id=6, quantity=4, subtotal=40.0),
                 BookingServiceModel(booking_id=15, service_id=9, quantity=1, subtotal=65.0),
                 BookingServiceModel(booking_id=15, service_id=3, quantity=1, subtotal=20.0),
+            ] + [  # остальные берут завтрак на каждый день
+                BookingServiceModel(booking_id=16 + i, service_id=1, quantity=nights, subtotal=15.0 * nights)
+                for i, (_, _, _, nights, _, _) in enumerate(MORE_STAYS)
             ]
             if _all_exist(db, Service, (bs.service_id for bs in booking_services)):
                 db.add_all(booking_services)
@@ -326,6 +386,10 @@ def seed_database(lang: str = "ru"):
             Payment(booking_id=10, amount=round(totals[10] / 2, 2), payment_date=today + timedelta(days=1), payment_method="transfer", status="pending"),
             Payment(booking_id=11, amount=totals[11], payment_date=today + timedelta(days=1), payment_method="card", status="pending"),
             Payment(booking_id=15, amount=totals[15], payment_date=today + timedelta(days=2), payment_method="cash", status="pending"),
+            ] + [
+                Payment(booking_id=16 + i, amount=totals[16 + i], payment_date=today + timedelta(days=min(start, 0)),
+                        payment_method=method, status="completed")
+                for i, (_, _, start, _, _, method) in enumerate(MORE_STAYS) if method
             ]
             db.add_all(payments)
             db.commit()
@@ -336,6 +400,10 @@ def seed_database(lang: str = "ru"):
         # Синхронизируем статусы номеров и доступность после вставки броней
         for room in db.query(Room).all():
             booking_service.refresh_room_state(room.id)
+        # Снимается после пересчёта: пересчёт вернул бы номер в продажу
+        if demo_bookings:
+            db.query(Room).filter(Room.room_number == OFF_SALE_ROOM).update({"is_available": False})
+            db.commit()
 
         print("\nДемонстрационные данные успешно загружены!")
         if skipped:

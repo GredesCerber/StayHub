@@ -97,7 +97,7 @@ def test_free_room_with_a_later_booking_is_not_called_reserved(client):
     booking = _book(client, "Rita", "S-4", start=20)
     page = client.get("/rooms?is_available=true", headers=EN).text
     row = next(r for r in re.findall(r"<tr>(.*?)</tr>", page, re.S) if "<strong>S-4</strong>" in r)
-    assert "Available, booked from" in row and "for Rita Daily" in row
+    assert ">Free<" in row and "Next booking:" in row and "for Rita Daily" in row
     assert ">Reserved<" not in page and booking["status"] == "pending"
 
 
@@ -110,7 +110,7 @@ def test_home_opens_with_the_work_of_today(client):
     assert count == client.get("/reports/api/summary").json()["todays_checkins"]
     assert arrivals.count('class="who"') == count
     assert f'/bookings/{booking["id"]}/edit' in arrivals
-    assert "Tina Daily" not in departures
+    assert "Tina Daily" not in departures.split('id="tomorrow"')[0]
 
 
 def test_departure_of_an_unconfirmed_booking_is_not_missed(client):
