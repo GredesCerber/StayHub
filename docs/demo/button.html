@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<!-- Кнопка демо для README, как кнопки в программе. Снимает take_pictures.py, язык в адресе: ?ru -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="../../stayhub_package/app/static/css/style.css">
+<style>
+    html, body { background: transparent; margin: 0; min-height: 0; display: block; }
+    #button { display: inline-block; width: max-content; padding: 0 30px; border-radius: 99px; background: #ff5a1f; color: #111; font: 750 21px/56px Geologica; letter-spacing: -0.02em; white-space: nowrap; }
+</style>
+<a id="button"></a>
+<script>
+    document.getElementById('button').textContent = location.search === '?ru' ? 'Попробовать в браузере' : 'Try it in the browser';
+</script>

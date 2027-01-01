@@ -9,6 +9,11 @@
 <p align="center">Стойка мини-отеля или хостела: кто сегодня заезжает и выезжает, какие номера свободны, кто сколько должен.</p>
 
 <p align="center">
+  <a href="https://gredescerber.github.io/StayHub/"><img src="docs/demo/button-ru.png" height="48" alt="Попробовать в браузере"></a><br>
+  <sub>Работает прямо у вас, с выдуманными гостями. Ставить ничего не нужно, при первом заходе скачивается около 14 МБ.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/GredesCerber/StayHub/actions/workflows/tests.yml"><img src="https://github.com/GredesCerber/StayHub/actions/workflows/tests.yml/badge.svg" alt="тесты"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="Лицензия: MIT"></a>
 </p>
@@ -45,6 +50,8 @@
 
 ## Попробовать
 
+Быстрее всего открыть [живое демо](https://gredescerber.github.io/StayHub/). Чтобы запустить у себя:
+
 На Windows с [Python 3.12 или новее](https://www.python.org/downloads/) (в установщике отметьте «Add python.exe to PATH») и Git:
 
 ```powershell
@@ -63,7 +70,7 @@ Python, FastAPI, SQLAlchemy и SQLite, страницы собирает сер�
 - **Шахматка и форма брони не расходятся.** Экран берёт правило подготовки у того же сервиса, который принимает брони, а тест сверяет предложенные дни с принятыми. [`desk_service.py`](stayhub_package/app/services/desk_service.py), [`test_ui_desk.py`](stayhub_package/tests/test_ui_desk.py).
 - **Графики без библиотеки графиков.** Точки считает Python, шаблоны рисуют SVG, и любой график можно прочитать таблицей. [`charts.py`](stayhub_package/app/charts.py), [`charts.html`](stayhub_package/app/templates/reports/charts.html).
 - **Перевод не может потеряться.** Словари лежат в обычном JSON, а тесты падают на пропущенном ключе, пропущенной форме числа и русском тексте, оставленном в шаблоне. [`i18n.py`](stayhub_package/app/i18n.py), [`test_i18n.py`](stayhub_package/tests/test_i18n.py).
-- **Та же программа работает без сервера.** Сборка для браузера запускает неизменённое приложение на Python прямо в странице; она готова, но пока не опубликована. [`demo/`](demo).
+- **Та же программа работает без сервера.** Сборка для браузера запускает неизменённое приложение на Python прямо в странице, так работает [живое демо](https://gredescerber.github.io/StayHub/). [`demo/`](demo).
 
 ## Ограничения
 

@@ -9,6 +9,11 @@
 <p align="center">A front desk for a small hotel or hostel: who arrives and leaves today, which rooms are free, who owes what.</p>
 
 <p align="center">
+  <a href="https://gredescerber.github.io/StayHub/"><img src="docs/demo/button-en.png" height="48" alt="Try it in the browser"></a><br>
+  <sub>Runs on your side, with made-up guests. Nothing to install; the first visit downloads about 14 MB.</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/GredesCerber/StayHub/actions/workflows/tests.yml"><img src="https://github.com/GredesCerber/StayHub/actions/workflows/tests.yml/badge.svg" alt="tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
 </p>
@@ -45,6 +50,8 @@ On a phone:
 
 ## Try it
 
+The quickest way is the [live demo](https://gredescerber.github.io/StayHub/). To run it on your own computer:
+
 On Windows with [Python 3.12 or newer](https://www.python.org/downloads/) (tick "Add python.exe to PATH" in the installer) and Git:
 
 ```powershell
@@ -63,7 +70,7 @@ Python, FastAPI, SQLAlchemy and SQLite, with pages rendered on the server. Every
 - **The grid and the booking form agree.** The screen takes the turnover rule from the service that accepts bookings, and a test compares the offered days with the accepted ones: [`desk_service.py`](stayhub_package/app/services/desk_service.py), [`test_ui_desk.py`](stayhub_package/tests/test_ui_desk.py).
 - **Charts without a chart library.** Python calculates the points, the templates draw SVG, and every chart can also be read as a table: [`charts.py`](stayhub_package/app/charts.py), [`charts.html`](stayhub_package/app/templates/reports/charts.html).
 - **Translations that cannot go missing.** Plain JSON dictionaries, and the tests fail on a missing key, a missing plural form or Russian text left in a template: [`i18n.py`](stayhub_package/app/i18n.py), [`test_i18n.py`](stayhub_package/tests/test_i18n.py).
-- **The same program runs without a server.** A browser build starts the unmodified application on Python inside the page; it is ready but not published yet: [`demo/`](demo).
+- **The same program runs without a server.** A browser build starts the unmodified application on Python inside the page, this is how the [live demo](https://gredescerber.github.io/StayHub/) works: [`demo/`](demo).
 
 ## Limits
 

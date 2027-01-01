@@ -1,4 +1,4 @@
-"""Take the README pictures: the banner and the screenshots, in both languages.
+"""Take the README pictures: the banner, the demo button and the screenshots, in both languages.
 
 Dev-only tool with the same needs as record_demo.py (without ffmpeg), from the repository root:
 
@@ -42,6 +42,9 @@ def main():
             page.goto(f"{(DEMO_DIR / 'banner.html').as_uri()}?{lang}")
             ready(page)
             page.screenshot(path=DEMO_DIR / f"banner-{lang}.png")
+            page.goto(f"{(DEMO_DIR / 'button.html').as_uri()}?{lang}")
+            ready(page)
+            page.locator("#button").screenshot(path=DEMO_DIR / f"button-{lang}.png", omit_background=True)
 
             with tempfile.TemporaryDirectory(prefix="stayhub-pictures-", ignore_cleanup_errors=True) as work_dir:
                 with app_server(lang, Path(work_dir)) as url:

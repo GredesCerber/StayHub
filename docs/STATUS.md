@@ -55,8 +55,9 @@ Risks:
 - none
 
 ## Done recently
+- 2027-01-01 The browser demo is published with the owner's "да": https://gredescerber.github.io/StayHub/ (GitHub Pages, source "GitHub Actions"). Checked there in Chromium, desktop and phone width: first visit to an inner page, booking, refused overlap, reload, reset, both languages. Both READMEs got the demo button (`docs/demo/button.html`).
 - 2027-01-01 PR #31: README in both languages in a new order (what it can do, how it looks, try it, what is inside, limits, the rest folded), a banner, new GIFs and screenshots. Pictures are taken by `docs/demo/take_pictures.py`.
-- 2027-01-01 PR #30: browser demo in `demo/`: the unmodified app on Pyodide, static files for GitHub Pages under `/StayHub/`. Every visitor has their own made-up data in their own browser, a note about it, a reset and a language choice. Checked by `demo/check.mjs` in Chromium (ten visitor paths, among them a new release for someone who has been there before, a reset with two tabs, a failed download, no network); not tried in Firefox, Safari, on a real phone or on GitHub Pages itself. Not published.
+- 2027-01-01 PR #30: browser demo in `demo/`: the unmodified app on Pyodide, static files for GitHub Pages under `/StayHub/`. Every visitor has their own made-up data in their own browser, a note about it, a reset and a language choice. Checked by `demo/check.mjs` in Chromium (ten visitor paths, among them a new release for someone who has been there before, a reset with two tabs, a failed download, no network); not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 PR #29: front desk as the home page: arrivals, departures and tomorrow, with payment, confirmation and check-out one click away; the booking grid (`/?view=board`) and the floors (`/?view=floors`); charts in the reports, drawn as SVG by the templates. Rules are not copied: the grid asks `BookingService` for the turnover window. Tests: `tests/test_ui_desk.py` and the report tests.
 - 2027-01-01 PR #28: new look on every page: white page, black bold type, an orange header, one colour per room type.
 - 2027-01-01 Last round of fixes, each with regression tests (`tests/test_reports.py`, `tests/test_stays_and_totals.py`, `tests/test_launcher.py`): a stay can be extended after the previous guest left early; a booking created as confirmed or completed settles its payment, as confirming it later does; the totals of the services report cover all services, and the table says when it is a top 10; past occupancy counts completed stays by their planned nights, also after an early departure; a room taken off sale is shown as "Not available" in the room list and the occupancy report; a pending payment gets the date of the day it is settled; the launcher clears the previous answer before it asks to delete the database (checked only by reading the file on Linux). `pytest` on Linux: 349 passed, 2 skipped.
@@ -89,7 +90,7 @@ Risks:
 
 ## Next steps
 Nothing is planned for the agent: only new real breakage gets fixed. Waiting for the owner:
-1. Optional, only with the user's "да": publish the browser demo. The owner sets Settings -> Pages -> Source to "GitHub Actions"; then the `demo` workflow is started by hand on `main`; then the published page is checked and the demo button goes into the top of both READMEs.
+1. After a change in the app or in `demo/`, the public demo stays as it was until the `demo` workflow is started by hand on `main`; that needs the user's "да" each time.
 2. The open questions below. The known limitations listed in the README stay as they are.
 
 ## Open questions
