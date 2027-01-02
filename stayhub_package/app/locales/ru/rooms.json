@@ -30,11 +30,10 @@
   "rooms.free_now": "Свободны сейчас",
   "rooms.not_free_now": "Сейчас недоступны",
   "rooms.search_placeholder": "Номер или гость",
-  "rooms.find": "Найти",
-  "rooms.today_filters": "Сегодня",
   "rooms.arriving_today": "Заезд сегодня",
   "rooms.leaving_today": "Выезд сегодня",
-  "rooms.nothing_found": "Нет номеров под поиск и фильтры.",
-  "rooms.show_all": "Показать все номера",
-  "rooms.search_label": "Номер комнаты или гость, который живёт, заезжает или выезжает сегодня"
+  "rooms.nothing_found": "С такими фильтрами номеров нет.",
+  "rooms.search_label": "Номер комнаты или гость, который живёт, заезжает или выезжает сегодня",
+  "rooms.nobody_found": "Ни номера, ни сегодняшнего гостя «{query}» нет.",
+  "rooms.search_all_guests": "Искать среди всех гостей"
 }

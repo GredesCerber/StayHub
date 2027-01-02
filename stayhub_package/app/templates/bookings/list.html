@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
 {% from "base/saved.html" import saved_message %}
-{% from "base/ui.html" import room_no, booking_status, filter_link, row_actions, sort_th %}
+{% from "base/ui.html" import room_no, booking_status, filter_link, row_actions, sort_th, live_search %}
 
 {% block title %}{{ t('bookings.title') }} - StayHub{% endblock %}
 
@@ -22,7 +22,9 @@
 </div>
 {% endif %}
 
-<div class="list-layout">
+{{ live_search(request.query_params, t('bookings.search_label'), t('bookings.search_placeholder'), ('status', 'room_type', 'guest_id', 'room_id', 'sort', 'direction'), narrowed, bookings|length, bookings_total, sorting.reset_href) }}
+
+<div class="list-layout" data-live>
     <div class="filters">
         <h2>{{ t('common.status') }}</h2>
         <ul>
@@ -69,10 +71,16 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr class="row-empty"><td colspan="8" class="empty">{{ t('bookings.empty') }} <a href="/bookings/new">{{ t('bookings.create_link') }}</a></td></tr>
+                <tr class="row-empty"><td colspan="8" class="empty">
+                    {% if hidden_by_filters %}{{ t('common.hidden_by_filters', query=search_query, count=hidden_by_filters) }} <a href="{{ search_href }}" class="list-reset" data-keep-search>{{ t('common.show_them') }}</a>
+                    {% elif narrowed %}{{ t('bookings.nothing_found') }}
+                    {% else %}{{ t('bookings.empty') }} <a href="/bookings/new">{{ t('bookings.create_link') }}</a>{% endif %}
+                </td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="/static/js/live-list.js?v={{ static_version }}"></script>{% endblock %}

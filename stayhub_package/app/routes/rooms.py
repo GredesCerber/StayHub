@@ -4,17 +4,18 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from datetime import date
 from typing import List, Optional
+from urllib.parse import urlencode
 
 from app.core.dependencies import get_db, get_room_colors
 from app.core.validators import check_form
 from app.services.desk_service import DeskService
 from app.services.room_service import RoomService, door_order
 from app.core.exceptions import ConflictException
-from app.filters import ListFilter, ListSort
+from app.filters import ListFilter, ListSort, matches_words
 from app.schemas.room import RoomCreate, RoomUpdate, Room as RoomSchema
 
 router = APIRouter(prefix="/rooms", tags=["rooms"])
-from app.templating import error_text, redirect_saved, redirect_with_error, templates
+from app.templating import redirect_deleted, error_text, redirect_saved, redirect_with_error, templates
 
 
 def get_room_service(db: Session = Depends(get_db)) -> RoomService:
@@ -93,11 +94,17 @@ def toggle_availability(room_id: int, service: RoomService = Depends(get_room_se
 
 
 # Веб-маршруты
+# Порядок состояний при сортировке по столбцу «Статус»: сначала то, чем заняться сегодня
+STATE_ORDER = {state: index for index, state in enumerate(("arrival", "departure", "occupied", "turnover", "soon", "free", "off"))}
+# Прежние адреса фильтров: закладки и ссылки продолжают работать
+OLD_FILTERS = {"true": "free", "false": "busy"}
+
+
 @router.get("/", response_class=HTMLResponse)
 def rooms_list(
     request: Request,
     room_type: Optional[str] = None,
-    is_available: Optional[str] = None,
+    status: Optional[str] = None,
     q: Optional[str] = None,
     error: Optional[str] = None,
     service: RoomService = Depends(get_room_service),
@@ -105,18 +112,31 @@ def rooms_list(
     room_colors: dict = Depends(get_room_colors)
 ):
     """Список номеров: поиск, фильтры и сортировка по столбцам работают вместе."""
+    query = dict(request.query_params)
+    old = query.pop("today", "") or query.pop("is_available", "")
+    if old and not status:
+        query.pop("is_available", None)
+        return RedirectResponse(f"/rooms/?{urlencode({**query, 'status': OLD_FILTERS.get(old, old)})}", status_code=307)
+
     today = date.today()
     room_states = desk.states(today)
     # Заезды и выезды дня - те же, что на стойке (одно правило в DeskService), поэтому числа совпадают
     arriving = {stay.booking.room_id: stay.booking for stay in desk.arrivals(today)}
     leaving = {stay.booking.room_id: stay.booking for stay in desk.departures(today)}
 
-    def today_marks(room) -> set:
-        return {mark for mark, rooms in (("arrival", arriving), ("departure", leaving)) if room.id in rooms}
+    def statuses(room) -> set:
+        marks = {"free" if room.is_available else "busy"}
+        return marks | {mark for mark, rooms in (("arrival", arriving), ("departure", leaving)) if room.id in rooms}
 
-    all_rooms = sorted(service.get_all_rooms(limit=None), key=door_order)
+    def guests_today(room) -> list:
+        """Кто живёт, заезжает или выезжает сегодня. У свободного номера в состоянии лежит будущая бронь, её гостя тут нет."""
+        item = room_states[room.id]
+        bookings = [arriving.get(room.id), leaving.get(room.id), item.booking if item.state == "occupied" else None]
+        return [f"{booking.guest.first_name} {booking.guest.last_name}" for booking in bookings if booking]
+
+    all_rooms = service.get_all_rooms(limit=None)
     search = (q or "").strip()
-    rooms_found = [room for room in all_rooms if _matches(room, search, room_states, arriving, leaving)] if search else all_rooms
+    asked = [room for room in all_rooms if matches_words(search, room.room_number, *guests_today(room))]
 
     room_type_options = service.get_room_type_options()
     room_type_map = {}
@@ -130,19 +150,14 @@ def rooms_list(
         matched = room_type_map.get(room.room_type.lower())
         return (matched.name if matched else room.room_type).casefold()
 
-    found = ListFilter(
-        request, rooms_found,
-        room_type=lambda room: room.room_type,
-        is_available=lambda room: "true" if room.is_available else "false",
-        today=today_marks,
-    )
+    found = ListFilter(request, asked, room_type=lambda room: room.room_type, status=statuses)
     sorting = ListSort(request, {
         "number": door_order,
-        "type": lambda room: (type_name(room), door_order(room)),
-        "capacity": lambda room: (room.capacity, door_order(room)),
-        "price": lambda room: (room.price_per_night, door_order(room)),
-        "status": lambda room: (STATE_ORDER.get(room_states[room.id].state, len(STATE_ORDER)), door_order(room)),
-    }, default="number")
+        "type": type_name,
+        "capacity": lambda room: room.capacity,
+        "price": lambda room: room.price_per_night,
+        "status": lambda room: STATE_ORDER.get(room_states[room.id].state, len(STATE_ORDER)),
+    }, default="number", then=door_order)
 
     # В фильтре - справочник и типы, которые ввели в номер вручную
     type_names = [room_type.name for room_type in room_type_options]
@@ -151,40 +166,19 @@ def rooms_list(
     return templates.TemplateResponse(request, "rooms/list.html", {
         "request": request,
         "rooms": sorting.apply(found.rows()),
+        "rooms_total": len(all_rooms),
+        "hidden_by_filters": len(asked) if search and not found.rows() else 0,
+        "search_href": found.search_href,
+        "narrowed": bool(search or found.selected),
         "sorting": sorting,
         "search_query": search,
         "type_filters": found.links("room_type", type_names),
-        "availability_filters": found.links("is_available", ["true", "false"]),
-        "today_filters": found.links("today", ["arrival", "departure"], with_all=False),
+        "status_filters": found.links("status", ["arrival", "departure", "free", "busy"]),
         "room_colors": room_colors,
         "room_type_map": room_type_map,
         "room_states": room_states,
         "error": error
     })
-
-
-# Порядок состояний при сортировке по столбцу «Статус»: сначала то, чем заняться сегодня
-STATE_ORDER = {state: index for index, state in enumerate(("arrival", "departure", "occupied", "turnover", "soon", "free", "off"))}
-
-
-def _guest_name(booking) -> str:
-    guest = booking.guest if booking else None
-    return f"{guest.first_name} {guest.last_name}" if guest else ""
-
-
-def _matches(room, search: str, room_states: dict, arriving: dict, leaving: dict) -> bool:
-    """Номер комнаты или гость, который живёт в ней, заезжает или выезжает сегодня.
-
-    Будущих и прошлых гостей не ищем: у свободного номера в состоянии лежит следующая бронь.
-    """
-    needle = search.casefold()
-    if needle in (room.room_number or "").casefold():
-        return True
-    item = room_states.get(room.id)
-    bookings = [arriving.get(room.id), leaving.get(room.id)]
-    if item and item.state in ("occupied", "arrival", "departure"):
-        bookings.append(item.booking)
-    return any(needle in _guest_name(booking).casefold() for booking in bookings if booking)
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -293,4 +287,4 @@ def delete_room_web(room_id: int, service: RoomService = Depends(get_room_servic
         service.delete_room(room_id)
     except ConflictException as exc:
         return redirect_with_error("/rooms", exc)
-    return RedirectResponse(url="/rooms", status_code=303)
+    return redirect_deleted("/rooms", "room")

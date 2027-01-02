@@ -5,11 +5,13 @@
 
     const close = (restoreFocus = true) => {
         if (!open) return;
-        const { box, button, onKey, onPointer } = open;
+        const { box, button, onKey, onPointer, onMove } = open;
         open = null;
         box.remove();
         document.removeEventListener('keydown', onKey, true);
         document.removeEventListener('pointerdown', onPointer, true);
+        window.removeEventListener('scroll', onMove, true);
+        window.removeEventListener('resize', onMove);
         if (restoreFocus && button && document.contains(button)) button.focus();
     };
 
@@ -57,7 +59,8 @@
         const yes = document.createElement('button');
         yes.type = 'button';
         yes.className = button && button.className.includes('danger') ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-primary';
-        yes.textContent = labels.confirmYes || 'OK';
+        // На кнопке - само действие («Удалить», «Выселить»), как на той, что нажали
+        yes.textContent = button?.textContent.trim() || button?.getAttribute('aria-label') || 'OK';
         const no = document.createElement('button');
         no.type = 'button';
         no.className = 'btn btn-sm btn-outline-secondary';
@@ -91,11 +94,17 @@
         };
         document.addEventListener('keydown', onKey, true);
         document.addEventListener('pointerdown', onPointer, true);
-        window.addEventListener('resize', () => close(false), { once: true });
-        window.addEventListener('scroll', () => close(false), { once: true, capture: true });
-        open = { box, button, onKey, onPointer };
+        // При прокрутке панель едет за кнопкой, а когда кнопка ушла с экрана - закрывается
+        const onMove = () => {
+            const rect = (button || form).getBoundingClientRect();
+            if (!rect.width || rect.bottom < 0 || rect.top > window.innerHeight) close(false);
+            else place(box, button || form);
+        };
+        window.addEventListener('scroll', onMove, true);
+        window.addEventListener('resize', onMove);
+        open = { box, button, onKey, onPointer, onMove };
         // Удаление нельзя отменить: фокус на «Отмене», Enter случайно ничего не удалит
-        no.focus();
+        no.focus({ preventScroll: true });
         return false;
     };
 })();

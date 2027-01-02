@@ -50,6 +50,11 @@ def with_params(path: str, **params) -> str:
     return urlunsplit(("", "", url.path, urlencode(query), ""))
 
 
+def redirect_deleted(path: str, kind: str) -> RedirectResponse:
+    """Вернуться к списку и сказать, что запись удалена; kind - ключ из DELETED в base/saved.html."""
+    return RedirectResponse(url=f"{path}?deleted={kind}", status_code=303)
+
+
 def redirect_saved(path: str, record_id: int) -> RedirectResponse:
     """Вернуться к списку, где сохранённая запись названа и подсвечена (PRG-схема)."""
     return RedirectResponse(url=f"{path}?saved={record_id}", status_code=303)

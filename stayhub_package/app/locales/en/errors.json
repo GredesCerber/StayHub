@@ -62,5 +62,6 @@
   "messages.payment_deleted": "Payment deleted",
   "messages.room_deleted": "Room deleted",
   "messages.room_type_deleted": "Room type deleted",
-  "messages.service_deleted": "Service deleted"
+  "messages.service_deleted": "Service deleted",
+  "messages.booking_deleted": "Booking deleted"
 }

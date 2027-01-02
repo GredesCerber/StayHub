@@ -6,7 +6,7 @@
   "payments.col_date": "Дата",
   "payments.col_method": "Способ",
   "payments.booking_ref": "Бронь #{id}",
-  "payments.confirm_delete": "Удалить платеж?",
+  "payments.confirm_delete": "Удалить платёж №{id} на {amount}?",
   "payments.not_found": "Платежи не найдены.",
   "payments.add_payment": "Добавить платеж",
   "payments.edit_title": "Редактирование платежа",

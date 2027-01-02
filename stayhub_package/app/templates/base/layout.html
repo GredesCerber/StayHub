@@ -9,7 +9,7 @@
     <link href="/static/css/style.css?v={{ static_version }}" rel="stylesheet">
     {% block extra_css %}{% endblock %}
 </head>
-<body data-confirm-yes="{{ t('common.yes') }}" data-confirm-no="{{ t('common.cancel') }}">
+<body data-confirm-no="{{ t('common.cancel') }}">
     {% set path = request.url.path %}
     {% macro nav_link(href, name, active) %}<a class="nav-link{{ ' active' if active }}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}>{{ name }}</a>{% endmacro %}
     <a class="skip-link" href="#content">{{ t('nav.skip') }}</a>
@@ -42,6 +42,8 @@
     </header>
 
     <main class="page" id="content" tabindex="-1">
+        {% from "base/saved.html" import deleted_message %}
+        {{ deleted_message(request.query_params.get('deleted')) }}
         {% block content %}{% endblock %}
     </main>
 

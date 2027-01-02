@@ -11,7 +11,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.guest import GuestCreate, GuestUpdate, Guest as GuestSchema
 
 router = APIRouter(prefix="/guests", tags=["guests"])
-from app.templating import error_text, redirect_saved, redirect_with_error, templates, with_params
+from app.templating import redirect_deleted, error_text, redirect_saved, redirect_with_error, templates, with_params
 
 
 def get_guest_service(db: Session = Depends(get_db)) -> GuestService:
@@ -196,4 +196,4 @@ def delete_guest_web(guest_id: int, service: GuestService = Depends(get_guest_se
         service.delete_guest(guest_id)
     except ConflictException as exc:
         return redirect_with_error("/guests", exc)
-    return RedirectResponse(url="/guests", status_code=303)
+    return redirect_deleted("/guests", "guest")

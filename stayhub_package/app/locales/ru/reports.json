@@ -61,13 +61,12 @@
   "reports.of_rooms": "{occupied} из {total}",
   "reports.no_rooms": "Номеров пока нет.",
   "reports.no_revenue": "Завершённых платежей пока нет.",
-  "reports.vs_more": "Больше обычного",
-  "reports.vs_less": "Меньше обычного",
-  "reports.vs_usual": "Как обычно",
-  "reports.vs_thin": "Мало данных для сравнения",
+  "reports.vs_more": "Заработали больше обычного",
+  "reports.vs_less": "Заработали меньше обычного",
+  "reports.vs_usual": "Заработали как обычно",
+  "reports.vs_thin": "Пока не с чем сравнить",
   "reports.vs_current": "{range}: получено {amount}.",
-  "reports.vs_basis": "Обычно от {low} до {high}: три предыдущих периода той же длины ({range}).",
-  "reports.vs_thin_basis": "Для сравнения нужно хотя бы {count} платежа в каждом из трёх предыдущих периодов той же длины.",
-  "reports.vs_details": "Отчёт по доходам",
-  "reports.vs_title": "По сравнению с обычным"
+  "reports.vs_basis": "Каждый из трёх таких же периодов до этого приносил от {low} до {high}.",
+  "reports.vs_thin_basis": "Для сравнения в каждом из трёх таких же периодов до этого нужно хотя бы {count} платежа.",
+  "reports.vs_details": "Сравнить"
 }

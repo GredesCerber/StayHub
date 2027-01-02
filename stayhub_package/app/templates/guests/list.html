@@ -51,7 +51,7 @@
             <td class="cell-wide break-any" data-label="{{ t('guests.email') }}">{{ guest.email }}</td>
             <td class="col-minor" data-label="{{ t('guests.address') }}">{{ guest.address or '-' }}</td>
             <td class="text-nowrap" data-label="{{ t('guests.document') }}">{{ guest.id_document or '-' }}</td>
-            <td class="cell-actions" data-label="{{ t('common.actions') }}">{% call row_actions('/guests/' ~ guest.id, t('guests.confirm_delete')) %}<a href="/bookings/new?guest_id={{ guest.id }}" class="btn btn-sm btn-outline-primary" title="{{ t('bookings.new') }}" aria-label="{{ t('bookings.new') }}"><i class="bi bi-calendar-plus"></i></a>
+            <td class="cell-actions" data-label="{{ t('common.actions') }}">{% call row_actions('/guests/' ~ guest.id, t('guests.confirm_delete', name=guest.first_name ~ ' ' ~ guest.last_name)) %}<a href="/bookings/new?guest_id={{ guest.id }}" class="btn btn-sm btn-outline-primary" title="{{ t('bookings.new') }}" aria-label="{{ t('bookings.new') }}"><i class="bi bi-calendar-plus"></i></a>
     <a href="/bookings?guest_id={{ guest.id }}" class="btn btn-sm btn-outline-primary" title="{{ t('bookings.of_guest') }}" aria-label="{{ t('bookings.of_guest') }}"><i class="bi bi-journal-text"></i></a>{% endcall %}</td>
         </tr>
         {% else %}

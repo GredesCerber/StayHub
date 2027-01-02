@@ -62,5 +62,6 @@
   "messages.payment_deleted": "Платёж успешно удалён",
   "messages.room_deleted": "Номер успешно удалён",
   "messages.room_type_deleted": "Тип номера удалён",
-  "messages.service_deleted": "Услуга успешно удалена"
+  "messages.service_deleted": "Услуга успешно удалена",
+  "messages.booking_deleted": "Бронь удалена"
 }

@@ -6,3 +6,10 @@
     <a href="#saved" class="alert-link">{{ t('common.show_in_list') }}</a>
 </div>
 {% endmacro %}
+
+{# Запись удалена (?deleted=room): без этого человек ищет глазами, исчезла ли строка #}
+{% macro deleted_message(kind) %}
+{% set text = {'room': t('messages.room_deleted'), 'guest': t('messages.guest_deleted'), 'payment': t('messages.payment_deleted'),
+    'room_type': t('messages.room_type_deleted'), 'service': t('messages.service_deleted'), 'booking': t('messages.booking_deleted')}.get(kind) %}
+{% if text %}<div class="alert alert-success" role="status" data-once>{{ text }}</div>{% endif %}
+{% endmacro %}

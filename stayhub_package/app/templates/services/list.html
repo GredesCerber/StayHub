@@ -42,7 +42,7 @@
                 <span class="status status-inactive">{{ t('status.service.inactive') }}</span>
                 {% endif %}
             </td>
-            <td class="cell-actions" data-label="{{ t('common.actions') }}">{{ row_actions('/services/' ~ service.id, t('services.confirm_delete')) }}</td>
+            <td class="cell-actions" data-label="{{ t('common.actions') }}">{{ row_actions('/services/' ~ service.id, t('services.confirm_delete', name=service.name)) }}</td>
         </tr>
         {% else %}
         <tr><td colspan="5" class="empty">{{ t('services.not_found') }} <a href="/services/new">{{ t('services.add_service') }}</a></td></tr>

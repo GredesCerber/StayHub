@@ -2,7 +2,7 @@
   "services.title": "Services",
   "services.add_service": "Add service",
   "services.not_found": "No services found.",
-  "services.confirm_delete": "Delete this service?",
+  "services.confirm_delete": "Delete the service “{name}”?",
   "services.edit_title": "Edit service",
   "services.new_title": "New service",
   "services.heading_add": "Add a service",

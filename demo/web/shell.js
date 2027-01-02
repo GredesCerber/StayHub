@@ -54,6 +54,13 @@ frame.addEventListener('load', () => {
     if (failed || frame.contentWindow.location.href === 'about:blank') return;  // ответ мог прийти от другой вкладки уже после сбоя
     follow();
     frame.contentWindow.addEventListener('hashchange', follow);
+    // Списки меняют адрес без загрузки страницы
+    frame.contentWindow.addEventListener('popstate', follow);
+    const inner = frame.contentWindow.history;
+    for (const name of ['pushState', 'replaceState']) {
+        const original = inner[name].bind(inner);
+        inner[name] = (...change) => { original(...change); follow(); };
+    }
     lang = frame.contentDocument.documentElement.lang in texts ? frame.contentDocument.documentElement.lang : lang;
     say();
     document.title = `${frame.contentDocument.title} (${t('name')})`;
