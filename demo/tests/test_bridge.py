@@ -36,7 +36,8 @@ def _book(demo, first, last, room=2):
 
 
 def _bookings(demo):
-    return json.loads(_get(demo, "/bookings/api", "application/json")["body"])
+    """Все брони: API отдаёт не больше сотни за раз."""
+    return [booking for skip in (0, 100) for booking in json.loads(_get(demo, f"/bookings/api?skip={skip}", "*/*")["body"])]
 
 
 @pytest.mark.parametrize("url", ["/", "/?view=floors", "/bookings/", "/bookings/new", "/rooms/", "/reports/", "/nowhere"])

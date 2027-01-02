@@ -153,6 +153,14 @@ const checks = {
         await ask.getByRole('button', { name: 'Удалить' }).waitFor();
         await page.keyboard.press('Escape');
         await ask.waitFor({ state: 'detached' });
+        // Номер открывается своей шахматкой; свободный день ведёт к брони этого номера
+        await app.getByRole('link', { name: '102', exact: true }).click();
+        await title(page, 'Номер 102');
+        await app.getByText('Можно заселить сегодня').waitFor();
+        await app.getByRole('link', { name: 'Позже' }).click();
+        await page.waitForURL(url => url.search.includes('start='));
+        await app.locator('.plan .book').first().click();
+        await at(page, 'bookings/new');
         return context;
     },
     async 'две вкладки работают с одними данными, вторая подхватывает программу'() {
