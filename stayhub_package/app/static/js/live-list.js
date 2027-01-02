@@ -13,13 +13,13 @@
         .map(row => [row.querySelector('a[href$="/edit"]')?.getAttribute('href'), row]).filter(([key]) => key));
     const tops = () => new Map([...rows()].map(([key, row]) => [key, row.getBoundingClientRect().top]));
 
-    // Оставшиеся строки коротко доезжают до нового места, новые проявляются. Двигаем только то, что на экране
+    // Оставшиеся строки коротко доезжают на место (последние 24 пикселя), новые проявляются. Двигаем только то, что на экране
     const settle = before => {
         if (calm.matches) return;
         for (const [key, row] of rows()) {
             const { top, bottom } = row.getBoundingClientRect();
             if (bottom < 0 || top > innerHeight) continue;
-            const shift = before.has(key) ? Math.max(-90, Math.min(90, before.get(key) - top)) : 0;
+            const shift = before.has(key) ? Math.max(-24, Math.min(24, before.get(key) - top)) : 0;
             if (before.has(key) && Math.abs(shift) < 1) continue;
             row.animate(
                 [{ opacity: before.has(key) ? 1 : 0, transform: `translateY(${shift}px)` }, { opacity: 1, transform: 'none' }],
@@ -58,7 +58,15 @@
             parts().forEach((part, index) => { part.innerHTML = fresh[index].innerHTML; });
             const language = document.getElementById('language-switcher');
             language.innerHTML = page.getElementById('language-switcher').innerHTML;  // её ссылки ведут на этот же список
-            strips().forEach((strip, index) => { strip.scrollLeft = scrolled[index] ?? 0; });
+            strips().forEach((strip, index) => {
+                strip.scrollLeft = scrolled[index] ?? 0;
+                // На телефоне выбранный фильтр виден целиком
+                const chosen = strip.querySelector('[aria-current]');
+                const edge = strip.getBoundingClientRect();
+                const { left, right } = chosen?.getBoundingClientRect() ?? edge;
+                if (right > edge.right - 40) strip.scrollLeft += right - edge.right + 40;
+                else if (left < edge.left + 16) strip.scrollLeft += left - edge.left - 16;
+            });
             if (inside) ((place && at(place)) ?? input)?.focus({ preventScroll: true });
             if (save) history[save](null, '', url);
             if (save) searched = url === asked;

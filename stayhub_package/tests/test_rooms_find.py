@@ -189,7 +189,7 @@ def test_guest_is_found_by_name_in_any_order(client):
 def test_summary_says_how_many_rooms_are_shown(client):
     page = client.get("/rooms/", params={"status": "arrival"}, headers=RU).text
     assert f"Показано {len(_today_ids('arrival'))} из {len(_all_rooms())}" in page
-    assert "Показано" not in client.get("/rooms/", params={"sort": "price"}, headers=RU).text
+    assert f"Всего {len(_all_rooms())}" in client.get("/rooms/", params={"sort": "price"}, headers=RU).text
 
 
 def test_search_says_when_filters_hide_the_guest(client):
@@ -201,7 +201,7 @@ def test_search_says_when_filters_hide_the_guest(client):
     finally:
         db.close()
     page = client.get("/rooms/", params={"q": name, "status": "arrival"}, headers=RU).text
-    assert _room_numbers(page) == [] and "скрывают фильтры" in page
+    assert _room_numbers(page) == [] and "скрыто фильтрами" in page
     link = html.unescape(re.search(r'<a href="([^"]+)" class="list-reset" data-keep-search>', page).group(1))
     assert number in _room_numbers(client.get(link).text)
 
@@ -230,3 +230,19 @@ def test_deleting_says_so_and_names_the_record(client):
     assert "Услуга успешно удалена" in answer.text
     # Из адреса берётся только известное слово, не текст
     assert "<b>x" not in client.get("/services", params={"deleted": "<b>x"}).text
+
+
+def test_room_called_not_for_tonight_really_refuses_a_booking(client):
+    """«Сегодня не сдать» в списке - это правило брони, а не догадка экрана."""
+    db, desk = _desk()
+    try:
+        soon = next(item for item in desk.states(date.today()).values() if item.state == "soon")
+        room_id, number = soon.room.id, soon.room.room_number
+    finally:
+        db.close()
+    page = client.get("/rooms/", params={"q": number}, headers=RU).text
+    assert "Сегодня не сдать" in page
+    tomorrow = date.fromordinal(date.today().toordinal() + 1)
+    answer = client.post("/bookings/api", json={"guest_id": 1, "room_id": room_id, "check_in_date": date.today().isoformat(),
+                                                "check_out_date": tomorrow.isoformat()})
+    assert answer.status_code == 409, answer.text

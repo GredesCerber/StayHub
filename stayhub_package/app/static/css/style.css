@@ -170,7 +170,7 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
 
 .list-search { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 720px; margin-bottom: 1.5rem; }
 .list-search .form-control { flex: 1 1 260px; width: auto; }
-.list-summary { flex: 1 0 auto; align-self: center; min-width: 13rem; margin: 0 0 0 0.5rem; }
+.list-summary { flex: 0 0 18rem; align-self: center; margin: 0 0 0 0.5rem; }
 .list-search:has(.list-summary) { max-width: 900px; }
 /* Вместимость рядом с типом, когда для её столбца нет места */
 .places { display: none; margin-left: 0.4rem; color: var(--muted); font-weight: 450; white-space: nowrap; }
@@ -469,7 +469,6 @@ details[open] > :not(summary) { animation: grow-in 120ms ease-out; transform-ori
     .rows-compact .who { line-height: 1.3; }
     .table-cards-sort .col-minor { display: none !important; }
     .list-summary { flex-basis: 100%; margin: 0; }
-    .list-summary:empty { display: none; }
     .rows-compact .cell-wide:first-child { padding-right: 0 !important; }
 
     .day-list li { flex-wrap: wrap; }

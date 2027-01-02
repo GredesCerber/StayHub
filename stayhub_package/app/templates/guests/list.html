@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
+{% from "base/saved.html" import saved_message, deleted_message %}
 {% from "base/ui.html" import row_actions %}
 
 {% block title %}{{ t('guests.title') }} - StayHub{% endblock %}
@@ -11,6 +11,7 @@
     <a href="/guests/new" class="btn btn-primary">{{ t('guests.add') }}</a>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for guest in guests if guest.id == saved_id %}
 {{ saved_message(t('guests.saved', name=guest.first_name ~ ' ' ~ guest.last_name)) }}
 {% endfor %}

@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
+{% from "base/saved.html" import saved_message, deleted_message %}
 {% from "base/ui.html" import room_no, filter_link, payment_method, payment_status, row_actions %}
 
 {% block title %}{{ t('payments.title') }} - StayHub{% endblock %}
@@ -11,6 +11,7 @@
     <a href="/payments/new" class="btn btn-primary">{{ t('payments.new_payment') }}</a>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for payment in payments if payment.id == saved_id %}
 {{ saved_message(t('payments.saved', id=payment.id, amount=payment.amount|fmt_money, booking=payment.booking_id)) }}
 {% endfor %}

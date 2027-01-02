@@ -35,5 +35,6 @@
   "rooms.nothing_found": "No rooms match these filters.",
   "rooms.search_label": "Room number or guest staying, arriving or leaving today",
   "rooms.nobody_found": "No room number or guest of today matches “{query}”.",
-  "rooms.search_all_guests": "Search all guests"
+  "rooms.search_all_guests": "Search all guests",
+  "rooms.soon_note": "Not for tonight: booked from {date}, {guest}"
 }

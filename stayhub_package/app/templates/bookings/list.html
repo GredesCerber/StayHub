@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
+{% from "base/saved.html" import saved_message, deleted_message %}
 {% from "base/ui.html" import room_no, booking_status, filter_link, row_actions, sort_th, live_search %}
 
 {% block title %}{{ t('bookings.title') }} - StayHub{% endblock %}
@@ -11,6 +11,7 @@
     <a href="/bookings/new" class="btn btn-primary">{{ t('bookings.new') }}</a>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for booking in bookings if booking.id == saved_id %}
 {{ saved_message(t('bookings.saved', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=booking.room.room_number, check_in=booking.check_in_date|fmt_date, check_out=booking.check_out_date|fmt_date)) }}
 {% endfor %}

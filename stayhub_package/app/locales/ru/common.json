@@ -66,6 +66,7 @@
   "common.search_button": "Найти",
   "common.shown": "Показано {count} из {total}",
   "common.show_everything": "Показать все",
-  "common.hidden_by_filters": "По запросу «{query}» есть {count}, но их скрывают фильтры.",
-  "common.show_them": "Показать"
+  "common.hidden_by_filters": "«{query}»: найдено {count}, но скрыто фильтрами.",
+  "common.show_them": "Показать",
+  "common.all_shown": "Всего {total}"
 }

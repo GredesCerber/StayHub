@@ -42,8 +42,6 @@
     </header>
 
     <main class="page" id="content" tabindex="-1">
-        {% from "base/saved.html" import deleted_message %}
-        {{ deleted_message(request.query_params.get('deleted')) }}
         {% block content %}{% endblock %}
     </main>
 

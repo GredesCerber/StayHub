@@ -36,7 +36,7 @@
     {% for name in keep if params.get(name) %}
     <input type="hidden" name="{{ name }}" value="{{ params.get(name) }}">
     {% endfor %}
-    <p class="list-summary" role="status" data-live>{% if narrowed %}{{ t('common.shown', count=count, total=total) }} <a href="{{ reset_href }}" class="list-reset">{{ t('common.show_everything') }}</a>{% endif %}</p>
+    <p class="list-summary" role="status" data-live>{% if narrowed %}{{ t('common.shown', count=count, total=total) }} <a href="{{ reset_href }}" class="list-reset">{{ t('common.show_everything') }}</a>{% else %}{{ t('common.all_shown', total=total) }}{% endif %}</p>
 </form>
 {%- endmacro %}
 

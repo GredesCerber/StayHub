@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
+{% from "base/saved.html" import saved_message, deleted_message %}
 {% from "base/ui.html" import row_actions %}
 
 {% block title %}{{ t('nav.room_types') }} - StayHub{% endblock %}
@@ -14,6 +14,7 @@
     </div>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for rtype in types if rtype.id == saved_id %}
 {{ saved_message(t('room_types.saved', name=rtype.name)) }}
 {% endfor %}
