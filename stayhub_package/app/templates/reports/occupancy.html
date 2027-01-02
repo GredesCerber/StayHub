@@ -37,7 +37,10 @@
                 {{ room_state(room_states[rs.room.id].state if room_states else 'occupied' if rs.is_occupied else 'off' if is_off_sale(rs.room) else 'free') }}
             </td>
             <td data-label="{{ t('reports.col_guest') }}">
-                {% if rs.current_booking %}
+                {% set leaving = room_states[rs.room.id].booking if room_states and room_states[rs.room.id].state == 'departure' %}
+                {% if leaving %}
+                <strong>{{ leaving.guest.first_name }} {{ leaving.guest.last_name }}</strong>
+                {% elif rs.current_booking %}
                 <strong>{{ rs.current_booking.guest.first_name }} {{ rs.current_booking.guest.last_name }}</strong>
                 <span class="text-muted text-nowrap">{{ t('reports.until_date', date=rs.current_booking.check_out_date|fmt_date) }}</span>
                 {% else %}

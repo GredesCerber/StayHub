@@ -82,8 +82,8 @@ const checks = {
         await inside(page).getByRole('link', { name: 'Номера', exact: true }).click();
         await at(page, 'rooms');
         await book(page, 2, day(40), day(43));
-        await at(page, 'bookings/?saved=65');
-        await see(page, /Бронь #65/);
+        await at(page, 'bookings/?saved=113');
+        await see(page, /Бронь #113/);
 
         await book(page, 2, day(42), day(44));
         await inside(page).getByRole('alert').filter({ hasText: /\S/ }).first().waitFor();
@@ -91,19 +91,19 @@ const checks = {
         if (shots) await page.screenshot({ path: `${shots}/refused.png` });
 
         const again = Date.now();
-        await page.goto(`${site}bookings/65/edit`);
-        await see(page, '#65');
+        await page.goto(`${site}bookings/113/edit`);
+        await see(page, '#113');
         console.log(`  обновление страницы: ${((Date.now() - again) / 1000).toFixed(1)} с`);
         await page.reload();
-        await see(page, '#65');
+        await see(page, '#113');
 
         page.once('dialog', dialog => dialog.accept());
         await page.getByRole('button', { name: 'Начать заново' }).click();
         await page.waitForURL(site, { waitUntil: 'commit' });
         await see(page, 'Заезды');
-        await page.goto(`${site}bookings/65/edit`);
+        await page.goto(`${site}bookings/113/edit`);
         await see(page, 'StayHub');
-        assert.equal(await inside(page).getByText('#65').count(), 0);
+        assert.equal(await inside(page).getByText('#113').count(), 0);
         return context;
     },
     async 'язык: рамка, программа и имена; правка не теряется при смене'() {
@@ -116,10 +116,10 @@ const checks = {
         await at(page, 'guests/');
         assert.match(await page.locator('.bar').innerText(), /выдуманы/);
         await book(page, 2, day(40), day(43));
-        await see(page, /Бронь #65/);
+        await see(page, /Бронь #113/);
         await inside(page).getByRole('link', { name: 'EN', exact: true }).click();
         await title(page, 'Bookings');
-        await see(page, '#65');
+        await see(page, '#113');
         return context;
     },
     async 'номера: фильтр, сортировка и поиск без перезагрузки, адрес и «назад», подтверждение у кнопки'() {
@@ -162,19 +162,19 @@ const checks = {
         const second = await open(context, 'bookings');
         await title(second, 'Бронирования');
         await book(second, 2, day(40), day(43));
-        await see(second, /Бронь #65/);
+        await see(second, /Бронь #113/);
         await first.reload();
         await see(first, 'Заезды');
         await first.close();
         await second.reload();
-        await see(second, '#65');
+        await see(second, '#113');
         return context;
     },
     async 'другой посетитель чужих правок не видит; телефон'() {
         const context = await visitor({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
         const page = await open(context, 'bookings');
         await title(page, 'Бронирования');
-        assert.equal(await inside(page).getByText('#65').count(), 0);
+        assert.equal(await inside(page).getByText('#113').count(), 0);
         if (shots) await page.screenshot({ path: `${shots}/phone.png` });
         await styled(page);
         const wider = await page.evaluate(() => [document, document.getElementById('app').contentDocument].map(place => place.documentElement.scrollWidth - place.documentElement.clientWidth));

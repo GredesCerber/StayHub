@@ -241,7 +241,7 @@ class ReportService:
         return RevenueReport(
             total_revenue=total_revenue,
             revenue_by_method={method: round(amount, 2) for method, amount in revenue_by_method.items()},
-            recent_payments=self.payment_repository.get_recent_payments(10),
+            recent_payments=self.payment_repository.get_recent_payments(10, until=date.today()),
             payment_count=len(payments),
             monthly_revenue=monthly_revenue
         )
