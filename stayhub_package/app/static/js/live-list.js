@@ -1,4 +1,4 @@
-// Список без перезагрузки страницы: фильтры, заголовки столбцов и поиск меняют только помеченные data-live части.
+// Список без перезагрузки страницы: фильтры, заголовки столбцов, поиск и ссылки data-live-link меняют только части data-live.
 // Сервер отдаёт ту же страницу, что и без скрипта: если запрос не удался, просто переходим по ссылке.
 (() => {
     const parts = () => [...document.querySelectorAll('[data-live]')];
@@ -54,6 +54,7 @@
             const scrolled = strips().map(strip => strip.scrollLeft);
             const inside = document.activeElement?.closest?.('[data-live]');
             const place = spot(document.activeElement);
+            const named = document.activeElement?.dataset?.liveLink;
             window.softConfirm?.close?.();  // её кнопка сейчас исчезнет
             parts().forEach((part, index) => { part.innerHTML = fresh[index].innerHTML; });
             const language = document.getElementById('language-switcher');
@@ -67,7 +68,7 @@
                 if (right > edge.right - 40) strip.scrollLeft += right - edge.right + 40;
                 else if (left < edge.left + 16) strip.scrollLeft += left - edge.left - 16;
             });
-            if (inside) ((place && at(place)) ?? input)?.focus({ preventScroll: true });
+            if (inside) ((named && document.querySelector(`[data-live-link="${named}"]`)) || (place && at(place)) || input)?.focus({ preventScroll: true });
             if (save) history[save](null, '', url);
             if (save) searched = url === asked;
             shown = plain(url);
@@ -84,7 +85,7 @@
     };
 
     document.addEventListener('click', event => {
-        const link = event.target.closest?.('[data-live] .filters a, [data-live] .table-sort-link, [data-live] .list-reset');
+        const link = event.target.closest?.('[data-live] .filters a, [data-live] .table-sort-link, [data-live] .list-reset, [data-live] [data-live-link]');
         if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
         clearTimeout(typing);

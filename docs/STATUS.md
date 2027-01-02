@@ -53,9 +53,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- 2027-01-02 Branch `feat/rooms-live-list`, draft PR: a second, deeper pass over the same four feedback items at the user's request, after two cold walkthroughs in the role of a front desk clerk. Merging and republishing the demo wait for the user's "да".
+- 2027-01-02 Branch `feat/room-calendar`, draft PR: the room page opens with a calendar of the room (the user's request of the same day), and three walkthrough notes are fixed (even demo history, no future payments in "Recent payments", the guest who leaves today is named in the occupancy report). Merging and republishing the demo wait for the user's "да".
 
 ## Done recently
+- 2027-01-02 PR #36, merged with the user's "да" after green CI, demo republished: live lists, one status filter, search by words in rooms, bookings and guests, revenue bars. Found by two cold walkthroughs in the role of a front desk clerk. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 PR #34, merged after green CI and the user's "да", demo republished the same day (checked on the public demo in Chromium: Rooms search, today filters, sort headers, inline confirmation): the four feedback items - Rooms search, "Arriving today" / "Leaving today" filters matching the front desk, column sorting on Rooms and Bookings, calmer feedback with the confirmation next to the button, and revenue compared with usual. Tests: `tests/test_rooms_find.py`, `tests/test_revenue_compare.py`. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 The browser demo is published with the owner's "да": https://gredescerber.github.io/StayHub/ (GitHub Pages, source "GitHub Actions"). Checked there in Chromium, desktop and phone width: first visit to an inner page, booking, refused overlap, reload, reset, both languages. Both READMEs got the demo button (`docs/demo/button.html`).
 - 2027-01-01 PR #31: README in both languages in a new order (what it can do, how it looks, try it, what is inside, limits, the rest folded), a banner, new GIFs and screenshots. Pictures are taken by `docs/demo/take_pictures.py`.
@@ -83,6 +84,8 @@ Risks:
 - 2026-12-21 Bilingual interface (PR #7, merged after green CI and the user's "да"): every template, flash/validation/API error message, status label and report caption goes through `t()`; EN | RU switch in the navbar; `seed_data.py --lang en`; screenshots retaken in both languages.
 
 ## Decisions
+- 2027-01-02 - The room page is a six-week calendar of that room next to its form (`DeskService.room_plan()`, `templates/rooms/plan.html`), drawn with the cells, bars and rules of the front desk grid. "Can be taken again from ..." is checked in tests against what the booking rule really accepts. Floor tiles open this page instead of the booking or an empty booking form: one more click to those, but every click on a room leads to the same place.
+- 2027-01-02 - Demo data has 112 bookings (was 64), so that the previous months earn about as much as the last one. New rows are at the end, old booking numbers did not change.
 - 2027-01-02 - Lists change without a page reload: `static/js/live-list.js` fetches the same page and replaces its `data-live` parts (rooms, bookings, payments). Plain links and the form still work without the script, and a failed request falls back to following the link. No JSON endpoint and no second rendering of a row.
 - 2027-01-02 - Rooms have one `status` filter (arrival, departure, free, busy) instead of two lists that were both marked as selected; the old `is_available` and `today` addresses redirect to it. This replaces the switch-off-by-second-click decision of 2027-01-01.
 - 2027-01-02 - Search matches the beginning of words in any order ("Орлов Павел"), in rooms, bookings and guests. Typos are not corrected.
@@ -103,7 +106,7 @@ Nothing is planned for the agent: only new real breakage gets fixed. Waiting for
 2. The open questions below. The known limitations listed in the README stay as they are.
 
 ## Open questions
-- From the walkthroughs, outside the four items: "Recent payments" in the revenue report lists future pending payments first; the occupancy report shows "-" as the guest of a room that is left today; the demo data earns four times more in the last 30 days than before, which makes the comparison look unlikely; no filter by number of guests.
+- From the walkthroughs: no filter by number of guests; typos in a name are not corrected.
 - #16: store the nightly price on the booking? A date change and the "Recalculate" button still use the current room price. Needs a new column, and the project has no migrations.
 - #17: paging? Lists now show the newest first (bookings by check-in date, payments by date); all records are still on one page.
 - There is no check-in mark: a guest counts as staying from the day of arrival. Needs a new column or status.

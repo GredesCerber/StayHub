@@ -138,3 +138,23 @@ def test_payment_date_changes_only_when_the_payment_is_settled(client):
         _status(client, booking, status)
     saved = client.get(f"/payments/api/{payment}").json()
     assert (saved["status"], saved["payment_date"]) == ("completed", given)
+
+
+def test_recent_payments_do_not_start_with_future_ones(client):
+    """Ожидаемые платежи стоят будущим днём: в «последних» им не место."""
+    from app.services.report_service import ReportService
+    with SessionLocal() as db:
+        recent = ReportService(db).get_revenue_report().recent_payments
+        assert recent and all(payment.payment_date <= date.today() for payment in recent)
+
+
+def test_guest_leaving_today_is_named_in_the_occupancy_report(client):
+    from app.services.desk_service import DeskService
+    with SessionLocal() as db:
+        stays = [(s.booking.room.room_number, f"{s.booking.guest.first_name} {s.booking.guest.last_name}")
+                 for s in DeskService(db).departures(date.today())]
+    page = client.get("/reports/occupancy").text
+    assert stays
+    for number, guest in stays:
+        row = next(r for r in page.split("<tr>") if f"<strong>{number}</strong>" in r)
+        assert guest in row

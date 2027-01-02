@@ -54,11 +54,12 @@ class PaymentRepository(BaseRepository[Payment]):
         
         return {method: round(amount, 2) for method, amount in results}
     
-    def get_recent_payments(self, limit: int = 10) -> List[Payment]:
-        """Получить последние платежи."""
-        return self.db.query(Payment).order_by(
-            Payment.payment_date.desc()
-        ).limit(limit).all()
+    def get_recent_payments(self, limit: int = 10, until: Optional[date] = None) -> List[Payment]:
+        """Получить последние платежи; until - не позже этого дня, без назначенных на будущее."""
+        query = self.db.query(Payment)
+        if until:
+            query = query.filter(Payment.payment_date <= until)
+        return query.order_by(Payment.payment_date.desc(), Payment.id.desc()).limit(limit).all()
     
     def search(
         self,

@@ -7,9 +7,8 @@
         <ul>
             {% for item in floor.rooms %}
             {% set guest = item.booking.guest.first_name ~ ' ' ~ item.booking.guest.last_name if item.booking else '' %}
-            {% set href = '/bookings/' ~ item.booking.id ~ '/edit' if item.state in ('occupied', 'arrival', 'departure', 'turnover', 'soon') else ('/rooms/' ~ item.room.id ~ '/edit' if item.state == 'off' else '/bookings/new?room_id=' ~ item.room.id ~ '&next=/') %}
             <li>
-                <a class="tile tile-{{ item.state }} rt-{{ room_color(item.room.room_type, room_colors) }}" href="{{ href }}">
+                <a class="tile tile-{{ item.state }} rt-{{ room_color(item.room.room_type, room_colors) }}" href="/rooms/{{ item.room.id }}/edit">
                     <strong>{{ item.room.room_number }}</strong>
                     <span class="state">{{ room_state_name(item.state) }}</span>
                     <span class="detail">

@@ -36,7 +36,8 @@ def _book(demo, first, last, room=2):
 
 
 def _bookings(demo):
-    return json.loads(_get(demo, "/bookings/api", "application/json")["body"])
+    """Все брони: API отдаёт не больше сотни за раз."""
+    return [booking for skip in (0, 100) for booking in json.loads(_get(demo, f"/bookings/api?skip={skip}", "*/*")["body"])]
 
 
 @pytest.mark.parametrize("url", ["/", "/?view=floors", "/bookings/", "/bookings/new", "/rooms/", "/reports/", "/nowhere"])
@@ -50,11 +51,11 @@ def test_booking_is_taken_and_the_overlap_is_refused(demo):
     answer = _book(demo, 40, 43)
     assert answer["status"] == 303 and answer["save"]
     assert answer["headers"]["location"].startswith("/StayHub/bookings?saved=")
-    assert len(_bookings(demo)) == 65
+    assert len(_bookings(demo)) == 113
     refused = _book(demo, 42, 44)
     assert "location" not in refused["headers"] and not refused["save"]
     assert "Конфликтующие бронирования" in html.unescape(refused["body"].decode())
-    assert len(_bookings(demo)) == 65
+    assert len(_bookings(demo)) == 113
 
 
 def test_state_survives_a_reload_and_starts_afresh_the_next_day(demo):
@@ -63,17 +64,17 @@ def test_state_survives_a_reload_and_starts_afresh_the_next_day(demo):
     saved = demo.snapshot()
     again = Demo("/StayHub/", "ru")
     again.open(saved)
-    assert len(_bookings(again)) == 65 and again.touched
+    assert len(_bookings(again)) == 113 and again.touched
     assert 'class="floors"' in _get(again, "/")["body"].decode()
     again.open({**saved, "day": (date.today() - timedelta(days=1)).isoformat()})
-    assert len(_bookings(again)) == 64 and not again.touched
+    assert len(_bookings(again)) == 112 and not again.touched
     assert 'class="floors"' in _get(again, "/")["body"].decode()  # выбор вида не данные, он остаётся
 
 
 def test_reset_brings_the_original_data_back(demo):
     _book(demo, 40, 43)
     demo.reset()
-    assert len(_bookings(demo)) == 64
+    assert len(_bookings(demo)) == 112
     assert _book(demo, 42, 44)["status"] == 303
 
 
@@ -85,7 +86,7 @@ def test_language_switch_changes_the_data_only_while_nothing_was_changed(demo):
     assert "Ivan" in page and "Иван" not in page
     _book(demo, 40, 43)
     _get(demo, "/lang/ru")
-    assert "Ivan" in _get(demo, "/guests/")["body"].decode() and len(_bookings(demo)) == 65
+    assert "Ivan" in _get(demo, "/guests/")["body"].decode() and len(_bookings(demo)) == 113
 
 
 def test_refused_delete_is_not_a_change(demo):

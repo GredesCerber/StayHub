@@ -1,0 +1,68 @@
+{# Шахматка одного номера: неделя в строке, день в клетке. plan - RoomPlan из DeskService #}
+{% from "base/ui.html" import room_state %}
+
+{# Ответ словами: что с номером сейчас и когда его снова можно сдать #}
+{% macro plan_answer(plan, here) -%}
+{% set now = plan.now %}
+<div class="plan-answer">
+    <p class="plan-now">{{ room_state(now.state) }}{% if now.state in ('occupied', 'arrival') %} {{ t('home.until', date=now.until|fmt_short_day) }}{% elif now.state == 'turnover' %}, {{ t('home.ready_on', date=now.until|fmt_short_day) }}{% endif %}</p>
+    {% if now.booking and now.state in ('occupied', 'arrival', 'departure') %}
+    <p><a href="/bookings/{{ now.booking.id }}/edit">{{ now.booking.guest.first_name }} {{ now.booking.guest.last_name }}</a></p>
+    {% endif %}
+    {% if plan.free_from %}
+    <p>{{ t('rooms.plan_today') if plan.free_from == plan.today else t('rooms.plan_from', date=plan.free_from|fmt_short_day) }}{% if plan.nights %}, {{ tn('rooms.plan_nights', plan.nights, date=plan.free_until|fmt_short_day) }}{% else %}, {{ t('rooms.plan_any') }}{% endif %}</p>
+    <a class="btn btn-primary" href="/bookings/new?{{ {'room_id': now.room.id, 'check_in': plan.free_from|string, 'next': here}|urlencode }}">{{ t('rooms.plan_book', date=plan.free_from|fmt_short_day) }}</a>
+    {% endif %}
+</div>
+{%- endmacro %}
+
+{% macro plan_grid(plan, here, color) -%}
+<div class="plan-head">
+    <h2>{{ fmt_range(plan.first_day, plan.last_day) }}</h2>
+    <div class="steps">
+        <a class="step" data-live-link="back" href="/rooms/{{ plan.now.room.id }}/edit?start={{ plan.first_day - plan.step }}" aria-label="{{ t('rooms.plan_back') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <a class="step step-wide" data-live-link="today" href="/rooms/{{ plan.now.room.id }}/edit">{{ t('rooms.plan_now') }}</a>
+        <a class="step" data-live-link="next" href="/rooms/{{ plan.now.room.id }}/edit?start={{ plan.first_day + plan.step }}" aria-label="{{ t('rooms.plan_next') }}"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    </div>
+</div>
+<table class="plan rt-{{ color }}" aria-label="{{ t('rooms.plan_name', number=plan.now.room.room_number) }}">
+    <thead><tr>{% for cell in plan.weeks[0].cells %}<th scope="col">{{ cell.day|fmt_weekday }}</th>{% endfor %}</tr></thead>
+    <tbody>
+        {% for week in plan.weeks %}
+        <tr>
+            {% for cell in week.cells %}
+            <td class="cell is-{{ cell.state }}{{ ' today' if cell.day == plan.today }}{{ ' gone' if cell.day < plan.today }}"{% if cell.state == 'soon' %} title="{{ t('home.soon_cell') }}"{% endif %}>
+                <span class="date"{% if cell.day == plan.today %} aria-current="date"{% endif %}><b>{{ cell.day.day }}</b>{% if cell.day.day == 1 or cell.day == plan.first_day %} {{ cell.day|fmt_month }}{% endif %}</span>
+                {%- if cell.state == 'free' -%}
+                <a class="book" href="/bookings/new?{{ {'room_id': plan.now.room.id, 'check_in': cell.day|string, 'next': here}|urlencode }}" aria-label="{{ t('home.book_cell', number=plan.now.room.room_number, day=cell.day|fmt_short_day) }}"></a>
+                {%- elif cell.off_days -%}
+                <span class="off" style="--w: {{ cell.off_days }}">{{ t('home.off_sale') }}</span>
+                {%- elif cell.state == 'off' -%}
+                <span class="visually-hidden">{{ t('home.off_sale') }}</span>
+                {%- elif cell.state == 'busy' and not cell.bars -%}
+                <span class="visually-hidden">{{ t('home.room_occupied') }}</span>
+                {%- elif cell.state == 'turnover' -%}
+                <span class="visually-hidden">{{ t('home.turnover_cell') }}</span>
+                {%- elif cell.state == 'soon' -%}
+                <span class="visually-hidden">{{ t('home.soon_cell') }}</span>
+                {%- endif -%}
+                {%- for strip in cell.turnovers -%}<span class="hatch" style="--l: {{ strip.start }}; --w: {{ strip.width }}" title="{{ t('home.turnover_cell') }}"></span>{%- endfor -%}
+                {%- for bar in cell.bars -%}
+                {% set booking = bar.booking %}
+                {% set about = t('home.bar', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=plan.now.room.room_number, dates=fmt_range(booking.check_in_date, booking.check_out_date), status=t('status.booking.' ~ booking.status)|lower) %}
+                <a class="bar bar-{{ booking.status }}{{ ' cut-left' if bar.cut_left }}{{ ' cut-right' if bar.cut_right }}" href="/bookings/{{ booking.id }}/edit" style="--l: {{ bar.start }}; --w: {{ bar.width }}" title="{{ about }}" aria-label="{{ about }}">{% if bar.width >= 0.8 %}<span class="label">{{ booking.guest.last_name }}<span class="first"> {{ booking.guest.first_name }}</span></span>{% endif %}</a>
+                {%- endfor -%}
+            </td>
+            {% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+<ul class="legend">
+    <li><span class="key key-free"></span>{{ t('rooms.plan_free') }}</li>
+    <li><span class="key key-confirmed"></span>{{ t('status.booking.confirmed') }}</li>
+    <li><span class="key key-pending"></span>{{ t('status.booking.pending') }}</li>
+    <li><span class="key key-completed"></span>{{ t('status.booking.completed') }}</li>
+    <li><span class="key key-turnover"></span>{{ t('home.turnover') }}</li>
+</ul>
+{%- endmacro %}

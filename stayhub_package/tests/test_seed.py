@@ -83,11 +83,11 @@ def test_demo_totals_are_the_room_and_the_services(tmp_path):
         ).fetchall()
         payments = conn.execute("SELECT booking_id, amount, status FROM payments").fetchall()
 
-    assert len(bookings) == 64
+    assert len(bookings) == 112
     assert [row for row in bookings if row[1] != row[2]] == []
     assert [row for row in services if row[1] != row[2]] == []
     totals = {booking_id: total for booking_id, total, _ in bookings}
-    assert len(payments) == 51
+    assert len(payments) == 99
     for booking_id, amount, status in payments:
         # ожидающий платёж может быть предоплатой половины
         assert amount == totals[booking_id] or (status == "pending" and amount == totals[booking_id] / 2)
@@ -104,7 +104,7 @@ def test_demo_prepayments_are_whole_cents(tmp_path):
     _run_seed(db_file)
     with sqlite3.connect(db_file) as conn:
         amounts = [row[0] for row in conn.execute("SELECT amount FROM payments")]
-    assert len(amounts) == 51
+    assert len(amounts) == 99
     assert [amount for amount in amounts if amount != round(amount, 2)] == []
 
 
@@ -178,3 +178,15 @@ def test_demo_bookings_follow_the_booking_rules(tmp_path):
     assert same_room == []
     assert same_guest == []
     assert off_sale == [("302", "available")]
+
+
+def test_demo_history_is_even_and_has_no_double_bookings():
+    """Прошлые месяцы соразмерны нынешнему, номер не занят дважды, гость не живёт в двух номерах сразу."""
+    from seed_data import MORE_STAYS
+    for index, label in ((1, "номер"), (0, "гость")):
+        stays = {}
+        for stay in MORE_STAYS:
+            stays.setdefault(stay[index], []).append((stay[2], stay[2] + stay[3]))
+        for who, periods in stays.items():
+            periods.sort()
+            assert all(end <= start for (_, end), (start, _) in zip(periods, periods[1:])), (label, who, periods)

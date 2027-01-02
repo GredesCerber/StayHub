@@ -263,6 +263,39 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
 .key-turnover { background: var(--hatch); }
 .key-off { background: #2b2b2b; }
 
+/* Страница номера: шахматка по неделям, рядом данные */
+.room-page { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); gap: 3rem; align-items: start; }
+.room-facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0; font-weight: 600; }
+.plan-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1.5rem; align-items: center; margin-bottom: 1.5rem; }
+.plan-answer p { grid-column: 1; margin: 0; line-height: 1.45; }
+.plan-answer .plan-now { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.25; }
+.plan-answer .plan-now .status { gap: 0.6rem; }
+.plan-answer .btn { grid-column: 2; grid-row: 1 / span 3; }
+.plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.6rem; }
+.plan-head h2 { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+.plan { --row: 64px; width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; line-height: 1.2; }
+.plan th { font-size: 0.8125rem; font-weight: 450; color: var(--muted); text-align: left; padding: 0 0 0.35rem 0.5rem; border-bottom: 2px solid var(--ink); }
+.plan .cell:nth-child(n+6) { background-color: #f7f7f7; }
+.plan .cell:first-child { background-image: none; }
+.plan .cell.today { background-color: #ffe9e0; }
+.plan .date { position: absolute; top: 5px; left: 0.5rem; font-size: 0.8125rem; pointer-events: none; }
+.plan .date b { font-size: 0.9375rem; }
+.plan .gone .date { color: var(--muted); }
+.plan .gone .date b { font-weight: 450; }
+.plan .today .date b { display: inline-block; min-width: 24px; margin: -2px 0 0 -5px; line-height: 24px; text-align: center; background: var(--brand); border-radius: 99px; }
+.plan .cell .bar, .plan .hatch, .plan .cell .off { top: 31px; bottom: 5px; }
+.plan .cell .bar, .plan .cell .off { line-height: 28px; }
+.plan .cell .bar-pending, .plan .cell .bar-pending:hover { line-height: 24px; }
+.plan .cell .book { align-items: end; padding-bottom: 6px; }
+.plan .cell .book::before, .key-free::before { content: "+"; color: #767676; font-size: 1.25rem; font-weight: 450; line-height: 1; }
+.plan .cell .book:hover::before, .plan .cell .book:focus-visible::before { color: #fff; font-weight: 700; }
+.key-free { display: grid; place-items: center; border: 1px solid #b9b9b9; }
+.key-free::before { font-size: 1rem; line-height: 0.6; }
+.plan .is-soon .date { color: var(--muted); }
+.plan .is-soon .date b { font-weight: 450; }
+.plan .cell:has(.book:hover, .book:focus-visible) .date { color: #fff; z-index: 1; }
+.plan .cell.today:has(.book:hover, .book:focus-visible) .date b { color: var(--ink); }
+
 /* Этажи */
 .floor { display: grid; grid-template-columns: 5rem minmax(0, 1fr); border-top: 1px solid var(--line); padding: 1rem 0; align-items: start; }
 .floor:first-child { border-top: 0; padding-top: 0.25rem; }
@@ -387,6 +420,8 @@ a.room-no:hover { color: var(--c-ink); text-decoration: underline; }
     .report-grid { grid-template-columns: minmax(0, 1fr); }
     .report-grid > * { grid-column: 1 !important; }
     .form-page.with-aside { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .room-page { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+    .room-page.form-first .form-page { order: -1; }  /* отказ в сохранении виден сразу */
     .with-aside > .page-head { order: -2; }
     .with-aside > aside { order: -1; }  /* на телефоне сначала сводка и дела, потом поля */
 
@@ -480,6 +515,11 @@ details[open] > :not(summary) { animation: grow-in 120ms ease-out; transform-ori
     .steps { flex: 1; }
     .step { height: 46px; min-width: 52px; }
     .step-wide { flex: 1; }
+    .plan-answer { grid-template-columns: minmax(0, 1fr); }
+    .plan-answer .btn { grid-column: 1; grid-row: auto; margin-top: 0.75rem; min-height: 48px; }
+    .plan th { padding-left: 0.3rem; }
+    .plan .date { left: 0.3rem; }
+    .plan .cell .bar { padding-inline: 0.35rem; font-size: 0.8125rem; }
     .floor { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
     .floor h2 { font-size: 2.5rem; }
     .floor ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }

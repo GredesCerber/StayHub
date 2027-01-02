@@ -37,6 +37,16 @@ def holds_room(booking: Booking, today: date) -> bool:
     return booking.status in ACTIVE or (booking.status == "completed" and booking.check_out_date <= today)
 
 
+def board_start(value: Optional[str], today: date) -> date:
+    """Первый день шахматки из адреса; без него и при непонятной дате - понедельник этой недели."""
+    monday = today - timedelta(days=today.weekday())
+    try:
+        start = date.fromisoformat(value or "")
+    except ValueError:
+        return monday
+    return start if date(1900, 1, 1) <= start <= date(9999, 1, 1) else monday
+
+
 @dataclass
 class Strip:
     """Полоса на шахматке; start и width - в днях от начала первой видимой клетки."""
@@ -108,6 +118,33 @@ class RoomToday:
     state: str
     booking: Optional[Booking] = None
     until: Optional[date] = None
+
+
+@dataclass
+class RoomPlan:
+    """Один номер по неделям и ответ на вопрос «когда его можно сдать».
+
+    free_from - первый день, когда можно заселить; free_until - последний день выезда, None - дальше броней нет.
+    """
+
+    now: RoomToday
+    weeks: List[BoardRow]
+    today: date
+    free_from: Optional[date] = None
+    free_until: Optional[date] = None
+    step: timedelta = timedelta(days=28)  # шаг листания: две недели остаются на виду
+
+    @property
+    def nights(self) -> Optional[int]:
+        return (self.free_until - self.free_from).days if self.free_until else None
+
+    @property
+    def first_day(self) -> date:
+        return self.weeks[0].cells[0].day
+
+    @property
+    def last_day(self) -> date:
+        return self.weeks[-1].cells[-1].day
 
 
 @dataclass
@@ -249,6 +286,31 @@ class DeskService:
         if any(0 < (booking.check_in_date - day).days <= BUFFER_DAYS for booking in holding):
             return Cell(day, "soon")
         return Cell(day, "free")
+
+    # Один номер
+
+    def room_plan(self, room: Room, start: date, weeks: int, today: Optional[date] = None) -> RoomPlan:
+        """Шахматка одного номера: неделя в строке. Полосы и правила те же, что на общей шахматке."""
+        today = today or date.today()
+        bookings = self._bookings(min(start, today) - BUFFER, date.max).get(room.id, [])
+        rows = [
+            self._row(room, bookings, [start + timedelta(days=7 * week + day) for day in range(7)], today)
+            for week in range(weeks)
+        ]
+        plan = RoomPlan(self._room_today(room, bookings, today), rows, today)
+        if is_off_sale(room):
+            return plan
+        holding = [booking for booking in bookings if holds_room(booking, today)]
+        # Свободное окно может открыться только сегодня или после уборки за кем-то из гостей
+        opens = [today] + [booking.check_out_date + BUFFER for booking in holding
+                           if today - BUFFER < booking.check_out_date < date.max - BUFFER]
+        for day in sorted(opens):
+            if self._cell(day, bookings, False, today).state == "free":
+                following = [booking.check_in_date for booking in holding if booking.check_in_date > day]
+                plan.free_from = day
+                plan.free_until = min(following) - BUFFER if following else None
+                break
+        return plan
 
     # Этажи
 

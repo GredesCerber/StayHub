@@ -30,7 +30,7 @@
 - **Booking grid and floors**: rooms by day with bookings, the two-day turnover window and rooms off sale. A click on a free day starts a booking. The other view shows every room today, floor by floor.
 - **Bookings**: date validation, overlap check against existing bookings, a two-day turnover window between check-out and the next check-in, automatic cost calculation, statuses: pending, confirmed, cancelled, completed.
 - **Services and payments**: paid extras (breakfast, transfer, ...) change the booking total. Cash, card or bank transfer; cancelling a booking marks the payments already made for refund.
-- **Guests, rooms and room types**: guest search by name, phone or email; the room and booking lists are searched, filtered (arriving or leaving today, free now) and sorted without page reloads; a catalogue of room types with default capacity and price.
+- **Guests, rooms and room types**: guest search by name, phone or email; the room and booking lists are searched, filtered (arriving or leaving today, free now) and sorted without page reloads; every room has its own calendar: who stays, until when, and the first date it can be booked again; a catalogue of room types with default capacity and price.
 - **Reports**: occupancy by day, two weeks back and two ahead, revenue by month and by payment method, the most popular services.
 - **Two languages**: the whole interface, dates, amounts and error messages in English and Russian, switched in the header. The first visit follows the browser language, later ones your choice.
 

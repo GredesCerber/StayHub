@@ -12,7 +12,7 @@ from app.core.dependencies import get_db, get_outcome, get_room_colors
 from app.database import init_db
 from app.i18n import LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, LanguageMiddleware, normalize_language, safe_next_url, t
 from app.routes import rooms, guests, services, bookings, payments, booking_services, reports, room_types
-from app.services.desk_service import PERIODS, DeskService
+from app.services.desk_service import PERIODS, DeskService, board_start
 from app.templating import STATIC_DIR, templates
 
 
@@ -63,16 +63,6 @@ async def not_found_page(request: Request, exc: StarletteHTTPException):
 VIEW_COOKIE = "stayhub_view"
 
 
-def _board_start(value: str | None, today: date) -> date:
-    """Первый день шахматки из адреса; без него и при непонятной дате - понедельник этой недели."""
-    monday = today - timedelta(days=today.weekday())
-    try:
-        start = date.fromisoformat(value or "")
-    except ValueError:
-        return monday
-    return start if date(1900, 1, 1) <= start <= date(9999, 1, 1) else monday
-
-
 @app.get("/", response_class=HTMLResponse)
 def home(
     request: Request,
@@ -89,7 +79,7 @@ def home(
     chosen = view or request.cookies.get(VIEW_COOKIE)
     chosen = chosen if chosen in ("board", "floors") else "board"
     period = int(days) if days in map(str, PERIODS) else 14
-    first_day = _board_start(start, today)
+    first_day = board_start(start, today)
     response = templates.TemplateResponse(request, "base/home.html", {
         "request": request,
         "today": today,

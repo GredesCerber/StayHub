@@ -2,13 +2,13 @@ from app.i18n import t
 from fastapi import APIRouter, Depends, Request, Form, Query
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
-from datetime import date
+from datetime import date, timedelta
 from typing import List, Optional
 from urllib.parse import urlencode
 
-from app.core.dependencies import get_db, get_room_colors
+from app.core.dependencies import get_db, get_outcome, get_room_colors
 from app.core.validators import check_form
-from app.services.desk_service import DeskService
+from app.services.desk_service import DeskService, board_start
 from app.services.room_service import RoomService, door_order
 from app.core.exceptions import ConflictException
 from app.filters import ListFilter, ListSort, matches_words
@@ -227,20 +227,35 @@ def create_room_form(
         })
 
 
+PLAN_WEEKS = 6
+
+
+def _room_page(request: Request, room, service: RoomService, room_colors: dict, result: Optional[dict] = None, **extra):
+    """Страница номера: сначала когда он занят и свободен, рядом его данные."""
+    today = date.today()
+    start = board_start(request.query_params.get("start"), today)
+    start -= timedelta(days=start.weekday())
+    return templates.TemplateResponse(request, "rooms/form.html", {
+        "request": request,
+        "room": room,
+        "room_types": service.get_room_type_options(),
+        "plan": DeskService(service.db).room_plan(room, start, PLAN_WEEKS, today),
+        "room_colors": room_colors,
+        "result": result or {},
+        **extra
+    })
+
+
 @router.get("/{room_id}/edit", response_class=HTMLResponse)
 def edit_room_form(
     request: Request, 
     room_id: int, 
-    service: RoomService = Depends(get_room_service)
+    service: RoomService = Depends(get_room_service),
+    result: dict = Depends(get_outcome),
+    room_colors: dict = Depends(get_room_colors)
 ):
-    """Страница редактирования номера."""
-    room = service.get_room(room_id)
-    room_type_options = service.get_room_type_options()
-    return templates.TemplateResponse(request, "rooms/form.html", {
-        "request": request,
-        "room": room,
-        "room_types": room_type_options
-    })
+    """Страница номера: шахматка и правка."""
+    return _room_page(request, service.get_room(room_id), service, room_colors, result)
 
 
 @router.post("/{room_id}/edit")
@@ -253,7 +268,8 @@ def update_room_form(
     price_per_night: float = Form(...),
     is_available: bool = Form(False),
     description: str = Form(None),
-    service: RoomService = Depends(get_room_service)
+    service: RoomService = Depends(get_room_service),
+    room_colors: dict = Depends(get_room_colors)
 ):
     """Обновить номер из формы."""
     form = {
@@ -269,15 +285,7 @@ def update_room_form(
         service.update_room(room_id, dict(form))
         return redirect_saved("/rooms", room_id)
     except Exception as e:
-        room = service.get_room(room_id)
-        room_type_options = service.get_room_type_options()
-        return templates.TemplateResponse(request, "rooms/form.html", {
-            "request": request,
-            "room": room,
-            "room_types": room_type_options,
-            "form": form,
-            "error": error_text(e)
-        })
+        return _room_page(request, service.get_room(room_id), service, room_colors, form=form, error=error_text(e))
 
 
 @router.post("/{room_id}/delete")

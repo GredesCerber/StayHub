@@ -1,7 +1,9 @@
 {% extends "base/layout.html" %}
-{% from "base/ui.html" import delete_form %}
+{% from "base/ui.html" import delete_form, room_no %}
+{% from "base/stay_actions.html" import outcome %}
+{% from "rooms/plan.html" import plan_answer, plan_grid %}
 
-{% block title %}{{ t('rooms.title_edit') if room else t('rooms.title_new') }} - StayHub{% endblock %}
+{% block title %}{{ t('rooms.title_edit', number=room.room_number) if room else t('rooms.title_new') }} - StayHub{% endblock %}
 
 {# Отклонённая форма показывает введённое, а не сохранённое #}
 {% set values = form if form else room %}
@@ -20,8 +22,21 @@
 {% endif %}
 
 {% block content %}
+{% if room %}
+{% set here = '/rooms/' ~ room.id ~ '/edit' ~ ('?start=' ~ plan.first_day if request.query_params.get('start') else '') %}
+<div class="page-head">
+    <h1>{{ t('rooms.title_edit', number=room.room_number) }}</h1>
+    <p class="room-facts">{{ room.room_type }} <span><i class="bi bi-person-fill" aria-hidden="true"></i><span class="visually-hidden">{{ t('rooms.capacity') }}: </span>{{ room.capacity }}</span> <span>{{ t('rooms.per_night', price=room.price_per_night|fmt_money) }}</span></p>
+</div>
+{% if not form %}{{ outcome(result, here) }}{% endif %}
+<div class="room-page{{ ' form-first' if form }}">
+<section data-live>
+    {{ plan_answer(plan, here) }}
+    {{ plan_grid(plan, here, room_color(room.room_type, room_colors)) }}
+</section>
+{% endif %}
 <div class="form-page">
-    <div class="page-head"><h1>{{ t('rooms.heading_edit') if room else t('rooms.heading_new') }}</h1></div>
+    {% if room %}<h2 class="section-title">{{ t('rooms.heading_edit') }}</h2>{% else %}<div class="page-head"><h1>{{ t('rooms.heading_new') }}</h1></div>{% endif %}
     {% if error %}
     <div class="alert alert-danger" role="alert">
         {{ error }}
@@ -100,6 +115,7 @@
     {{ delete_form('/rooms/' ~ room.id, t('rooms.confirm_delete', number=room.room_number)) }}
     {% endif %}
 </div>
+{% if room %}</div>{% endif %}
 <script>
 document.addEventListener("DOMContentLoaded", function () {
     const select = document.getElementById("room_type_select");
@@ -207,3 +223,5 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 {% endblock %}
+
+{% block extra_js %}{% if room %}<script src="/static/js/live-list.js?v={{ static_version }}"></script>{% endif %}{% endblock %}
