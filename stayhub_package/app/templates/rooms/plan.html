@@ -37,6 +37,10 @@
                 <a class="book" href="/bookings/new?{{ {'room_id': plan.now.room.id, 'check_in': cell.day|string, 'next': here}|urlencode }}" aria-label="{{ t('home.book_cell', number=plan.now.room.room_number, day=cell.day|fmt_short_day) }}"></a>
                 {%- elif cell.off_days -%}
                 <span class="off" style="--w: {{ cell.off_days }}">{{ t('home.off_sale') }}</span>
+                {%- elif cell.state == 'off' -%}
+                <span class="visually-hidden">{{ t('home.off_sale') }}</span>
+                {%- elif cell.state == 'busy' and not cell.bars -%}
+                <span class="visually-hidden">{{ t('home.room_occupied') }}</span>
                 {%- elif cell.state == 'turnover' -%}
                 <span class="visually-hidden">{{ t('home.turnover_cell') }}</span>
                 {%- elif cell.state == 'soon' -%}
