@@ -61,8 +61,9 @@ class GuestRepository(BaseRepository[Guest]):
         """Вернуть гостей с поиском и сортировкой."""
         query = self.db.query(Guest)
 
-        if search:
-            term = f"%{search}%"
+        # Каждое слово ищем отдельно: «Павел Орлов» и «Орлов Павел» лежат в двух полях
+        for word in (search or "").split():
+            term = f"%{word}%"
             query = query.filter(
                 or_(
                     Guest.first_name.ilike(term),

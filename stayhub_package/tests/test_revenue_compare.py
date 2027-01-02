@@ -76,17 +76,19 @@ def test_revenue_page_with_an_end_date_at_the_start_of_the_calendar(client):
 
 @pytest.mark.parametrize("path", ["/reports", "/reports/revenue"])
 @pytest.mark.parametrize("headers, words", [
-    ({"Accept-Language": "en"}, ("More than usual", "Less than usual", "As usual", "Too little data to compare")),
-    ({"Accept-Language": "ru"}, ("Больше обычного", "Меньше обычного", "Как обычно", "Мало данных для сравнения")),
+    ({"Accept-Language": "en"}, ("Earning more than usual", "Earning less than usual", "Earning as usual", "Too early to tell what is usual")),
+    ({"Accept-Language": "ru"}, ("Заработали больше обычного", "Заработали меньше обычного", "Заработали как обычно", "Пока не с чем сравнить")),
 ])
 def test_reports_show_the_comparison_and_its_basis(client, path, headers, words):
     page = client.get(path, headers=headers).text
     assert 'class="vs-usual' in page
+    # На отчёте по доходам видны сами периоды: нынешний и три прошлых
+    assert page.split('class="vs-usual', 1)[1].split('</section>', 1)[0].count('class="bar-fill"') == (4 if path.endswith('revenue') else 0)
     assert sum(word in page for word in words) == 1
     with SessionLocal() as db:
         verdict = ReportService(db).get_revenue_comparison().verdict
     if verdict != "thin":
-        assert ("three previous periods" if headers["Accept-Language"] == "en" else "три предыдущих периода") in page
+        assert ("three periods of the same length" if headers["Accept-Language"] == "en" else "трёх таких же периодов") in page
 
 
 def test_demo_data_gives_a_verdict(client):

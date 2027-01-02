@@ -69,5 +69,8 @@
   "bookings.no_guest_found": "No such guest.",
   "bookings.taken_option": "{room} - taken on these dates",
   "bookings.estimate": "{nights}, {total} for the room",
-  "bookings.summary": "Summary"
+  "bookings.summary": "Summary",
+  "bookings.search_label": "Guest name, room number or booking number",
+  "bookings.search_placeholder": "Guest, room or booking no.",
+  "bookings.nothing_found": "No bookings match."
 }

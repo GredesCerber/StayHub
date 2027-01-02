@@ -62,5 +62,11 @@
   "date.short_day": "{day} {month}",
   "date.range_in_month": "{start} – {end} {month}",
   "date.with_year": "{day} {year}",
-  "date.month_titles": "Январь,Февраль,Март,Апрель,Май,Июнь,Июль,Август,Сентябрь,Октябрь,Ноябрь,Декабрь"
+  "date.month_titles": "Январь,Февраль,Март,Апрель,Май,Июнь,Июль,Август,Сентябрь,Октябрь,Ноябрь,Декабрь",
+  "common.search_button": "Найти",
+  "common.shown": "Показано {count} из {total}",
+  "common.show_everything": "Показать все",
+  "common.hidden_by_filters": "«{query}»: найдено {count}, но скрыто фильтрами.",
+  "common.show_them": "Показать",
+  "common.all_shown": "Всего {total}"
 }

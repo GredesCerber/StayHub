@@ -68,6 +68,7 @@ class RevenueComparison:
     current: RevenuePeriod
     previous: List[RevenuePeriod]
     verdict: str
+    min_payments: int
 
     @property
     def low(self) -> float:
@@ -287,7 +288,7 @@ class ReportService:
             verdict = "less"
         else:
             verdict = "usual"
-        return RevenueComparison(current, previous, verdict)
+        return RevenueComparison(current, previous, verdict, self.COMPARE_MIN_PAYMENTS)
 
     def get_service_usage_report(self) -> ServiceUsageReport:
         """Получить статистику использования услуг."""

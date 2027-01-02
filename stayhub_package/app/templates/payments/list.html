@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
+{% from "base/saved.html" import saved_message, deleted_message %}
 {% from "base/ui.html" import room_no, filter_link, payment_method, payment_status, row_actions %}
 
 {% block title %}{{ t('payments.title') }} - StayHub{% endblock %}
@@ -11,11 +11,12 @@
     <a href="/payments/new" class="btn btn-primary">{{ t('payments.new_payment') }}</a>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for payment in payments if payment.id == saved_id %}
 {{ saved_message(t('payments.saved', id=payment.id, amount=payment.amount|fmt_money, booking=payment.booking_id)) }}
 {% endfor %}
 
-<div class="list-layout">
+<div class="list-layout" data-live>
     <div class="filters">
         <h2>{{ t('common.status') }}</h2>
         <ul>
@@ -55,7 +56,7 @@
                     <td class="cell-dates text-nowrap" data-label="{{ t('payments.col_date') }}">{{ payment.payment_date|fmt_date }}</td>
                     <td class="cell-extra col-minor" data-label="{{ t('payments.col_method') }}">{{ payment_method(payment.payment_method) }}</td>
                     <td class="cell-status text-nowrap" data-label="{{ t('common.status') }}">{{ payment_status(payment.status) }}</td>
-                    <td class="cell-extra" data-label="{{ t('common.actions') }}">{{ row_actions('/payments/' ~ payment.id, t('payments.confirm_delete')) }}</td>
+                    <td class="cell-extra" data-label="{{ t('common.actions') }}">{{ row_actions('/payments/' ~ payment.id, t('payments.confirm_delete', id=payment.id, amount=payment.amount|fmt_money)) }}</td>
                 </tr>
                 {% else %}
                 <tr class="row-empty"><td colspan="8" class="empty">{{ t('payments.not_found') }} <a href="/payments/new">{{ t('payments.add_payment') }}</a></td></tr>
@@ -65,3 +66,5 @@
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="/static/js/live-list.js?v={{ static_version }}"></script>{% endblock %}

@@ -6,7 +6,7 @@
   "payments.col_date": "Date",
   "payments.col_method": "Method",
   "payments.booking_ref": "Booking #{id}",
-  "payments.confirm_delete": "Delete this payment?",
+  "payments.confirm_delete": "Delete payment #{id} for {amount}?",
   "payments.not_found": "No payments found.",
   "payments.add_payment": "Add payment",
   "payments.edit_title": "Edit payment",

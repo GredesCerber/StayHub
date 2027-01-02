@@ -62,5 +62,11 @@
   "date.short_day": "{month} {day}",
   "date.range_in_month": "{month} {start} – {end}",
   "date.with_year": "{day}, {year}",
-  "date.month_titles": "January,February,March,April,May,June,July,August,September,October,November,December"
+  "date.month_titles": "January,February,March,April,May,June,July,August,September,October,November,December",
+  "common.search_button": "Find",
+  "common.shown": "{count} of {total} shown",
+  "common.show_everything": "Show all",
+  "common.hidden_by_filters": "“{query}”: {count} found, but hidden by the filters.",
+  "common.show_them": "Show",
+  "common.all_shown": "{total} in total"
 }

@@ -122,6 +122,39 @@ const checks = {
         await see(page, '#65');
         return context;
     },
+    async 'номера: фильтр, сортировка и поиск без перезагрузки, адрес и «назад», подтверждение у кнопки'() {
+        const context = await visitor();
+        const page = await open(context, 'rooms');
+        await title(page, 'Номера');
+        const app = inside(page);
+        const rows = app.locator('tbody tr:not(.row-empty)');
+        const count = async number => {
+            const until = Date.now() + 15000;
+            while (await rows.count() !== number) {
+                if (Date.now() > until) assert.equal(await rows.count(), number);
+                await page.waitForTimeout(50);
+            }
+        };
+        await app.locator('body').evaluate(() => { window.samePage = true; });
+        await app.getByRole('link', { name: 'Выезд сегодня' }).click();
+        await count(2);
+        await page.waitForURL(url => url.search.includes('status=departure'));
+        await app.getByRole('link', { name: 'Цена/ночь' }).click();
+        await app.locator('th[aria-sort]', { hasText: 'Цена' }).waitFor();
+        await app.getByRole('searchbox', { name: 'Номер комнаты' }).pressSequentially('орлов павел', { delay: 30 });
+        await count(1);
+        await app.locator('body').evaluate(() => history.back());
+        await count(2);
+        await app.getByRole('link', { name: 'Показать все' }).click();
+        await count(20);
+        assert.equal(await app.locator('body').evaluate(() => window.samePage), true);
+        await rows.first().getByRole('button', { name: 'Удалить' }).click();
+        const ask = app.getByRole('alertdialog');
+        await ask.getByRole('button', { name: 'Удалить' }).waitFor();
+        await page.keyboard.press('Escape');
+        await ask.waitFor({ state: 'detached' });
+        return context;
+    },
     async 'две вкладки работают с одними данными, вторая подхватывает программу'() {
         const context = await visitor();
         const first = await open(context, '');

@@ -10,7 +10,7 @@ from app.services.room_type_service import RoomTypeService
 from app.schemas.room_type import RoomTypeCreate, RoomTypeUpdate, RoomType as RoomTypeSchema
 
 router = APIRouter(prefix="/room-types", tags=["room-types"])
-from app.templating import error_text, redirect_saved, templates
+from app.templating import redirect_deleted, error_text, redirect_saved, templates
 
 
 def get_room_type_service(db: Session = Depends(get_db)) -> RoomTypeService:
@@ -166,7 +166,7 @@ def delete_room_type_form(
 ):
     try:
         service.delete_type(type_id)
-        return RedirectResponse(url="/room-types", status_code=303)
+        return redirect_deleted("/room-types", "room_type")
     except Exception as exc:
         types = service.list_types()
         return templates.TemplateResponse(request, "room_types/list.html", {

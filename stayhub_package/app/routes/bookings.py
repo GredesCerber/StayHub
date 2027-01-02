@@ -10,7 +10,7 @@ from app.services.room_service import RoomService, door_order
 from app.services.guest_service import GuestService
 from app.services.desk_service import describe_stay
 from app.core.exceptions import NotFoundException, StayHubException
-from app.filters import ListFilter, ListSort
+from app.filters import ListFilter, ListSort, matches_words
 from app.i18n import safe_next_url
 from app.schemas.booking import (
     BookingCreate, BookingUpdate, Booking as BookingSchema,
@@ -18,7 +18,7 @@ from app.schemas.booking import (
 )
 
 router = APIRouter(prefix="/bookings", tags=["bookings"])
-from app.templating import error_text, redirect_saved, templates, with_params
+from app.templating import redirect_deleted, error_text, redirect_saved, templates, with_params
 
 
 def get_booking_service(db: Session = Depends(get_db)) -> BookingService:
@@ -170,16 +170,19 @@ def bookings_list(
     guest_id: Optional[int] = None,
     room_id: Optional[int] = None,
     room_type: Optional[str] = None,
+    q: Optional[str] = None,
     service: BookingService = Depends(get_booking_service),
     room_colors: dict = Depends(get_room_colors)
 ):
-    """Страница списка броней с фильтрами."""
+    """Страница списка броней: поиск по гостю, номеру комнаты или номеру брони, фильтры и сортировка."""
     if guest_id or room_id:
         bookings = service.search_bookings(guest_id=guest_id, room_id=room_id)
     else:
         bookings = service.get_all_bookings(limit=None)
+    search = (q or "").strip()
+    asked = [b for b in bookings if matches_words(search, b.guest.first_name, b.guest.last_name, b.room.room_number, str(b.id))]
     found = ListFilter(
-        request, bookings,
+        request, asked,
         status=lambda booking: booking.status,
         room_type=lambda booking: booking.room.room_type,
     )
@@ -187,16 +190,21 @@ def bookings_list(
     # По умолчанию - новые заезды сверху, как было; заголовки столбцов меняют порядок
     sorting = ListSort(request, {
         "dates": lambda booking: (booking.check_in_date, booking.check_out_date, booking.id),
-        "room": lambda booking: (door_order(booking.room), booking.check_in_date),
-        "guest": lambda booking: (f"{booking.guest.first_name} {booking.guest.last_name}".casefold() if booking.guest else "", booking.check_in_date),
-        "nights": lambda booking: ((booking.check_out_date - booking.check_in_date).days, booking.check_in_date),
-        "cost": lambda booking: (booking.total_cost or 0, booking.check_in_date),
-        "status": lambda booking: (BOOKING_STATUS_ORDER.get(booking.status, 9), booking.check_in_date),
-    }, default="dates", direction="desc")
+        "room": lambda booking: door_order(booking.room),
+        "guest": lambda booking: (f"{booking.guest.first_name} {booking.guest.last_name}".casefold() if booking.guest else ""),
+        "nights": lambda booking: (booking.check_out_date - booking.check_in_date).days,
+        "cost": lambda booking: booking.total_cost or 0,
+        "status": lambda booking: BOOKING_STATUS_ORDER.get(booking.status, 9),
+    }, default="dates", direction="desc", then=lambda booking: -booking.check_in_date.toordinal(), desc_first=("dates", "nights", "cost"))
 
     return templates.TemplateResponse(request, "bookings/list.html", {
         "request": request, 
         "bookings": sorting.apply(found.rows()),
+        "bookings_total": len(bookings),
+        "narrowed": bool(search or found.selected),
+        "search_query": search,
+        "hidden_by_filters": len(asked) if search and not found.rows() else 0,
+        "search_href": found.search_href,
         "sorting": sorting,
         "status_filters": found.links("status", ["pending", "confirmed", "completed", "cancelled"]),
         "type_filters": found.links("room_type", type_names),
@@ -447,7 +455,7 @@ def delete_booking_web(
 ):
     """Удалить бронь через веб-интерфейс."""
     service.delete_booking(booking_id)
-    return RedirectResponse(url="/bookings", status_code=303)
+    return redirect_deleted("/bookings", "booking")
 
 
 @router.post("/{booking_id}/recalculate")

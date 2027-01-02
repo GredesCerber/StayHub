@@ -11,7 +11,7 @@ from app.core.exceptions import ConflictException
 from app.schemas.service import ServiceCreate, ServiceUpdate, Service as ServiceSchema
 
 router = APIRouter(prefix="/services", tags=["services"])
-from app.templating import error_text, redirect_saved, redirect_with_error, templates
+from app.templating import redirect_deleted, error_text, redirect_saved, redirect_with_error, templates
 
 
 def get_service_service(db: Session = Depends(get_db)) -> ServiceService:
@@ -199,4 +199,4 @@ def delete_service_web(service_id: int, service: ServiceService = Depends(get_se
         service.delete_service(service_id)
     except ConflictException as exc:
         return redirect_with_error("/services", exc)
-    return RedirectResponse(url="/services", status_code=303)
+    return redirect_deleted("/services", "service")

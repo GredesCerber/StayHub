@@ -28,6 +28,18 @@
 <li><a href="{{ href }}"{% if active %} aria-current="true"{% endif %}><span class="filter-name">{% if color is not none %}<span class="type-dot rt-{{ color }}"></span>{% endif %}{{ name }}</span> <span class="filter-count">{{ count }}</span></a></li>
 {%- endmacro %}
 
+{# Поиск над списком (live-list.js ищет по мере набора); keep - что из адреса сохранить, narrowed - список сейчас неполный #}
+{% macro live_search(params, label, placeholder, keep, narrowed, count, total, reset_href) -%}
+<form method="get" class="list-search" role="search" data-live-search>
+    <input type="search" name="q" value="{{ params.get('q', '') }}" class="form-control" aria-label="{{ label }}" placeholder="{{ placeholder }}" autocomplete="off">
+    <button type="submit" class="btn btn-primary">{{ t('common.search_button') }}</button>
+    {% for name in keep if params.get(name) %}
+    <input type="hidden" name="{{ name }}" value="{{ params.get(name) }}">
+    {% endfor %}
+    <p class="list-summary" role="status" data-live>{% if narrowed %}{{ t('common.shown', count=count, total=total) }} <a href="{{ reset_href }}" class="list-reset">{{ t('common.show_everything') }}</a>{% else %}{{ t('common.all_shown', total=total) }}{% endif %}</p>
+</form>
+{%- endmacro %}
+
 {# Заголовок столбца, по которому сортируют: sorting - ListSort из маршрута #}
 {% macro sort_th(sorting, field, label, classes='') -%}
 {% set head = sorting.header(field) %}
@@ -67,19 +79,25 @@
 <form class="delete-form" method="post" action="{{ url }}/delete" onsubmit="return (window.softConfirm || function (e, m) { return confirm(m); })(event, {{ text|tojson|forceescape }})"><button type="submit" class="btn btn-outline-danger">{{ t('common.delete') }}</button></form>
 {%- endmacro %}
 
-{# Доход рядом с обычным: comparison - RevenueComparison из ReportService; база сравнения всегда названа #}
-{% macro revenue_vs_usual(comparison, link=False) -%}
+{# Доход рядом с обычным: comparison - RevenueComparison из ReportService. Полоски показывают, с чем сравниваем;
+   bars=False - короткая строка для сводки #}
+{% macro revenue_vs_usual(comparison, bars=True) -%}
 {% if comparison %}
 {% set c = comparison.current %}
-<div class="vs-usual vs-{{ comparison.verdict }}" role="note" aria-label="{{ t('reports.vs_title') }}">
-    <p class="vs-verdict">{{ {'more': t('reports.vs_more'), 'less': t('reports.vs_less'), 'usual': t('reports.vs_usual'), 'thin': t('reports.vs_thin')}[comparison.verdict] }}</p>
+<section class="vs-usual vs-{{ comparison.verdict }}">
+    <h2>{{ {'more': t('reports.vs_more'), 'less': t('reports.vs_less'), 'usual': t('reports.vs_usual'), 'thin': t('reports.vs_thin')}[comparison.verdict] }}</h2>
     <p>{{ t('reports.vs_current', range=fmt_range(c.start, c.end), amount=c.total|fmt_money) }}
-    {% if comparison.verdict == 'thin' %}
-    {{ t('reports.vs_thin_basis', count=3) }}
-    {% else %}
-    {{ t('reports.vs_basis', low=comparison.low|fmt_money, high=comparison.high|fmt_money, range=fmt_range(comparison.previous[-1].start, comparison.previous[0].end)) }}
+    {% if comparison.verdict == 'thin' %}{{ t('reports.vs_thin_basis', count=comparison.min_payments) }}
+    {% else %}{{ t('reports.vs_basis', low=comparison.low|fmt_money, high=comparison.high|fmt_money) }}{% endif %}
+    {% if not bars %}<a href="/reports/revenue">{{ t('reports.vs_details') }}</a>{% endif %}</p>
+    {% if bars %}
+    {% set top = [c.total, comparison.high]|max %}
+    <ul class="bar-list">
+        {% for period in [c] + comparison.previous %}
+        <li{% if loop.first %} class="now"{% endif %}><span>{{ fmt_range(period.start, period.end) }}</span><span class="bar"><span class="bar-fill" style="width: {{ (period.total / top * 100)|round(2) if top else 0 }}%"></span><span class="bar-value">{{ period.total|fmt_money }}</span></span></li>
+        {% endfor %}
+    </ul>
     {% endif %}
-    {% if link %}<a href="/reports/revenue">{{ t('reports.vs_details') }}</a>{% endif %}</p>
-</div>
+</section>
 {% endif %}
 {%- endmacro %}

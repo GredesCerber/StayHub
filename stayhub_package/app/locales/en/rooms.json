@@ -30,11 +30,11 @@
   "rooms.free_now": "Available now",
   "rooms.not_free_now": "Not available now",
   "rooms.search_placeholder": "Room or guest",
-  "rooms.find": "Find",
-  "rooms.today_filters": "Today",
   "rooms.arriving_today": "Arriving today",
   "rooms.leaving_today": "Leaving today",
-  "rooms.nothing_found": "No rooms match the search and filters.",
-  "rooms.show_all": "Show all rooms",
-  "rooms.search_label": "Room number or guest staying, arriving or leaving today"
+  "rooms.nothing_found": "No rooms match these filters.",
+  "rooms.search_label": "Room number or guest staying, arriving or leaving today",
+  "rooms.nobody_found": "No room number or guest of today matches “{query}”.",
+  "rooms.search_all_guests": "Search all guests",
+  "rooms.soon_note": "Not for tonight: booked from {date}, {guest}"
 }

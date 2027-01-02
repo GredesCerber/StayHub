@@ -69,5 +69,8 @@
   "bookings.no_guest_found": "Такого гостя нет.",
   "bookings.taken_option": "{room} - занят в эти даты",
   "bookings.estimate": "{nights}, {total} за номер",
-  "bookings.summary": "Сводка"
+  "bookings.summary": "Сводка",
+  "bookings.search_label": "Имя гостя, номер комнаты или номер брони",
+  "bookings.search_placeholder": "Гость, номер или № брони",
+  "bookings.nothing_found": "Таких броней нет."
 }

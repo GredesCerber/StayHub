@@ -1,5 +1,5 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
+{% from "base/saved.html" import saved_message, deleted_message %}
 {% from "base/ui.html" import row_actions %}
 
 {% block title %}{{ t('services.title') }} - StayHub{% endblock %}
@@ -11,6 +11,7 @@
     <a href="/services/new" class="btn btn-primary">{{ t('services.add_service') }}</a>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for service in services if service.id == saved_id %}
 {{ saved_message(t('services.saved', name=service.name)) }}
 {% endfor %}
@@ -42,7 +43,7 @@
                 <span class="status status-inactive">{{ t('status.service.inactive') }}</span>
                 {% endif %}
             </td>
-            <td class="cell-actions" data-label="{{ t('common.actions') }}">{{ row_actions('/services/' ~ service.id, t('services.confirm_delete')) }}</td>
+            <td class="cell-actions" data-label="{{ t('common.actions') }}">{{ row_actions('/services/' ~ service.id, t('services.confirm_delete', name=service.name)) }}</td>
         </tr>
         {% else %}
         <tr><td colspan="5" class="empty">{{ t('services.not_found') }} <a href="/services/new">{{ t('services.add_service') }}</a></td></tr>

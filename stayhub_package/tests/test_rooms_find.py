@@ -62,9 +62,9 @@ def test_today_filters_match_the_front_desk(client, headers, arriving, leaving):
         assert sorted(_room_numbers(filtered)) == sorted(rooms)
         for number in rooms:
             assert number in desk
-        # Повторное нажатие снимает отбор
-        again, _ = _filter_link(filtered, label)
-        assert "today=" not in again
+        # Включено одно: «Все» и заезды сразу выделены не бывают
+        status = filtered.split('class="filters"', 1)[1].split("</ul>", 1)[0]
+        assert status.count('aria-current="true"') == 1
 
 
 def test_search_by_room_number_and_by_guest_today(client):
@@ -89,19 +89,21 @@ def test_search_by_room_number_and_by_guest_today(client):
         found = _room_numbers(client.get("/rooms/", params={"q": future.booking.guest.last_name}).text)
         assert future.room.room_number not in found
     nothing = client.get("/rooms/", params={"q": "no-such-room-or-guest"}, headers=RU).text
-    assert _room_numbers(nothing) == [] and "Нет номеров под поиск и фильтры" in nothing
+    assert _room_numbers(nothing) == [] and "сегодняшнего гостя «no-such-room-or-guest» нет" in nothing
+    # Человек мог перепутать экран: рядом поиск по всем гостям
+    assert 'href="/guests/?q=no-such-room-or-guest"' in nothing
 
 
 def test_search_filters_and_sort_work_together(client):
     arrivals = _today_ids("arrival")
     number = sorted(arrivals)[0]
-    page = client.get("/rooms/", params={"q": number, "today": "arrival", "sort": "price", "direction": "desc"}).text
+    page = client.get("/rooms/", params={"q": number, "status": "arrival", "sort": "price", "direction": "desc"}).text
     assert _room_numbers(page) == [number]
     # Ссылки фильтров и заголовков сохраняют поиск и остальные условия
     href, count = _filter_link(page, "Leaving today")
     assert parse_qs(urlparse(href).query)["q"] == [number] and parse_qs(urlparse(href).query)["sort"] == ["price"]
     sort_links = [html.unescape(h) for h in re.findall(r'class="table-sort-link" href="([^"]+)"', page)]
-    assert sort_links and all("q=" + number in link and "today=arrival" in link for link in sort_links)
+    assert sort_links and all("q=" + number in link and "status=arrival" in link for link in sort_links)
     assert 'value="arrival"' in page.split('class="list-search"', 1)[1].split("</form>", 1)[0]
 
 
@@ -112,13 +114,13 @@ def _all_rooms():
 
 @pytest.mark.parametrize("field, key", [
     ("number", door_order),
-    ("capacity", lambda room: (room.capacity, door_order(room))),
-    ("price", lambda room: (room.price_per_night, door_order(room))),
+    ("capacity", lambda room: room.capacity),
+    ("price", lambda room: room.price_per_night),
 ])
 @pytest.mark.parametrize("direction", ["asc", "desc"])
 def test_rooms_sort_by_column(client, field, key, direction):
     page = client.get("/rooms/", params={"sort": field, "direction": direction}).text
-    expected = [room.room_number for room in sorted(_all_rooms(), key=key, reverse=direction == "desc")]
+    expected = [room.room_number for room in sorted(sorted(_all_rooms(), key=door_order), key=key, reverse=direction == "desc")]
     assert _room_numbers(page) == expected
     assert f'aria-sort="{"descending" if direction == "desc" else "ascending"}"' in page
 
@@ -156,11 +158,91 @@ def test_bookings_sort_by_column(client):
 
 @pytest.mark.parametrize("headers", [EN, RU])
 def test_rooms_page_in_both_languages_with_conditions(client, headers):
-    response = client.get("/rooms/", params={"q": "1", "today": "departure", "sort": "type", "direction": "desc"}, headers=headers)
+    response = client.get("/rooms/", params={"q": "1", "status": "departure", "sort": "type", "direction": "desc"}, headers=headers)
     assert response.status_code == 200
     assert 'role="search"' in response.text
 
 
-def test_unknown_today_value_is_shown_as_is(client):
-    page = client.get("/rooms/", params={"today": "zzz"}).text
-    assert '<span class="filter-name">zzz</span>' in page
+@pytest.mark.parametrize("old, new", [
+    ("is_available=true", "status=free"), ("is_available=false", "status=busy"), ("today=arrival", "status=arrival"),
+])
+def test_old_filter_addresses_still_work(client, old, new):
+    response = client.get(f"/rooms/?{old}&q=1&sort=price", follow_redirects=False)
+    assert response.status_code == 307
+    assert new in response.headers["location"] and "q=1" in response.headers["location"] and "sort=price" in response.headers["location"]
+
+
+def test_guest_is_found_by_name_in_any_order(client):
+    db, desk = _desk()
+    try:
+        booking = desk.departures(date.today())[0].booking
+        number, first, last = booking.room.room_number, booking.guest.first_name, booking.guest.last_name
+    finally:
+        db.close()
+    for query in (f"{first} {last}", f"{last} {first}", f"  {last.upper()}  {first[:2]} "):
+        assert number in _room_numbers(client.get("/rooms/", params={"q": query}).text), query
+    # Тот же порядок слов понимает и поиск гостя в шапке
+    for query in (f"{first} {last}", f"{last} {first}"):
+        assert f"{first} {last}</a>" in client.get("/guests/", params={"q": query}).text, query
+
+
+def test_summary_says_how_many_rooms_are_shown(client):
+    page = client.get("/rooms/", params={"status": "arrival"}, headers=RU).text
+    assert f"Показано {len(_today_ids('arrival'))} из {len(_all_rooms())}" in page
+    assert f"Всего {len(_all_rooms())}" in client.get("/rooms/", params={"sort": "price"}, headers=RU).text
+
+
+def test_search_says_when_filters_hide_the_guest(client):
+    """Ищут гостя при включённом фильтре: «никого нет» было бы неправдой."""
+    db, desk = _desk()
+    try:
+        booking = desk.departures(date.today())[0].booking
+        number, name = booking.room.room_number, booking.guest.last_name
+    finally:
+        db.close()
+    page = client.get("/rooms/", params={"q": name, "status": "arrival"}, headers=RU).text
+    assert _room_numbers(page) == [] and "скрыто фильтрами" in page
+    link = html.unescape(re.search(r'<a href="([^"]+)" class="list-reset" data-keep-search>', page).group(1))
+    assert number in _room_numbers(client.get(link).text)
+
+
+def test_bookings_search_by_guest_room_and_number(client):
+    booking = client.get("/bookings/api", params={"limit": 1}).json()[0]
+    guest = client.get(f"/guests/api/{booking['guest_id']}").json()
+    link = f'href="/bookings/{booking["id"]}/edit"'
+    for query in (f"{guest['last_name']} {guest['first_name']}", str(booking["id"])):
+        assert link in client.get("/bookings/", params={"q": query}).text, query
+    page = client.get("/bookings/", params={"q": "нет-такого"}, headers=RU).text
+    assert "Таких броней нет" in page and link not in page
+
+
+def test_bookings_cost_starts_with_the_most_expensive(client):
+    page = client.get("/bookings/").text
+    link = next(html.unescape(h) for h in re.findall(r'class="table-sort-link" href="([^"]+)"', page) if "sort=cost" in h)
+    assert "direction=desc" in link
+
+
+def test_deleting_says_so_and_names_the_record(client):
+    saved = client.post("/services/new", data={"name": "Removable", "price": "5", "is_active": "true"}, follow_redirects=False)
+    record = saved.headers["location"].split("saved=")[1]
+    assert "Removable" in re.search(rf'action="/services/{record}/delete" onsubmit="([^"]*)"', client.get("/services").text).group(1)
+    answer = client.post(f"/services/{record}/delete", headers=RU)
+    assert "Услуга успешно удалена" in answer.text
+    # Из адреса берётся только известное слово, не текст
+    assert "<b>x" not in client.get("/services", params={"deleted": "<b>x"}).text
+
+
+def test_room_called_not_for_tonight_really_refuses_a_booking(client):
+    """«Сегодня не сдать» в списке - это правило брони, а не догадка экрана."""
+    db, desk = _desk()
+    try:
+        soon = next(item for item in desk.states(date.today()).values() if item.state == "soon")
+        room_id, number = soon.room.id, soon.room.room_number
+    finally:
+        db.close()
+    page = client.get("/rooms/", params={"q": number}, headers=RU).text
+    assert "Сегодня не сдать" in page
+    tomorrow = date.fromordinal(date.today().toordinal() + 1)
+    answer = client.post("/bookings/api", json={"guest_id": 1, "room_id": room_id, "check_in_date": date.today().isoformat(),
+                                                "check_out_date": tomorrow.isoformat()})
+    assert answer.status_code == 409, answer.text

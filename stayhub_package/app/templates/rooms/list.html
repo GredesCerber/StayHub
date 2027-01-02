@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
-{% from "base/ui.html" import room_no, room_state, filter_link, row_actions, sort_th %}
+{% from "base/saved.html" import saved_message, deleted_message %}
+{% from "base/ui.html" import room_no, room_state, filter_link, row_actions, sort_th, live_search %}
 
 {% block title %}{{ t('nav.rooms') }} - StayHub{% endblock %}
 
@@ -18,32 +18,19 @@
 <div class="alert alert-warning" role="alert">{{ error }}</div>
 {% endif %}
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for room in rooms if room.id == saved_id %}
 {{ saved_message(t('rooms.saved', number=room.room_number)) }}
 {% endfor %}
 
-<form method="get" class="list-search" role="search">
-    <input type="search" name="q" value="{{ search_query }}" class="form-control" aria-label="{{ t('rooms.search_label') }}" title="{{ t('rooms.search_label') }}" placeholder="{{ t('rooms.search_placeholder') }}">
-    <button type="submit" class="btn btn-primary">{{ t('rooms.find') }}</button>
-    {% if search_query %}
-    <a href="/rooms" class="btn btn-outline-secondary">{{ t('common.reset') }}</a>
-    {% endif %}
-    {% for name in ('room_type', 'is_available', 'today', 'sort', 'direction') if request.query_params.get(name) %}
-    <input type="hidden" name="{{ name }}" value="{{ request.query_params.get(name) }}">
-    {% endfor %}
-</form>
+{{ live_search(request.query_params, t('rooms.search_label'), t('rooms.search_placeholder'), ('room_type', 'status', 'sort', 'direction'), narrowed, rooms|length, rooms_total, sorting.reset_href) }}
 
-<div class="list-layout">
+<div class="list-layout" data-live>
     <div class="filters">
         <h2>{{ t('common.status') }}</h2>
         <ul>
-            {% for item in availability_filters %}
-            {{ filter_link(item.href, {none: t('common.all'), 'true': t('rooms.free_now'), 'false': t('rooms.not_free_now')}.get(item.value, item.value), item.count, item.active) }}
-            {% endfor %}
-        </ul>
-        <ul class="filters-today" aria-label="{{ t('rooms.today_filters') }}">
-            {% for item in today_filters %}
-            {{ filter_link(item.href, {'arrival': t('rooms.arriving_today'), 'departure': t('rooms.leaving_today')}.get(item.value, item.value), item.count, item.active) }}
+            {% for item in status_filters %}
+            {{ filter_link(item.href, {none: t('common.all'), 'arrival': t('rooms.arriving_today'), 'departure': t('rooms.leaving_today'), 'free': t('rooms.free_now'), 'busy': t('rooms.not_free_now')}.get(item.value, item.value), item.count, item.active) }}
             {% endfor %}
         </ul>
         <h2>{{ t('rooms.room_type') }}</h2>
@@ -74,7 +61,7 @@
                 {% set matched = room_type_map.get(room.room_type|lower) %}
                 <tr{% if room.id == saved_id %} id="saved" class="table-success"{% endif %}>
                     <td class="cell-room" data-label="{{ t('rooms.room_number') }}"><a href="/rooms/{{ room.id }}/edit" class="d-block text-decoration-none">{{ room_no(room, room_colors) }}</a></td>
-                    <td class="fw-bold text-nowrap" data-label="{{ t('rooms.type') }}">{{ matched.name if matched else room.room_type|replace('_', ' ')|title }}</td>
+                    <td class="fw-bold text-nowrap" data-label="{{ t('rooms.type') }}">{{ matched.name if matched else room.room_type|replace('_', ' ')|title }} <span class="places"><i class="bi bi-person-fill" aria-hidden="true"></i><span class="visually-hidden">{{ t('rooms.capacity') }}: </span>{{ room.capacity }}</span></td>
                     <td class="cell-extra num col-minor" data-label="{{ t('rooms.capacity') }}">{{ room.capacity }}</td>
                     <td class="cell-sum num fw-bold text-nowrap" data-label="{{ t('rooms.price_per_night') }}">{{ room.price_per_night|fmt_money }}</td>
                     <td class="cell-dates cell-long" data-label="{{ t('common.status') }}">
@@ -84,6 +71,8 @@
                             {{ guest }}{% if item.state != 'departure' %}, {{ t('home.until', date=item.until|fmt_short_day) }}{% endif %}
                             {% elif item.state == 'turnover' %}
                             {{ t('home.ready_on', date=item.until|fmt_short_day) }}
+                            {% elif item.state == 'soon' %}
+                            {{ t('rooms.soon_note', date=item.until|fmt_short_day, guest=guest) }}
                             {% elif item.booking %}
                             {{ t('rooms.next_booking') }} {{ fmt_range(item.booking.check_in_date, item.booking.check_out_date) }} {{ t('rooms.for_guest', guest=guest) }}
                             {% endif %}
@@ -93,10 +82,17 @@
                     <td class="cell-extra" data-label="{{ t('common.actions') }}">{{ row_actions('/rooms/' ~ room.id, t('rooms.confirm_delete', number=room.room_number)) }}</td>
                 </tr>
                 {% else %}
-                <tr class="row-empty"><td colspan="7" class="empty">{% if search_query or request.query_params.get('today') or request.query_params.get('room_type') or request.query_params.get('is_available') %}{{ t('rooms.nothing_found') }} <a href="/rooms">{{ t('rooms.show_all') }}</a>{% else %}{{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a>{% endif %}</td></tr>
+                <tr class="row-empty"><td colspan="7" class="empty">
+                    {% if hidden_by_filters %}{{ t('common.hidden_by_filters', query=search_query, count=hidden_by_filters) }} <a href="{{ search_href }}" class="list-reset" data-keep-search>{{ t('common.show_them') }}</a>
+                    {% elif search_query %}{{ t('rooms.nobody_found', query=search_query) }} <a href="/guests/?{{ {'q': search_query}|urlencode }}">{{ t('rooms.search_all_guests') }}</a>
+                    {% elif narrowed %}{{ t('rooms.nothing_found') }}
+                    {% else %}{{ t('rooms.empty') }} <a href="/rooms/new">{{ t('rooms.add') }}</a>{% endif %}
+                </td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="/static/js/live-list.js?v={{ static_version }}"></script>{% endblock %}

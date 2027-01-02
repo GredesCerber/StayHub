@@ -14,7 +14,7 @@ from app.filters import ListFilter
 from app.schemas.payment import PaymentCreate, PaymentUpdate, Payment as PaymentSchema
 
 router = APIRouter(prefix="/payments", tags=["payments"])
-from app.templating import error_text, redirect_saved, templates, with_params
+from app.templating import redirect_deleted, error_text, redirect_saved, templates, with_params
 
 
 def get_payment_service(db: Session = Depends(get_db)) -> PaymentService:
@@ -260,4 +260,4 @@ def delete_payment_web(
 ):
     """Удалить платёж через веб-интерфейс."""
     service.delete_payment(payment_id)
-    return RedirectResponse(url="/payments", status_code=303)
+    return redirect_deleted("/payments", "payment")

@@ -1,6 +1,6 @@
 {% extends "base/layout.html" %}
-{% from "base/saved.html" import saved_message %}
-{% from "base/ui.html" import room_no, booking_status, filter_link, row_actions, sort_th %}
+{% from "base/saved.html" import saved_message, deleted_message %}
+{% from "base/ui.html" import room_no, booking_status, filter_link, row_actions, sort_th, live_search %}
 
 {% block title %}{{ t('bookings.title') }} - StayHub{% endblock %}
 
@@ -11,18 +11,23 @@
     <a href="/bookings/new" class="btn btn-primary">{{ t('bookings.new') }}</a>
 </div>
 
+{{ deleted_message(request.query_params.get('deleted')) }}
 {% for booking in bookings if booking.id == saved_id %}
 {{ saved_message(t('bookings.saved', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=booking.room.room_number, check_in=booking.check_in_date|fmt_date, check_out=booking.check_out_date|fmt_date)) }}
 {% endfor %}
 
+<div data-live>
 {% if filter_guest_id or filter_room_id %}
 <div class="alert alert-info d-flex flex-wrap justify-content-between gap-2">
     <span>{{ t('bookings.one_guest') if filter_guest_id else t('bookings.one_room') }}{% if bookings %}: <strong>{{ bookings[0].guest.first_name ~ ' ' ~ bookings[0].guest.last_name if filter_guest_id else bookings[0].room.room_number }}</strong>{% endif %}</span>
     <a href="/bookings" class="alert-link">{{ t('bookings.show_all') }}</a>
 </div>
 {% endif %}
+</div>
 
-<div class="list-layout">
+{{ live_search(request.query_params, t('bookings.search_label'), t('bookings.search_placeholder'), ('status', 'room_type', 'guest_id', 'room_id', 'sort', 'direction'), narrowed, bookings|length, bookings_total, sorting.reset_href) }}
+
+<div class="list-layout" data-live>
     <div class="filters">
         <h2>{{ t('common.status') }}</h2>
         <ul>
@@ -69,10 +74,16 @@
                     </td>
                 </tr>
                 {% else %}
-                <tr class="row-empty"><td colspan="8" class="empty">{{ t('bookings.empty') }} <a href="/bookings/new">{{ t('bookings.create_link') }}</a></td></tr>
+                <tr class="row-empty"><td colspan="8" class="empty">
+                    {% if hidden_by_filters %}{{ t('common.hidden_by_filters', query=search_query, count=hidden_by_filters) }} <a href="{{ search_href }}" class="list-reset" data-keep-search>{{ t('common.show_them') }}</a>
+                    {% elif narrowed %}{{ t('bookings.nothing_found') }}
+                    {% else %}{{ t('bookings.empty') }} <a href="/bookings/new">{{ t('bookings.create_link') }}</a>{% endif %}
+                </td></tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="/static/js/live-list.js?v={{ static_version }}"></script>{% endblock %}

@@ -8,7 +8,7 @@
   "guests.phone": "Phone",
   "guests.address": "Address",
   "guests.document": "Document",
-  "guests.confirm_delete": "Delete this guest?",
+  "guests.confirm_delete": "Delete guest {name}?",
   "guests.empty": "No guests found.",
   "guests.form_title_edit": "Edit guest",
   "guests.form_title_new": "New guest",
