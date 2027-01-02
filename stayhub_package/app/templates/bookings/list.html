@@ -15,12 +15,14 @@
 {{ saved_message(t('bookings.saved', id=booking.id, guest=booking.guest.first_name ~ ' ' ~ booking.guest.last_name, number=booking.room.room_number, check_in=booking.check_in_date|fmt_date, check_out=booking.check_out_date|fmt_date)) }}
 {% endfor %}
 
+<div data-live>
 {% if filter_guest_id or filter_room_id %}
 <div class="alert alert-info d-flex flex-wrap justify-content-between gap-2">
     <span>{{ t('bookings.one_guest') if filter_guest_id else t('bookings.one_room') }}{% if bookings %}: <strong>{{ bookings[0].guest.first_name ~ ' ' ~ bookings[0].guest.last_name if filter_guest_id else bookings[0].room.room_number }}</strong>{% endif %}</span>
     <a href="/bookings" class="alert-link">{{ t('bookings.show_all') }}</a>
 </div>
 {% endif %}
+</div>
 
 {{ live_search(request.query_params, t('bookings.search_label'), t('bookings.search_placeholder'), ('status', 'room_type', 'guest_id', 'room_id', 'sort', 'direction'), narrowed, bookings|length, bookings_total, sorting.reset_href) }}
 

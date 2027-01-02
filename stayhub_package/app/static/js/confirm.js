@@ -107,4 +107,5 @@
         no.focus({ preventScroll: true });
         return false;
     };
+    window.softConfirm.close = () => close(false);
 })();

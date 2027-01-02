@@ -113,10 +113,10 @@ def rooms_list(
 ):
     """Список номеров: поиск, фильтры и сортировка по столбцам работают вместе."""
     query = dict(request.query_params)
-    old = query.pop("today", "") or query.pop("is_available", "")
-    if old and not status:
-        query.pop("is_available", None)
-        return RedirectResponse(f"/rooms/?{urlencode({**query, 'status': OLD_FILTERS.get(old, old)})}", status_code=307)
+    available, old = query.pop("is_available", ""), query.pop("today", "")
+    if available or old:
+        query["status"] = status or old or OLD_FILTERS.get(available, available)
+        return RedirectResponse(f"/rooms/?{urlencode(query)}", status_code=307)
 
     today = date.today()
     room_states = desk.states(today)
