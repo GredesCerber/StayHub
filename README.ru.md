@@ -39,6 +39,8 @@
 | Шахматка на 30 дней | Этажи |
 |---|---|
 | ![Шахматка на 30 дней](docs/screenshots/ru/grid.jpeg) | ![Номера сегодня по этажам](docs/screenshots/ru/floors.jpeg) |
+| **Один номер по дням** | **Номера: поиск, фильтры, сортировка** |
+| ![Календарь номера 203 с ближайшими свободными датами](docs/screenshots/ru/room.jpeg) | ![Список номеров с заездами и выездами дня](docs/screenshots/ru/rooms.jpeg) |
 | **Отчёты** | **Бронирования** |
 | ![Отчёты с графиком загрузки](docs/screenshots/ru/dashboard.jpeg) | ![Список броней с фильтрами](docs/screenshots/ru/bookings.jpeg) |
 
