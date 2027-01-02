@@ -53,9 +53,10 @@ Risks:
 - Screenshots must contain only demo data (they do: fictional seed names).
 
 ## In progress
-- 2027-01-02 Branch `feat/room-calendar`, draft PR: the room page opens with a calendar of the room (the user's request of the same day), and three walkthrough notes are fixed (even demo history, no future payments in "Recent payments", the guest who leaves today is named in the occupancy report). Merging and republishing the demo wait for the user's "да".
+- none
 
 ## Done recently
+- 2027-01-02 PR #37, merged at the user's request after a fresh-context review and green CI, demo republished and checked there in Chromium: the room page opens with a calendar of the room; even demo history, no future payments in "Recent payments", the guest who leaves today is named in the occupancy report. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-02 PR #36, merged with the user's "да" after green CI, demo republished: live lists, one status filter, search by words in rooms, bookings and guests, revenue bars. Found by two cold walkthroughs in the role of a front desk clerk. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 PR #34, merged after green CI and the user's "да", demo republished the same day (checked on the public demo in Chromium: Rooms search, today filters, sort headers, inline confirmation): the four feedback items - Rooms search, "Arriving today" / "Leaving today" filters matching the front desk, column sorting on Rooms and Bookings, calmer feedback with the confirmation next to the button, and revenue compared with usual. Tests: `tests/test_rooms_find.py`, `tests/test_revenue_compare.py`. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 The browser demo is published with the owner's "да": https://gredescerber.github.io/StayHub/ (GitHub Pages, source "GitHub Actions"). Checked there in Chromium, desktop and phone width: first visit to an inner page, booking, refused overlap, reload, reset, both languages. Both READMEs got the demo button (`docs/demo/button.html`).
