@@ -21,6 +21,8 @@ PHONE = {"viewport": {"width": 390, "height": 780}, "device_scale_factor": 2, "h
 PICTURES = [
     ("grid", TALL, "/?view=board&days=30", "#rooms"),
     ("floors", TALL, "/?view=floors", "#rooms"),
+    ("room", DESKTOP, "/rooms/8/edit", None),  # room 203: a past stay, a free window, a pending booking
+    ("rooms", DESKTOP, "/rooms", None),
     ("dashboard", DESKTOP, "/reports", None),
     ("bookings", DESKTOP, "/bookings", None),
     ("phone-desk", PHONE, "/?view=board", None),

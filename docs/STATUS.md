@@ -56,6 +56,7 @@ Risks:
 - none
 
 ## Done recently
+- 2027-01-02 README: pictures of the room calendar and the room list in both languages, both demo GIFs recorded again on the current screens. `take_pictures.py` takes the two new pictures too.
 - 2027-01-02 PR #37, merged at the user's request after a fresh-context review and green CI, demo republished and checked there in Chromium: the room page opens with a calendar of the room; even demo history, no future payments in "Recent payments", the guest who leaves today is named in the occupancy report. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-02 PR #36, merged with the user's "да" after green CI, demo republished: live lists, one status filter, search by words in rooms, bookings and guests, revenue bars. Found by two cold walkthroughs in the role of a front desk clerk. Not tried in Firefox, Safari or on a real phone.
 - 2027-01-01 PR #34, merged after green CI and the user's "да", demo republished the same day (checked on the public demo in Chromium: Rooms search, today filters, sort headers, inline confirmation): the four feedback items - Rooms search, "Arriving today" / "Leaving today" filters matching the front desk, column sorting on Rooms and Bookings, calmer feedback with the confirmation next to the button, and revenue compared with usual. Tests: `tests/test_rooms_find.py`, `tests/test_revenue_compare.py`. Not tried in Firefox, Safari or on a real phone.
@@ -102,9 +103,9 @@ Risks:
 - 2026-12-19 - Keep the `stayhub_package/` layout and the launcher - the user's quick start depends on it; moving files would churn the history for no reader benefit.
 
 ## Next steps
-Nothing is planned for the agent: only new real breakage gets fixed. Waiting for the owner:
-1. After a change in the app or in `demo/`, the public demo stays as it was until the `demo` workflow is started by hand on `main`; that needs the user's "да" each time.
-2. The open questions below. The known limitations listed in the README stay as they are.
+The project is finished (the user's decision, 2027-01-02). Only real breakage gets fixed; anything new starts with the user.
+- After a change in the app or in `demo/`, the public demo stays as it was until the `demo` workflow is started by hand on `main`; that needs the user's "да" each time.
+- The open questions below are ideas and known limits, not planned work.
 
 ## Open questions
 - From the walkthroughs: no filter by number of guests; typos in a name are not corrected.

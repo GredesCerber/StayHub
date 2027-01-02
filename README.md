@@ -39,6 +39,8 @@
 | Booking grid, 30 days | Floors |
 |---|---|
 | ![Booking grid for 30 days](docs/screenshots/en/grid.jpeg) | ![Rooms today, floor by floor](docs/screenshots/en/floors.jpeg) |
+| **One room, day by day** | **Rooms: search, filters, sorting** |
+| ![Calendar of room 203 with the next free dates](docs/screenshots/en/room.jpeg) | ![List of rooms with arrivals and departures of the day](docs/screenshots/en/rooms.jpeg) |
 | **Reports** | **Bookings** |
 | ![Reports with the occupancy chart](docs/screenshots/en/dashboard.jpeg) | ![List of bookings with filters](docs/screenshots/en/bookings.jpeg) |
 
